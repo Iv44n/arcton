@@ -420,3 +420,8 @@ Arcton().ws<{ room: string }>('/room', {
     ws.data.room satisfies string
   }
 })
+
+// detail.hide is a boolean.
+Arcton().get('/internal', { detail: { hide: true }, handler: () => 'ok' })
+// @ts-expect-error hide takes a boolean
+Arcton().get('/internal', { detail: { hide: 'yes' }, handler: () => 'ok' })

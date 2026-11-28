@@ -489,6 +489,18 @@ test('detail maps onto the operation', () => {
   })
 })
 
+test('detail.hide leaves only that operation out of the document', () => {
+  const document = build([
+    { method: 'GET', path: '/users', detail: { hide: true } },
+    { method: 'POST', path: '/users' },
+    { method: 'DELETE', path: '/admin/reset', detail: { hide: true } }
+  ])
+
+  const paths = document.paths as Record<string, Record<string, unknown>>
+  expect(Object.keys(paths)).toEqual(['/users'])
+  expect(Object.keys(paths['/users'] ?? {})).toEqual(['post'])
+})
+
 test('a route with nothing declared still documents its generic response', () => {
   const document = build([{ method: 'GET', path: '/health' }])
 

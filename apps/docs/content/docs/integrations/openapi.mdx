@@ -122,6 +122,10 @@ handler that returns something else still responds exactly as it would
 without them. See [`response`/`detail`](../api/arcton-app.mdx#routeoptions)
 and [`RouteDetail`](../api/arcton-app.mdx#routedetail).
 
+`detail: { hide: true }` leaves a route out of the document — an internal or
+admin endpoint you don't want listed. It is still served, so it still needs
+its own check.
+
 When `response` is omitted, the documentation still includes a generic `200`
 response, but it cannot infer the returned value's shape: TypeScript types do
 not exist at runtime, and executing the handler to sample it could require
@@ -224,9 +228,10 @@ pass `cdn` to point at a self-hosted build instead.
 
 ### Pinning the Scalar version
 
-Without further options the page loads whatever jsDelivr serves as the latest
-`@scalar/api-reference`, so a broken or compromised release reaches your docs
-page the moment it is published. Pin it with `version`:
+The page loads an exact `@scalar/api-reference` version from jsDelivr, pinned
+by each `@arcton/openapi` release, never whatever jsDelivr serves as latest — a
+broken or compromised Scalar release does not reach your docs page the moment
+it is published. Choose a different version with `version`:
 
 ```ts
 import { openapi } from "@arcton/openapi";

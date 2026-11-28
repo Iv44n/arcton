@@ -214,6 +214,7 @@ export function buildDocument(
   const paths: Record<string, Record<string, unknown>> = {}
 
   for (const record of records) {
+    if (record.detail?.hide) continue
     const path = toOpenAPIPath(record.path)
     if (!path) continue
 

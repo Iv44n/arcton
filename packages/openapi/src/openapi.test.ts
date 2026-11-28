@@ -3,6 +3,7 @@ import type { RuntimeAdapter, RuntimeHandler } from '@arcton/contracts'
 import { Arcton } from '@arcton/core'
 import * as z from 'zod'
 import { openapi } from './openapi'
+import { DEFAULT_SCALAR_VERSION } from './scalar'
 
 function createTestAdapter(): {
   adapter: RuntimeAdapter
@@ -348,7 +349,7 @@ test('docs.version pins the Scalar bundle to that version', async () => {
   expect(html).not.toContain('@scalar/api-reference/esm.js')
 })
 
-test('without docs.version the unpinned bundle is used, as before', async () => {
+test('without docs.version or docs.cdn the bundle is pinned to DEFAULT_SCALAR_VERSION', async () => {
   const { adapter, fetch } = createTestAdapter()
   const app = Arcton()
   app.use(openapi({ info }))
@@ -356,8 +357,20 @@ test('without docs.version the unpinned bundle is used, as before', async () => 
 
   const html = await (await fetch('/docs')).text()
   expect(html).toContain(
-    'https://cdn.jsdelivr.net/npm/@scalar/api-reference/esm.js'
+    `https://cdn.jsdelivr.net/npm/@scalar/api-reference@${DEFAULT_SCALAR_VERSION}"`
   )
+  expect(html).not.toContain('@scalar/api-reference/esm.js')
+})
+
+test('docs.cdn replaces the pinned default bundle', async () => {
+  const { adapter, fetch } = createTestAdapter()
+  const app = Arcton()
+  app.use(openapi({ info, docs: { cdn: 'https://x.example/scalar.js' } }))
+  app.listen({ adapter })
+
+  const html = await (await fetch('/docs')).text()
+  expect(html).toContain('https://x.example/scalar.js')
+  expect(html).not.toContain('cdn.jsdelivr.net')
 })
 
 test('docs.version rejects anything but an exact version, and cannot be combined with cdn', () => {

@@ -8,11 +8,11 @@ export interface ScalarOptions {
   /** Where the Scalar bundle is loaded from. Defaults to jsDelivr. */
   cdn?: string
   /**
-   * Pins the jsDelivr bundle to this `@scalar/api-reference` version
-   * (`'1.79.0'`). Without it the page loads whatever jsDelivr serves as
-   * latest at that moment, so a compromised or broken release would reach
-   * your docs page unreviewed. Not combinable with `cdn`; to also get
-   * integrity, self-host the bundle and point `cdn` at it.
+   * The `@scalar/api-reference` version loaded from jsDelivr (`'1.79.0'`).
+   * Defaults to a version pinned by this release of `@arcton/openapi`, never
+   * to whatever jsDelivr serves as latest, so a compromised or broken Scalar
+   * release can't reach your docs page unreviewed. Not combinable with
+   * `cdn`; to also get integrity, self-host the bundle and point `cdn` at it.
    */
   version?: string
   /**
@@ -27,6 +27,7 @@ export interface ScalarOptions {
 }
 
 const JSDELIVR_BUNDLE = 'https://cdn.jsdelivr.net/npm/@scalar/api-reference'
+export const DEFAULT_SCALAR_VERSION = '1.78.1'
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
 // Checked when openapi() is set up, not on the first /docs request.
@@ -52,10 +53,8 @@ export function renderScalar(
     ...(options.pageTitle === undefined
       ? {}
       : { pageTitle: options.pageTitle }),
-    ...(options.version === undefined
-      ? options.cdn === undefined
-        ? {}
-        : { cdn: options.cdn }
-      : { cdn: `${JSDELIVR_BUNDLE}@${options.version}` })
+    cdn:
+      options.cdn ??
+      `${JSDELIVR_BUNDLE}@${options.version ?? DEFAULT_SCALAR_VERSION}`
   })
 }

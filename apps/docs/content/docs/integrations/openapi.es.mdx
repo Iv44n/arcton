@@ -124,6 +124,10 @@ igual que si no existieran. Ver
 [`response`/`detail`](../api/arcton-app.mdx#routeoptions) y
 [`RouteDetail`](../api/arcton-app.mdx#routedetail).
 
+`detail: { hide: true }` deja una ruta fuera del documento — un endpoint interno
+o de administración que no quieres listar. Se sigue sirviendo, así que sigue
+necesitando su propia verificación.
+
 Si omites `response`, la documentación incluye igualmente una respuesta `200`
 genérica, pero no puede deducir la forma del valor retornado: los tipos de
 TypeScript no existen en runtime y ejecutar el handler para muestrearlo podría
@@ -230,9 +234,10 @@ CDN por defecto; pasa `cdn` para apuntar a un build self-hosted.
 
 ### Fijar la versión de Scalar
 
-Sin más opciones, la página carga lo que jsDelivr sirva como última versión de
-`@scalar/api-reference`, así que un release roto o comprometido llega a tu
-página de docs en cuanto se publica. Fíjala con `version`:
+La página carga desde jsDelivr una versión exacta de `@scalar/api-reference`,
+fijada por cada release de `@arcton/openapi` y nunca la que jsDelivr sirva como
+última, así que un release roto o comprometido de Scalar no llega a tu página
+de docs en cuanto se publica. Elige otra versión con `version`:
 
 ```ts
 import { openapi } from "@arcton/openapi";

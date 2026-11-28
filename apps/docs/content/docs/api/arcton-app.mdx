@@ -276,6 +276,7 @@ interface RouteDetail {
 
 **Parameters**
 
+  hide?: boolean;
 <TypeTable
   type={{
     operationId: {
@@ -306,8 +307,13 @@ interface RouteDetail {
   }}
 />
 
-**Behavior:** every field is documentation only — none of them changes how a request is matched, validated, or handled. All five map directly onto the fields of the same name on an OpenAPI operation — see [OpenAPI & Scalar](../integrations/openapi.mdx).
+**Behavior:** every field is documentation only — none of them changes how a request is matched, validated, or handled. The first five map directly onto the fields of the same name on an OpenAPI operation; `hide` leaves the route out of the document instead — see [OpenAPI & Scalar](../integrations/openapi.mdx).
 
+    hide: {
+      description: "Leaves the route out of the OpenAPI document. It is still served.",
+      type: "boolean",
+      default: "undefined",
+    },
 **Example**
 
 ```ts

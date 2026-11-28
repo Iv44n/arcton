@@ -222,6 +222,8 @@ export interface RouteDetail {
   description?: string
   tags?: string[]
   deprecated?: boolean
+  /** Leaves the route out of generated documentation; it is still served. */
+  hide?: boolean
 }
 
 // What a route declared, kept alongside the route tree — the tree itself
