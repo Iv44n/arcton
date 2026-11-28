@@ -30,7 +30,7 @@ function slugify(heading: string): string {
   return heading
     .toLowerCase()
     .replace(/`/g, "")
-    .replace(/[^\w\s-]/g, "")
+    .replace(/[^\p{L}\p{N}\s_-]/gu, "")
     .trim()
     .replace(/\s+/g, "-");
 }

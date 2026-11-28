@@ -32,7 +32,7 @@ Una ruta acepta `application/json` y nada más por defecto. Cualquier otro media
 type — `text/plain`, un body de formulario, incluso un subtipo `+json` como
 `application/vnd.api+json` — responde `415` antes de parsear nada, a menos que la
 ruta lo declare explícitamente con
-[`content`](#accepting-specific-media-types). El esquema valida contra el valor al
+[`content`](#aceptar-media-types-específicos). El esquema valida contra el valor al
 que ese media type parsee, así que una ruta puede recibir texto plano:
 
 ```ts
