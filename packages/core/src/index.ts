@@ -631,7 +631,7 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
       if (step.kind !== 'use' || step.scope === undefined) continue
       const scope = step.scope
       const covered = subInternal.records.some(record =>
-        matchesScope(joinPrefix(prefix, record.path), scope)
+        matchesScope(record.path, scope)
       )
       if (covered) {
         console.warn(

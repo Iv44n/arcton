@@ -1066,6 +1066,34 @@ test("mounting a module warns when a parent's scoped middleware covers its route
   expect(warnings[0]).toContain("use('/admin'")
 })
 
+test("the mount warning compares a parent's scope the way its own routes do, ignoring its prefix", () => {
+  const warnings: string[] = []
+  const original = console.warn
+  console.warn = (message: string) => void warnings.push(message)
+  try {
+    const guarded = Arcton({ prefix: '/admin' })
+    guarded.get('/stats', () => 'stats')
+    Arcton({ prefix: '/v1' })
+      .use('/admin', async (_ctx, next) => {
+        await next()
+      })
+      .use(guarded)
+
+    const other = Arcton({ prefix: '/admin' })
+    other.get('/stats', () => 'stats')
+    Arcton({ prefix: '/v1' })
+      .use('/v1/admin', async (_ctx, next) => {
+        await next()
+      })
+      .use(other)
+  } finally {
+    console.warn = original
+  }
+
+  expect(warnings).toHaveLength(1)
+  expect(warnings[0]).toContain("use('/admin'")
+})
+
 test('route-level middleware does NOT run on 404/405', async () => {
   const { adapter, fetch: handler } = createTestAdapter()
   const app = Arcton()
