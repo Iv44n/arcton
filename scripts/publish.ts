@@ -61,5 +61,5 @@ for (const name of ordered) {
     await $`bun pm pack --destination ${outDir} --quiet`.cwd(dir).text()
   ).trim()
   await $`npm publish ${tarball} ${dryRun ? ['--dry-run'] : []}`
-  console.log(`published ${id}`)
+  console.log(`${dryRun ? 'would publish' : 'published'} ${id}`)
 }
