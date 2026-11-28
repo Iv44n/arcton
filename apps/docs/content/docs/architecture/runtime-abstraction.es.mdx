@@ -85,11 +85,11 @@ demás, así que ni siquiera eso es una dependencia.
 
 ## Qué significa esto para tu código
 
-Tipar un middleware o handler independiente significa importar desde
-contracts:
+`@arcton/core` re-exporta todos los tipos de contracts, así que una app
+los importa desde core y nunca instala contracts por su cuenta:
 
 ```ts
-import type { Middleware } from "@arcton/contracts";
+import type { Middleware } from "@arcton/core";
 
 export const requestId: Middleware = async (ctx, next) => {
   ctx.response.headers.set("X-Request-Id", crypto.randomUUID());
@@ -97,5 +97,6 @@ export const requestId: Middleware = async (ctx, next) => {
 };
 ```
 
-Como el paquete es solo-tipos, ese import desaparece del output del
-build.
+Un import solo de tipos desaparece del output del build. Un adapter
+importa desde `@arcton/contracts` directamente, porque no debe depender
+de core.

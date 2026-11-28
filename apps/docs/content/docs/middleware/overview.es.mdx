@@ -85,8 +85,7 @@ Un request a `/` loguea `A: in`, `B: in`, `handler`, `B: out`, `A: out`.
 | `app.get(path, middleware, handler)` | solo esa ruta                                                              |
 
 ```ts
-import { Arcton } from "@arcton/core";
-import type { Middleware } from "@arcton/contracts";
+import { Arcton, type Middleware } from "@arcton/core";
 
 const requestId: Middleware = async (ctx, next) => {
   ctx.response.headers.set("X-Request-Id", crypto.randomUUID());
@@ -141,11 +140,11 @@ handler, así que retornar un objeto produce JSON y retornar un
 
 ## Tipar un middleware
 
-`Middleware` se exporta desde `@arcton/contracts`. Declarar el tipo le
+`Middleware` se exporta desde `@arcton/core`. Declarar el tipo le
 da a un middleware independiente sus tipos de parámetro:
 
 ```ts
-import type { Middleware } from "@arcton/contracts";
+import type { Middleware } from "@arcton/core";
 
 export const logger: Middleware = async (ctx, next) => {
   const { method, url } = ctx.request;
@@ -165,7 +164,7 @@ Un middleware que toma opciones es simplemente una función que retorna
 uno:
 
 ```ts
-import type { Middleware } from "@arcton/contracts";
+import type { Middleware } from "@arcton/core";
 
 export function requireHeader(name: string): Middleware {
   return async (ctx, next) => {

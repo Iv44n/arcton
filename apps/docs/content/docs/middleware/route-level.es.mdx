@@ -30,8 +30,7 @@ middleware, que corre en el orden en que se escribió. Se puede pasar
 cualquier cantidad:
 
 ```ts
-import { Arcton } from "@arcton/core";
-import type { Middleware } from "@arcton/contracts";
+import { Arcton, type Middleware } from "@arcton/core";
 
 const authenticate: Middleware = async (ctx, next) => {
   if (ctx.request.headers.get("authorization") === null) {

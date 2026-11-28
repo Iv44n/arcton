@@ -8,7 +8,7 @@ A [`Middleware`](../api/middleware-types.mdx) is nothing more than a `(ctx, next
 ## A `makeCtx` helper
 
 ```ts
-import type { Context } from "@arcton/contracts";
+import type { Context } from "@arcton/core";
 
 function makeCtx(request: Request): Context {
   return {
@@ -26,7 +26,7 @@ This builds the minimum `Context` a middleware needs: the incoming `request`, em
 
 ```ts
 import { expect, test } from "bun:test";
-import type { Context } from "@arcton/contracts";
+import type { Context } from "@arcton/core";
 import { cors } from "@arcton/cors";
 
 function makeCtx(request: Request): Context {
@@ -60,7 +60,7 @@ A middleware that returns a value without calling `next()` short-circuits the pi
 
 ```ts
 import { expect, test } from "bun:test";
-import type { Context } from "@arcton/contracts";
+import type { Context } from "@arcton/core";
 import { cors } from "@arcton/cors";
 
 function makeCtx(request: Request): Context {
@@ -101,7 +101,7 @@ The same technique applies to any middleware you write, not just a built-in one:
 
 ```ts
 import { expect, test } from "bun:test";
-import type { Context, Middleware } from "@arcton/contracts";
+import type { Context, Middleware } from "@arcton/core";
 
 function makeCtx(request: Request): Context {
   return {
@@ -130,4 +130,4 @@ test("withRequestId sets a header before calling next", async () => {
 });
 ```
 
-`Context` is imported as a type from `@arcton/contracts`. This tests the middleware function in isolation, decoupled from routing and the rest of the pipeline — for an end-to-end test that runs a middleware as part of a real request, see [Testing routes](./testing-routes.mdx).
+`Context` is imported as a type from `@arcton/core`. This tests the middleware function in isolation, decoupled from routing and the rest of the pipeline — for an end-to-end test that runs a middleware as part of a real request, see [Testing routes](./testing-routes.mdx).

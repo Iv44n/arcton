@@ -77,10 +77,11 @@ alongside everything else, so even that is not a dependency.
 
 ## What this means for your code
 
-Typing a standalone middleware or handler means importing from contracts:
+`@arcton/core` re-exports every type in contracts, so an app imports them
+from core and never installs contracts itself:
 
 ```ts
-import type { Middleware } from "@arcton/contracts";
+import type { Middleware } from "@arcton/core";
 
 export const requestId: Middleware = async (ctx, next) => {
   ctx.response.headers.set("X-Request-Id", crypto.randomUUID());
@@ -88,4 +89,5 @@ export const requestId: Middleware = async (ctx, next) => {
 };
 ```
 
-Since the package is types-only, that import vanishes from the build output.
+A type-only import vanishes from the build output. An adapter imports from
+`@arcton/contracts` directly, since it must not depend on core.

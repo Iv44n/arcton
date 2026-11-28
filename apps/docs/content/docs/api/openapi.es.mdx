@@ -32,7 +32,7 @@ de Scalar. Se registra con `app.use()`.
 **Firma**
 
 ```ts no-check
-import type { RouteAwareMiddleware } from "@arcton/contracts";
+import type { RouteAwareMiddleware } from "@arcton/core";
 
 function openapi(options: OpenAPIOptions): RouteAwareMiddleware;
 ```
@@ -216,7 +216,7 @@ conjunto de rutas sin levantar un servidor.
 **Firma**
 
 ```ts no-check
-import type { RouteRecord } from "@arcton/contracts";
+import type { RouteRecord } from "@arcton/core";
 
 function buildDocument(
   records: readonly RouteRecord[],
@@ -261,7 +261,7 @@ lo que lee un [`RouteAwareMiddleware`](#routeawaremiddleware).
 **Firma**
 
 ```ts no-check
-import type { StandardSchemaV1 } from "@arcton/contracts";
+import type { StandardSchemaV1 } from "@arcton/core";
 
 interface RouteRecord {
   method: HttpMethod;

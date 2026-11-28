@@ -68,6 +68,7 @@ export type {
   WebSocketContext,
   WebSocketHandler
 } from './websocket'
+export type * from '@arcton/contracts'
 
 // Errors thrown by onError() itself, so finalize() doesn't re-handle them.
 const handlerFailures = new WeakMap<Context, { error: unknown }>()

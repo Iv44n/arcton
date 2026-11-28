@@ -83,8 +83,7 @@ A request to `/` logs `A: in`, `B: in`, `handler`, `B: out`, `A: out`.
 | `app.get(path, middleware, handler)` | that route only                                                   |
 
 ```ts
-import { Arcton } from "@arcton/core";
-import type { Middleware } from "@arcton/contracts";
+import { Arcton, type Middleware } from "@arcton/core";
 
 const requestId: Middleware = async (ctx, next) => {
   ctx.response.headers.set("X-Request-Id", crypto.randomUUID());
@@ -138,11 +137,11 @@ an object produces JSON and returning a `Response` passes it through.
 
 ## Typing a middleware
 
-`Middleware` is exported from `@arcton/contracts`. Declaring the type gives a
+`Middleware` is exported from `@arcton/core`. Declaring the type gives a
 standalone middleware its parameter types:
 
 ```ts
-import type { Middleware } from "@arcton/contracts";
+import type { Middleware } from "@arcton/core";
 
 export const logger: Middleware = async (ctx, next) => {
   const { method, url } = ctx.request;
@@ -160,7 +159,7 @@ That is a fragment — import it into a file that builds an app to run it.
 A middleware that takes options is just a function that returns one:
 
 ```ts
-import type { Middleware } from "@arcton/contracts";
+import type { Middleware } from "@arcton/core";
 
 export function requireHeader(name: string): Middleware {
   return async (ctx, next) => {

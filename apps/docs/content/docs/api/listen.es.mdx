@@ -26,8 +26,7 @@ Ver [Opciones de listen](../configuration/listen-options.mdx) para la guía orie
 **Firma**
 
 ```ts
-import type { ArctonListenOptions } from "@arcton/core";
-import type { RuntimeServer } from "@arcton/contracts";
+import type { ArctonListenOptions, RuntimeServer } from "@arcton/core";
 
 declare function listen(options?: ArctonListenOptions): RuntimeServer;
 ```
@@ -47,7 +46,7 @@ declare function listen(options?: ArctonListenOptions): RuntimeServer;
 **Firma**
 
 ```ts
-import type { RuntimeAdapter } from "@arcton/contracts";
+import type { RuntimeAdapter } from "@arcton/core";
 
 interface ArctonListenOptions {
   port?: number;

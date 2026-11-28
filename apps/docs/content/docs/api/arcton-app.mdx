@@ -37,8 +37,9 @@ import type {
   Middleware,
   RouteHandler,
   StandardSchemaV1,
-} from "@arcton/contracts";
-import type { ArctonApp, RouteOptions } from "@arcton/core";
+  ArctonApp,
+  RouteOptions,
+} from "@arcton/core";
 
 interface RouteMethod<TProvided> {
   <Route extends string>(
@@ -133,8 +134,12 @@ app.listen();
 **Signature**
 
 ```ts
-import type { Middleware, RouteDetail, RouteHandler } from "@arcton/contracts";
-import type { ResponseSchemas } from "@arcton/core";
+import type {
+  Middleware,
+  RouteDetail,
+  RouteHandler,
+  ResponseSchemas,
+} from "@arcton/core";
 
 interface RouteOptions<Route, TProvided, PSchema, QSchema, BSchema> {
   params?: PSchema;
@@ -226,7 +231,7 @@ app.listen();
 **Signature**
 
 ```ts
-import type { StandardSchemaV1 } from "@arcton/contracts";
+import type { StandardSchemaV1 } from "@arcton/core";
 
 type ResponseSchemas = StandardSchemaV1 | Record<number, StandardSchemaV1>;
 ```
@@ -271,12 +276,12 @@ interface RouteDetail {
   description?: string;
   tags?: string[];
   deprecated?: boolean;
+  hide?: boolean;
 }
 ```
 
 **Parameters**
 
-  hide?: boolean;
 <TypeTable
   type={{
     operationId: {
@@ -304,16 +309,16 @@ interface RouteDetail {
       type: "boolean",
       default: "undefined",
     },
-  }}
-/>
-
-**Behavior:** every field is documentation only — none of them changes how a request is matched, validated, or handled. The first five map directly onto the fields of the same name on an OpenAPI operation; `hide` leaves the route out of the document instead — see [OpenAPI & Scalar](../integrations/openapi.mdx).
-
     hide: {
       description: "Leaves the route out of the OpenAPI document. It is still served.",
       type: "boolean",
       default: "undefined",
     },
+  }}
+/>
+
+**Behavior:** every field is documentation only — none of them changes how a request is matched, validated, or handled. The first five map directly onto the fields of the same name on an OpenAPI operation; `hide` leaves the route out of the document instead — see [OpenAPI & Scalar](../integrations/openapi.mdx).
+
 **Example**
 
 ```ts
@@ -410,8 +415,7 @@ app.listen();
 **Signature**
 
 ```ts
-import type { Middleware } from "@arcton/contracts";
-import type { ArctonApp } from "@arcton/core";
+import type { Middleware, ArctonApp } from "@arcton/core";
 
 declare function use<TProvided>(middleware: Middleware): ArctonApp<TProvided>;
 declare function use<TProvided>(
@@ -463,8 +467,7 @@ app.listen();
 **Signature**
 
 ```ts
-import type { ProvideFn, ReservedKeys } from "@arcton/contracts";
-import type { ArctonApp } from "@arcton/core";
+import type { ProvideFn, ReservedKeys, ArctonApp } from "@arcton/core";
 
 declare function provide<
   TProvided,
@@ -502,8 +505,7 @@ app.listen();
 **Signature**
 
 ```ts
-import type { BodyParser } from "@arcton/contracts";
-import type { ArctonApp } from "@arcton/core";
+import type { BodyParser, ArctonApp } from "@arcton/core";
 
 declare function parser<TProvided>(
   mediaType: string,
@@ -539,8 +541,12 @@ app.listen();
 **Signature**
 
 ```ts
-import type { ErrorHandler, QueryParams, RouteParams } from "@arcton/contracts";
-import type { ArctonApp } from "@arcton/core";
+import type {
+  ErrorHandler,
+  QueryParams,
+  RouteParams,
+  ArctonApp,
+} from "@arcton/core";
 
 declare function onError<TProvided>(
   handler: ErrorHandler<RouteParams, QueryParams, {}, TProvided>,
@@ -586,8 +592,7 @@ app.listen();
 **Signature**
 
 ```ts
-import type { ArctonListenOptions } from "@arcton/core";
-import type { RuntimeServer } from "@arcton/contracts";
+import type { ArctonListenOptions, RuntimeServer } from "@arcton/core";
 
 declare function listen(options?: ArctonListenOptions): RuntimeServer;
 ```
@@ -601,8 +606,7 @@ declare function listen(options?: ArctonListenOptions): RuntimeServer;
 **Signature**
 
 ```ts
-import type { RouteRecord } from "@arcton/contracts";
-import type { ArctonApp } from "@arcton/core";
+import type { RouteRecord, ArctonApp } from "@arcton/core";
 
 declare function routesOf<T>(app: ArctonApp<T>): readonly RouteRecord[];
 ```

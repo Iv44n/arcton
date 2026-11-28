@@ -6,8 +6,7 @@ description: Los tipos de función detrás del middleware global, del middleware
 Un [`Middleware`](#middleware) es simplemente una función — sin clase, sin decorador, nada más que pasarla a [`app.use()`](./arcton-app.mdx#use) o a una ruta:
 
 ```ts
-import type { Middleware } from "@arcton/contracts";
-import { Arcton } from "@arcton/core";
+import { Arcton, type Middleware } from "@arcton/core";
 
 const logger: Middleware = async (ctx, next) => {
   console.log(ctx.request.method, ctx.request.url);
@@ -35,7 +34,7 @@ import type {
   NextFunction,
   QueryParams,
   RouteParams,
-} from "@arcton/contracts";
+} from "@arcton/core";
 
 type Middleware<
   P = RouteParams,
@@ -74,7 +73,7 @@ import type {
   Context,
   QueryParams,
   RouteParams,
-} from "@arcton/contracts";
+} from "@arcton/core";
 
 type RouteHandler<
   P = RouteParams,
@@ -100,7 +99,7 @@ import type {
   Context,
   QueryParams,
   RouteParams,
-} from "@arcton/contracts";
+} from "@arcton/core";
 
 type ErrorHandler<
   P = RouteParams,
@@ -122,7 +121,7 @@ type ErrorHandler<
 **Firma**
 
 ```ts
-import type { HttpMethod, RouteHandler, RouteParams } from "@arcton/contracts";
+import type { HttpMethod, RouteHandler, RouteParams } from "@arcton/core";
 
 type MatchResult =
   | { matched: true; handler: RouteHandler; params: RouteParams }
@@ -139,7 +138,7 @@ type MatchResult =
 **Firma**
 
 ```ts
-import type { HttpMethod, MatchResult } from "@arcton/contracts";
+import type { HttpMethod, MatchResult } from "@arcton/core";
 
 interface Router {
   match(method: HttpMethod, url: string): MatchResult;
@@ -155,7 +154,7 @@ interface Router {
 **Firma**
 
 ```ts
-import type { BaseContext } from "@arcton/contracts";
+import type { BaseContext } from "@arcton/core";
 
 type ReservedKeys<TProvided> =
   keyof BaseContext | "body" | "contentType" | keyof TProvided;
@@ -170,7 +169,7 @@ type ReservedKeys<TProvided> =
 **Firma**
 
 ```ts
-import type { Context, QueryParams, RouteParams } from "@arcton/contracts";
+import type { Context, QueryParams, RouteParams } from "@arcton/core";
 
 type ProvideFn<TProvided, R extends Record<string, unknown>> = (
   ctx: Context<RouteParams, QueryParams, {}, TProvided>,

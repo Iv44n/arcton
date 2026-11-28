@@ -56,8 +56,7 @@ app.listen();
 </Callout>
 
 ```ts
-import type { Middleware } from "@arcton/contracts";
-import { Arcton } from "@arcton/core";
+import { Arcton, type Middleware } from "@arcton/core";
 
 const timing: Middleware = async (ctx, next) => {
   const start = performance.now();
@@ -82,8 +81,7 @@ A middleware is a plain async function, so wrapping `await next()` in a
 try/catch turns whatever the rest of the chain throws into a normal response:
 
 ```ts
-import type { Middleware } from "@arcton/contracts";
-import { Arcton } from "@arcton/core";
+import { Arcton, type Middleware } from "@arcton/core";
 
 const catchErrors: Middleware = async (ctx, next) => {
   try {
@@ -171,8 +169,7 @@ the same try/catch pattern as above, keyed off `instanceof HttpError` so the
 status and body it carries drive the response:
 
 ```ts
-import type { Middleware } from "@arcton/contracts";
-import { Arcton, Http, HttpError } from "@arcton/core";
+import { Arcton, Http, HttpError, type Middleware } from "@arcton/core";
 
 declare function findOrder(id: string): { id: string } | undefined;
 

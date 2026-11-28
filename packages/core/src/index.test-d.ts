@@ -5,12 +5,14 @@
 // `bun test`'s file matching (`.test-d.ts`, not `.test.ts`).
 
 import { bunAdapter } from '@arcton/adapter-bun'
-import type {
-  Middleware,
-  QueryParams,
-  StandardSchemaV1
-} from '@arcton/contracts'
-import { Arcton, type HttpError, ValidationError } from './index'
+import {
+  Arcton,
+  type HttpError,
+  type Middleware,
+  type QueryParams,
+  type StandardSchemaV1,
+  ValidationError
+} from './index'
 
 interface User {
   id: string

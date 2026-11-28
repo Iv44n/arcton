@@ -32,7 +32,7 @@ page. Register it with `app.use()`.
 **Signature**
 
 ```ts no-check
-import type { RouteAwareMiddleware } from "@arcton/contracts";
+import type { RouteAwareMiddleware } from "@arcton/core";
 
 function openapi(options: OpenAPIOptions): RouteAwareMiddleware;
 ```
@@ -211,7 +211,7 @@ testing what a set of routes produces without starting a server.
 **Signature**
 
 ```ts no-check
-import type { RouteRecord } from "@arcton/contracts";
+import type { RouteRecord } from "@arcton/core";
 
 function buildDocument(
   records: readonly RouteRecord[],
@@ -255,7 +255,7 @@ also what a [`RouteAwareMiddleware`](#routeawaremiddleware) reads.
 **Signature**
 
 ```ts no-check
-import type { StandardSchemaV1 } from "@arcton/contracts";
+import type { StandardSchemaV1 } from "@arcton/core";
 
 interface RouteRecord {
   method: HttpMethod;

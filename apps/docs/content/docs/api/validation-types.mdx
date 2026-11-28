@@ -81,7 +81,7 @@ app.listen();
 This fragment shows the interface directly, without a schema library, by implementing it by hand:
 
 ```ts
-import type { StandardSchemaV1 } from "@arcton/contracts";
+import type { StandardSchemaV1 } from "@arcton/core";
 
 function positiveNumber(): StandardSchemaV1<unknown, number> {
   return {
@@ -134,7 +134,7 @@ namespace StandardJSONSchemaV1 {
 This fragment shows the interface directly, without a schema library, by implementing it by hand:
 
 ```ts
-import type { StandardJSONSchemaV1 } from "@arcton/contracts";
+import type { StandardJSONSchemaV1 } from "@arcton/core";
 
 function jsonString(): StandardJSONSchemaV1 {
   return {
@@ -173,8 +173,7 @@ type BodyParser = (request: Request) => unknown | Promise<unknown>;
 **Example**
 
 ```ts
-import { Arcton } from "@arcton/core";
-import type { BodyParser } from "@arcton/contracts";
+import { Arcton, type BodyParser } from "@arcton/core";
 import * as v from "valibot";
 
 const csvParser: BodyParser = async (request) => {

@@ -29,8 +29,7 @@ The last argument is always the handler; everything before it is middleware,
 running in the order written. Any number can be passed:
 
 ```ts
-import { Arcton } from "@arcton/core";
-import type { Middleware } from "@arcton/contracts";
+import { Arcton, type Middleware } from "@arcton/core";
 
 const authenticate: Middleware = async (ctx, next) => {
   if (ctx.request.headers.get("authorization") === null) {

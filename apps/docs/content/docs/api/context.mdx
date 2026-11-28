@@ -24,7 +24,7 @@ Every handler, [provider](../providers/overview.mdx), and [middleware](../middle
 **Signature**
 
 ```ts
-import type { BaseContext, QueryParams, RouteParams } from "@arcton/contracts";
+import type { BaseContext, QueryParams, RouteParams } from "@arcton/core";
 
 type Context<
   P = RouteParams,
@@ -72,7 +72,7 @@ type Context<
 **Signature**
 
 ```ts
-import type { ResponseContext } from "@arcton/contracts";
+import type { ResponseContext } from "@arcton/core";
 
 interface BaseContext<P, Q> {
   request: Request;
