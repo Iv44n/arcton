@@ -24,7 +24,10 @@
   },
   "files": [
     "src",
-    "dist"
+    "dist",
+    "!**/*.test.*",
+    "!**/*.test-d.*",
+    "!**/__fixtures__"
   ],
   "publishConfig": {
     "access": "public"

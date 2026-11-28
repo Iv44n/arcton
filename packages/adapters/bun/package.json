@@ -11,21 +11,29 @@
   "types": "src/index.ts",
   "exports": {
     ".": {
-      "types": "./src/index.ts",
       "bun": "./src/index.ts",
-      "node": "./dist/index.js",
-      "default": "./dist/index.js"
+      "node": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "default": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     }
   },
   "files": [
     "src",
-    "dist"
+    "dist",
+    "!**/*.test.*",
+    "!**/*.test-d.*",
+    "!**/__fixtures__"
   ],
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "build": "tsc --noEmit && bun build ./src/index.ts --target=node --outdir=dist --packages=external",
+    "build": "tsc --noEmit && tsc --emitDeclarationOnly --declaration --noEmit false --rootDir src --outDir dist && bun build ./src/index.ts --target=node --outdir=dist --packages=external",
     "prepublishOnly": "bun run build",
     "test": "bun test"
   },
