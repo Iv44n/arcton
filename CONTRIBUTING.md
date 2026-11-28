@@ -150,17 +150,21 @@ marked `no-check` on its fence.
 
 ## Release process
 
-Each publishable package builds with `tsc` for declarations plus `bun build`
-for JavaScript, wired to `prepublishOnly`:
+Versions are bumped by hand. Every push to `main` runs the Release workflow
+(`.github/workflows/release.yml`), which tests, builds and publishes each
+package whose `package.json` version is not yet on npm, dependencies first
+(`scripts/publish.ts`). To release, bump the version in the package (and in any
+package that needs the new one) and merge.
+
+Publishing uses npm trusted publishing, so there is no npm token: each package
+has `Iv44n/arcton` + `release.yml` registered as a trusted publisher on
+npmjs.com.
+A new package has to be published once by hand and then registered the same
+way.
 
 ```bash
-bun run build          # everything, through Turborepo
-cd packages/core
-bun publish
+bun scripts/publish.ts --dry-run   # what CI would publish, without publishing
 ```
-
-`@arcton/contracts` and the adapters must be published before a `core` release
-that depends on new types in them. Versions are currently bumped by hand.
 
 ## Internal design notes
 

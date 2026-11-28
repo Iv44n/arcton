@@ -1,6 +1,11 @@
 {
   "name": "@arcton/adapter-bun",
   "version": "0.0.9",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Iv44n/arcton.git",
+    "directory": "packages/adapters/bun"
+  },
   "type": "module",
   "module": "src/index.ts",
   "types": "src/index.ts",

@@ -1,6 +1,11 @@
 {
   "name": "create-arcton",
   "version": "0.0.7",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Iv44n/arcton.git",
+    "directory": "packages/create-arcton"
+  },
   "type": "module",
   "bin": {
     "create-arcton": "./dist/index.js"

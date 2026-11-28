@@ -1,6 +1,11 @@
 {
   "name": "arcton",
   "version": "0.0.8",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Iv44n/arcton.git",
+    "directory": "packages/cli"
+  },
   "type": "module",
   "bin": {
     "arcton": "./dist/index.js"
