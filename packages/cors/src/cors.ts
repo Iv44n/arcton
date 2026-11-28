@@ -45,7 +45,13 @@ export function cors(options: CorsOptions = {}): Middleware {
   const origin = options.origin ?? '*'
   const credentials = options.credentials ?? false
   const preflight = options.preflight ?? true
-  const { methods, allowedHeaders, exposedHeaders, maxAge } = options
+  const allowMethods = options.methods?.join(', ')
+  const allowHeaders = options.allowedHeaders?.join(', ')
+  const exposeHeaders = options.exposedHeaders?.length
+    ? options.exposedHeaders.join(', ')
+    : undefined
+  const maxAge =
+    options.maxAge === undefined ? undefined : String(options.maxAge)
 
   // A credentialed response can't use the wildcard — the browser rejects
   // it. Checked once here, at setup, not per-request.
@@ -78,20 +84,18 @@ export function cors(options: CorsOptions = {}): Middleware {
       applyOriginHeaders(headers, origin, requestOrigin)
       headers.set(
         'Access-Control-Allow-Methods',
-        methods?.join(', ') ??
+        allowMethods ??
           ctx.request.headers.get('access-control-request-method') ??
           ''
       )
       const requestedHeaders =
-        allowedHeaders?.join(', ') ??
+        allowHeaders ??
         ctx.request.headers.get('access-control-request-headers')
       if (requestedHeaders) {
         headers.set('Access-Control-Allow-Headers', requestedHeaders)
       }
       if (credentials) headers.set('Access-Control-Allow-Credentials', 'true')
-      if (maxAge !== undefined) {
-        headers.set('Access-Control-Max-Age', String(maxAge))
-      }
+      if (maxAge !== undefined) headers.set('Access-Control-Max-Age', maxAge)
 
       return new Response(null, { status: 204, headers })
     }
@@ -104,11 +108,8 @@ export function cors(options: CorsOptions = {}): Middleware {
     if (credentials) {
       ctx.response.headers.set('Access-Control-Allow-Credentials', 'true')
     }
-    if (exposedHeaders && exposedHeaders.length > 0) {
-      ctx.response.headers.set(
-        'Access-Control-Expose-Headers',
-        exposedHeaders.join(', ')
-      )
+    if (exposeHeaders) {
+      ctx.response.headers.set('Access-Control-Expose-Headers', exposeHeaders)
     }
   }
 }
