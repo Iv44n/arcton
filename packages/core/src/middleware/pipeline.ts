@@ -13,7 +13,12 @@ import {
   ValidationError
 } from '../errors'
 import { mapResponse } from '../router/serialize'
-import { DEFAULT_BODY_MEDIA_TYPE, normalizeMediaType, parseBody } from './body'
+import {
+  DEFAULT_BODY_MEDIA_TYPE,
+  NO_PARSERS,
+  normalizeMediaType,
+  parseBody
+} from './body'
 
 type ErrorDispatch = (err: unknown) => Promise<Response>
 
@@ -69,7 +74,7 @@ export function runPipeline(
   steps: Step[],
   handler: RouteHandler,
   ctx: Context,
-  customParsers: ReadonlyMap<string, BodyParser> = new Map()
+  customParsers: ReadonlyMap<string, BodyParser> = NO_PARSERS
 ): Promise<Body | void> {
   // Fast path: no provide()/use()/validate registered — same shape and
   // cost as calling the handler directly. ctx.response is never touched

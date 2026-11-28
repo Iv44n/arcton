@@ -1,6 +1,8 @@
 import type { BodyParser } from '@arcton/contracts'
 import { PayloadTooLargeError } from '../errors'
 
+export const NO_PARSERS: ReadonlyMap<string, BodyParser> = new Map()
+
 // Matches Bun.serve's own default — the Node adapter otherwise buffers a
 // request body with no limit at all.
 export const DEFAULT_MAX_BODY_SIZE = 128 * 1024 * 1024
@@ -93,7 +95,7 @@ function builtinParserFor(mediaType: string): BodyParser | undefined {
 
 export async function parseBody(
   request: Request,
-  customParsers: ReadonlyMap<string, BodyParser> = new Map()
+  customParsers: ReadonlyMap<string, BodyParser> = NO_PARSERS
 ): Promise<ParsedBody> {
   const mediaType = normalizeMediaType(
     request.headers.get('content-type') ?? ''

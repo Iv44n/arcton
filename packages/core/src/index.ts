@@ -447,9 +447,6 @@ const INTERNAL = Symbol('arcton.internal')
 interface InternalState {
   root: RouteNode
   websocketRoutes: RuntimeWebSocketRoute[]
-  steps: Step[]
-  parsers: Map<string, BodyParser>
-  prefix: string
   records: RouteRecord[]
   /** Largest `maxBodySize` any route declares; a holder so mounts see updates. */
   bodyCeiling: { value: number }
@@ -467,22 +464,35 @@ function getInternal(value: object): InternalState | undefined {
   return (value as Record<symbol, InternalState | undefined>)[INTERNAL]
 }
 
-// Defers Object.fromEntries(url.searchParams) until something actually
-// reads ctx.query — most requests (every 404/405, plus any handler that
-// never touches it) skip it entirely. A get/set pair (not a getter alone)
-// so a 'validate' step's `ctx.query = result.value` (see
-// middleware/pipeline.ts) still works as a plain assignment.
-function lazyQuery(url: URL): {
-  get(): QueryParams
-  set(next: QueryParams): void
-} {
-  let value: QueryParams | undefined
+// ctx.query is parsed on first read; the setter lets a 'validate' step
+// replace it with the schema's output.
+function createContext(
+  request: Request,
+  params: RouteParams,
+  url: URL
+): Context {
+  let query: QueryParams | undefined
   return {
-    get: () => (value ??= Object.fromEntries(url.searchParams)),
-    set: next => {
-      value = next
-    }
+    request,
+    params,
+    get query() {
+      return (query ??= Object.fromEntries(url.searchParams))
+    },
+    set query(next) {
+      query = next
+    },
+    response: { headers: new Headers() }
   }
+}
+
+const notFoundHandler: RouteHandler = ctx => {
+  ctx.response.status = notFoundError.status
+  return (
+    notFoundError.body ?? {
+      code: notFoundError.code,
+      message: notFoundError.message
+    }
+  )
 }
 
 export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
@@ -784,32 +794,21 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
     return insertRoute(method, path, routeMiddleware, handler)
   }
 
+  const route =
+    (method: HttpMethod | readonly HttpMethod[]) =>
+    (path: string, ...args: unknown[]) =>
+      registerRoute(method, path, args)
+
   const app: ArctonApp<{}> = {
     config,
-    get<Route extends string>(path: Route, ...args: unknown[]) {
-      return registerRoute('GET', path, args)
-    },
-    post<Route extends string>(path: Route, ...args: unknown[]) {
-      return registerRoute('POST', path, args)
-    },
-    put<Route extends string>(path: Route, ...args: unknown[]) {
-      return registerRoute('PUT', path, args)
-    },
-    delete<Route extends string>(path: Route, ...args: unknown[]) {
-      return registerRoute('DELETE', path, args)
-    },
-    patch<Route extends string>(path: Route, ...args: unknown[]) {
-      return registerRoute('PATCH', path, args)
-    },
-    head<Route extends string>(path: Route, ...args: unknown[]) {
-      return registerRoute('HEAD', path, args)
-    },
-    options<Route extends string>(path: Route, ...args: unknown[]) {
-      return registerRoute('OPTIONS', path, args)
-    },
-    all<Route extends string>(path: Route, ...args: unknown[]) {
-      return registerRoute(ALL_METHODS, path, args)
-    },
+    get: route('GET'),
+    post: route('POST'),
+    put: route('PUT'),
+    delete: route('DELETE'),
+    patch: route('PATCH'),
+    head: route('HEAD'),
+    options: route('OPTIONS'),
+    all: route(ALL_METHODS),
     ws<Data>(path: string, handler: WebSocketHandler<Data>) {
       websocketRoutes.push({
         path: joinPrefix(prefix, path),
@@ -927,34 +926,14 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
           if ('notFound' in result || 'methodNotAllowed' in result) {
             const fallback: RouteHandler =
               'notFound' in result
-                ? ctx => {
-                    ctx.response.status = notFoundError.status
-                    return (
-                      notFoundError.body ?? {
-                        code: notFoundError.code,
-                        message: notFoundError.message
-                      }
-                    )
-                  }
+                ? notFoundHandler
                 : () =>
                     new Response(null, {
                       status: 405,
                       headers: { Allow: result.allowed.join(', ') }
                     })
 
-            const query = lazyQuery(url)
-            const ctx: Context = {
-              request,
-              params: {},
-              get query() {
-                return query.get()
-              },
-              set query(next) {
-                query.set(next)
-              },
-              response: { headers: new Headers() }
-            }
-
+            const ctx = createContext(request, {}, url)
             return finalize(ctx, () =>
               notFoundSteps.length === 0
                 ? fallback(ctx)
@@ -962,19 +941,7 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
             )
           }
 
-          const query = lazyQuery(url)
-          const ctx: Context = {
-            request,
-            params: result.params,
-            get query() {
-              return query.get()
-            },
-            set query(next) {
-              query.set(next)
-            },
-            response: { headers: new Headers() }
-          }
-
+          const ctx = createContext(request, result.params, url)
           bindDispatch(ctx)
 
           // result.handler already has its global-steps snapshot (as of
@@ -1019,9 +986,6 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
   attachInternal(app, {
     root: router.root,
     websocketRoutes,
-    steps,
-    parsers,
-    prefix,
     records,
     bodyCeiling
   })
