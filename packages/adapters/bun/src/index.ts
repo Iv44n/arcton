@@ -52,13 +52,23 @@ async function upgradeWebSocket(
     : new Response('Upgrade failed', { status: 400 })
 }
 
+function guard(run: () => void | Promise<void>): void {
+  try {
+    Promise.resolve(run()).catch(error => console.error(error))
+  } catch (error) {
+    console.error(error)
+  }
+}
+
 const bunWebSocketHandler: Bun.WebSocketHandler<WsConnectionData> = {
   message: (ws, message) =>
-    ws.data.handler.message(toRuntimeWebSocket(ws), toArrayBuffer(message)),
-  open: ws => ws.data.handler.open?.(toRuntimeWebSocket(ws)),
+    guard(() =>
+      ws.data.handler.message(toRuntimeWebSocket(ws), toArrayBuffer(message))
+    ),
+  open: ws => guard(() => ws.data.handler.open?.(toRuntimeWebSocket(ws))),
   close: (ws, code, reason) =>
-    ws.data.handler.close?.(toRuntimeWebSocket(ws), code, reason),
-  drain: ws => ws.data.handler.drain?.(toRuntimeWebSocket(ws))
+    guard(() => ws.data.handler.close?.(toRuntimeWebSocket(ws), code, reason)),
+  drain: ws => guard(() => ws.data.handler.drain?.(toRuntimeWebSocket(ws)))
 }
 
 export const bunAdapter: RuntimeAdapter = {

@@ -116,7 +116,9 @@ else. It must:
   `port` and `url` — including the real port when `0` was requested;
 - convert the runtime's native request into a `Request`, and write a
   `Response` back, headers and streaming body included;
-- upgrade the WebSocket routes it is handed, when it declares the capability;
+- upgrade the WebSocket routes it is handed, when it declares the capability,
+  log anything a WebSocket callback throws or rejects with, and cap a message
+  at 16 MiB;
 - catch anything thrown by the handler, log it, and answer `500`;
 - do no routing of its own — every request goes to `options.fetch`.
 

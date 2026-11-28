@@ -20,6 +20,9 @@ import {
   type WebSocket as WsWebSocket
 } from 'ws'
 
+// Bun.serve's default maxPayloadLength; ws would otherwise accept 100 MiB.
+const MAX_WEBSOCKET_PAYLOAD = 16 * 1024 * 1024
+
 function toWebHeaders(raw: IncomingMessage['headers']): Headers {
   const headers = new Headers()
   for (const [key, value] of Object.entries(raw)) {
@@ -132,6 +135,14 @@ async function rejectUpgrade(socket: Duplex, response: Response) {
   }
 }
 
+function guard(run: () => void | Promise<void>): void {
+  try {
+    Promise.resolve(run()).catch(error => console.error(error))
+  } catch (error) {
+    console.error(error)
+  }
+}
+
 function toRuntimeWebSocket(ws: WsWebSocket, data: unknown): RuntimeWebSocket {
   return {
     data,
@@ -155,7 +166,10 @@ export const nodeAdapter: RuntimeAdapter = {
       wsRoutes.set(route.path, route.handler)
     }
 
-    const wss = new WebSocketServer({ noServer: true })
+    const wss = new WebSocketServer({
+      noServer: true,
+      maxPayload: MAX_WEBSOCKET_PAYLOAD
+    })
 
     const server = createServer(async (req, res) => {
       try {
@@ -215,17 +229,29 @@ export const nodeAdapter: RuntimeAdapter = {
       }
 
       wss.handleUpgrade(req, socket, head, ws => {
-        handler.open?.(toRuntimeWebSocket(ws, data))
+        // ws already closes the connection; an unlistened 'error' would crash the process.
+        ws.on('error', () => {})
+        guard(() => handler.open?.(toRuntimeWebSocket(ws, data)))
         ws.on('message', (message, isBinary) =>
-          handler.message(
-            toRuntimeWebSocket(ws, data),
-            toMessage(message, isBinary)
+          guard(() =>
+            handler.message(
+              toRuntimeWebSocket(ws, data),
+              toMessage(message, isBinary)
+            )
           )
         )
         ws.on('close', (code, reason) =>
-          handler.close?.(toRuntimeWebSocket(ws, data), code, reason.toString())
+          guard(() =>
+            handler.close?.(
+              toRuntimeWebSocket(ws, data),
+              code,
+              reason.toString()
+            )
+          )
         )
-        ws.on('drain', () => handler.drain?.(toRuntimeWebSocket(ws, data)))
+        ws.on('drain', () =>
+          guard(() => handler.drain?.(toRuntimeWebSocket(ws, data)))
+        )
       })
     })
 

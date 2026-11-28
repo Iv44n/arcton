@@ -219,6 +219,10 @@ header is not from a browser and is not checked — authenticate it in
 The pipeline still doesn't run here: `use()`, `provide()` and `onError()` don't
 apply to the handshake, and there is no `ctx` beyond `request`.
 
+An error thrown, or a promise rejected, in `open`, `message`, `close` or `drain`
+is logged and the server keeps running; that connection stays open. A message
+larger than 16 MiB, or a malformed frame, closes only that connection.
+
 ## Connecting from a client
 
 ```ts

@@ -224,6 +224,11 @@ verifica — autentícalo en `upgrade`.
 El pipeline sigue sin correr aquí: `use()`, `provide()` y `onError()` no se
 aplican al handshake, y no hay más `ctx` que `request`.
 
+Un error lanzado, o una promesa rechazada, en `open`, `message`, `close` o
+`drain` se registra en el log y el servidor sigue funcionando; esa conexión
+sigue abierta. Un mensaje de más de 16 MiB, o un frame mal formado, cierra solo
+esa conexión.
+
 ## Conectarse desde un cliente
 
 ```ts

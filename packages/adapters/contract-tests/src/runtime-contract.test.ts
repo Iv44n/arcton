@@ -8,6 +8,7 @@
 // force identical behavior everywhere, it's to make every divergence a
 // conscious, visible decision instead of an accident.
 
+import { connect } from 'node:net'
 import { expect, test } from 'bun:test'
 import { bunAdapter } from '@arcton/adapter-bun'
 import { nodeAdapter } from '@arcton/adapter-node'
@@ -132,6 +133,127 @@ for (const { name, adapter } of adapters) {
 
     ws.close()
     await server.stop()
+  })
+
+  test(`${name}: a ws message over 16 MiB closes the socket without reaching message()`, async () => {
+    let received = 0
+    const server = adapter.serve({
+      port: 0,
+      fetch: () => new Response('not found', { status: 404 }),
+      websocket: [
+        {
+          path: '/chat',
+          handler: {
+            message: () => {
+              received++
+            }
+          }
+        }
+      ]
+    })
+
+    const wsUrl = new URL('/chat', server.url)
+    wsUrl.protocol = 'ws:'
+    const ws = new WebSocket(wsUrl)
+    await new Promise<void>(resolve =>
+      ws.addEventListener('open', () => resolve())
+    )
+
+    const closed = new Promise<number>(resolve =>
+      ws.addEventListener('close', event => resolve(event.code))
+    )
+    ws.send(new Uint8Array(16 * 1024 * 1024 + 1))
+    await closed
+    expect(received).toBe(0)
+
+    await server.stop()
+  })
+
+  test(`${name}: a ws handler that throws or rejects is logged and the server keeps serving`, async () => {
+    const logged: unknown[] = []
+    const original = console.error
+    console.error = (error: unknown) => void logged.push(error)
+
+    const server = adapter.serve({
+      port: 0,
+      fetch: () => new Response('alive'),
+      websocket: [
+        {
+          path: '/chat',
+          handler: {
+            open: async () => {
+              throw new Error('open failed')
+            },
+            message: (ws, message) => {
+              if (message === 'sync') throw new Error('sync failed')
+              if (message === 'async')
+                return Promise.reject(new Error('async failed'))
+              ws.send(`echo:${message}`)
+            }
+          }
+        }
+      ]
+    })
+
+    try {
+      const wsUrl = new URL('/chat', server.url)
+      wsUrl.protocol = 'ws:'
+      const ws = new WebSocket(wsUrl)
+      await new Promise<void>(resolve =>
+        ws.addEventListener('open', () => resolve())
+      )
+
+      const reply = new Promise<string>(resolve => {
+        ws.addEventListener('message', event => resolve(event.data as string))
+      })
+      ws.send('sync')
+      ws.send('async')
+      ws.send('ping')
+      expect(await reply).toBe('echo:ping')
+
+      ws.close()
+      expect(await (await fetch(server.url)).text()).toBe('alive')
+      expect(logged.map(error => (error as Error).message).sort()).toEqual([
+        'async failed',
+        'open failed',
+        'sync failed'
+      ])
+    } finally {
+      console.error = original
+      await server.stop(true)
+    }
+  })
+
+  test(`${name}: a malformed ws frame closes that connection and the server keeps serving`, async () => {
+    const server = adapter.serve({
+      port: 0,
+      fetch: () => new Response('alive'),
+      websocket: [{ path: '/chat', handler: { message: () => {} } }]
+    })
+
+    const closed = await new Promise<boolean>(resolve => {
+      const socket = connect(server.port, '127.0.0.1', () => {
+        socket.write(
+          'GET /chat HTTP/1.1\r\nHost: localhost\r\n' +
+            Object.entries(upgradeHeaders)
+              .map(([key, value]) => `${key}: ${value}\r\n`)
+              .join('') +
+            '\r\n'
+        )
+      })
+      socket.once('data', () => {
+        const mask = [1, 2, 3, 4]
+        const invalidUtf8 = [0xff, 0xfe].map((byte, i) => byte ^ mask[i % 4]!)
+        socket.write(Uint8Array.from([0x81, 0x82, ...mask, ...invalidUtf8]))
+      })
+      socket.on('error', () => {})
+      socket.on('close', () => resolve(true))
+    })
+
+    expect(closed).toBe(true)
+    expect(await (await fetch(server.url)).text()).toBe('alive')
+
+    await server.stop(true)
   })
 
   test(`${name}: RuntimeWebSocket.data is undefined for a statically-registered ws route`, async () => {
