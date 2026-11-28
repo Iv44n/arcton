@@ -23,6 +23,9 @@ import {
 // Bun.serve's default maxPayloadLength; ws would otherwise accept 100 MiB.
 const MAX_WEBSOCKET_PAYLOAD = 16 * 1024 * 1024
 
+// Node routes Upgrade requests to 'upgrade', never to 'request'.
+const REQUEST_CONTEXT: RuntimeRequestContext = { upgrade: () => false }
+
 function toWebHeaders(raw: IncomingMessage['headers']): Headers {
   const headers = new Headers()
   for (const [key, value] of Object.entries(raw)) {
@@ -75,7 +78,7 @@ function toWebRequest(req: IncomingMessage, fallbackHost: string): Request {
 // Set-Cookie can't be comma-joined like other repeated headers, so it's handled separately.
 function writeWebHeaders(headers: Headers, res: ServerResponse): void {
   for (const [key, value] of headers) {
-    if (key.toLowerCase() === 'set-cookie') continue
+    if (key === 'set-cookie') continue
     res.setHeader(key, value)
   }
   const cookies = headers.getSetCookie()
@@ -174,11 +177,7 @@ export const nodeAdapter: RuntimeAdapter = {
     const server = createServer(async (req, res) => {
       try {
         const request = toWebRequest(req, `localhost:${options.port}`)
-        const context: RuntimeRequestContext = {
-          // Unreachable here — Node routes Upgrade requests to 'upgrade', not 'request'.
-          upgrade: () => false
-        }
-        const response = await options.fetch(request, context)
+        const response = await options.fetch(request, REQUEST_CONTEXT)
         if (!response) {
           res.statusCode = 404
           res.end()
@@ -231,27 +230,15 @@ export const nodeAdapter: RuntimeAdapter = {
       wss.handleUpgrade(req, socket, head, ws => {
         // ws already closes the connection; an unlistened 'error' would crash the process.
         ws.on('error', () => {})
-        guard(() => handler.open?.(toRuntimeWebSocket(ws, data)))
+        const socket = toRuntimeWebSocket(ws, data)
+        guard(() => handler.open?.(socket))
         ws.on('message', (message, isBinary) =>
-          guard(() =>
-            handler.message(
-              toRuntimeWebSocket(ws, data),
-              toMessage(message, isBinary)
-            )
-          )
+          guard(() => handler.message(socket, toMessage(message, isBinary)))
         )
         ws.on('close', (code, reason) =>
-          guard(() =>
-            handler.close?.(
-              toRuntimeWebSocket(ws, data),
-              code,
-              reason.toString()
-            )
-          )
+          guard(() => handler.close?.(socket, code, reason.toString()))
         )
-        ws.on('drain', () =>
-          guard(() => handler.drain?.(toRuntimeWebSocket(ws, data)))
-        )
+        ws.on('drain', () => guard(() => handler.drain?.(socket)))
       })
     })
 

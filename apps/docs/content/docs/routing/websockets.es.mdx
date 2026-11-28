@@ -91,6 +91,10 @@ app.listen();
 `send()` acepta un string, un `ArrayBuffer` o un typed array. `close()`
 toma un código y una razón opcionales.
 
+Es el mismo objeto en todos los callbacks de una conexión, así que puede ser la
+clave de un `Set` o `Map` de sockets abiertos: se agrega en `open` y se quita en
+`close`.
+
 ## Frames de texto y binarios
 
 `message` es un `string` para frames de texto y un `ArrayBuffer` para

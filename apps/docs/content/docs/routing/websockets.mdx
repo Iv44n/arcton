@@ -88,6 +88,9 @@ app.listen();
 `send()` accepts a string, an `ArrayBuffer` or a typed array. `close()` takes
 an optional code and reason.
 
+It is the same object in every callback of a connection, so it can key a `Set`
+or `Map` of open sockets: add it in `open`, remove it in `close`.
+
 ## Text and binary frames
 
 `message` is a `string` for text frames and an `ArrayBuffer` for binary ones,

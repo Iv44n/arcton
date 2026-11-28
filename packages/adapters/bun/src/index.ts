@@ -10,18 +10,21 @@ import type {
 interface WsConnectionData {
   handler: RuntimeWebSocketHandler
   data: unknown
+  socket?: RuntimeWebSocket
 }
 
-function toRuntimeWebSocket(
-  ws: Bun.ServerWebSocket<WsConnectionData>
-): RuntimeWebSocket {
-  return {
+function socketOf(ws: Bun.ServerWebSocket<WsConnectionData>): RuntimeWebSocket {
+  return (ws.data.socket ??= {
     data: ws.data.data,
     send: message => {
       ws.send(message as Parameters<typeof ws.send>[0])
     },
     close: (code, reason) => ws.close(code, reason)
-  }
+  })
+}
+
+function pathnameOf(request: Request): string {
+  return new URL(request.url, 'http://localhost').pathname
 }
 
 function toArrayBuffer(message: string | Buffer): string | ArrayBuffer {
@@ -62,13 +65,11 @@ function guard(run: () => void | Promise<void>): void {
 
 const bunWebSocketHandler: Bun.WebSocketHandler<WsConnectionData> = {
   message: (ws, message) =>
-    guard(() =>
-      ws.data.handler.message(toRuntimeWebSocket(ws), toArrayBuffer(message))
-    ),
-  open: ws => guard(() => ws.data.handler.open?.(toRuntimeWebSocket(ws))),
+    guard(() => ws.data.handler.message(socketOf(ws), toArrayBuffer(message))),
+  open: ws => guard(() => ws.data.handler.open?.(socketOf(ws))),
   close: (ws, code, reason) =>
-    guard(() => ws.data.handler.close?.(toRuntimeWebSocket(ws), code, reason)),
-  drain: ws => guard(() => ws.data.handler.drain?.(toRuntimeWebSocket(ws)))
+    guard(() => ws.data.handler.close?.(socketOf(ws), code, reason)),
+  drain: ws => guard(() => ws.data.handler.drain?.(socketOf(ws)))
 }
 
 export const bunAdapter: RuntimeAdapter = {
@@ -83,63 +84,33 @@ export const bunAdapter: RuntimeAdapter = {
       wsRoutes.set(route.path, route.handler)
     }
 
-    const handleRequest = (
-      request: Request,
-      bunServer: Bun.Server<WsConnectionData>
-    ) => {
-      const context: RuntimeRequestContext = {
-        upgrade: (req, upgradeOptions) => {
-          const handler = wsRoutes.get(
-            new URL(req.url, 'http://localhost').pathname
-          )
-          if (!handler) return false
+    const context: RuntimeRequestContext = {
+      upgrade: (req, upgradeOptions) => {
+        const handler = wsRoutes.get(pathnameOf(req))
+        if (!handler) return false
 
-          return bunServer.upgrade(req, {
-            headers: upgradeOptions?.headers,
-            data: { handler, data: upgradeOptions?.data }
-          })
-        }
+        return server.upgrade(req, {
+          headers: upgradeOptions?.headers,
+          data: { handler, data: upgradeOptions?.data }
+        })
       }
-
-      if (wsRoutes.size === 0) {
-        return options.fetch(request, context)
-      }
-
-      // A fixed base guards against a relative request.url — Bun's own
-      // requests are always absolute, but this keeps the adapter as
-      // defensive about it as the router's own URL parsing.
-      const pathname = new URL(request.url, 'http://localhost').pathname
-      const wsHandler = wsRoutes.get(pathname)
-      if (wsHandler) return upgradeWebSocket(request, bunServer, wsHandler)
-
-      return options.fetch(request, context)
     }
 
-    const server =
-      wsRoutes.size > 0
-        ? Bun.serve<WsConnectionData>({
-            port: options.port,
-            hostname: options.hostname,
-            maxRequestBodySize: options.maxBodySize,
-            fetch: handleRequest,
-            websocket: bunWebSocketHandler,
-            error(error) {
-              console.error(error)
-              return new Response('Internal Server Error', { status: 500 })
-            }
-          })
-        : Bun.serve({
-            port: options.port,
-            hostname: options.hostname,
-            maxRequestBodySize: options.maxBodySize,
-            fetch: handleRequest as (
-              request: Request
-            ) => Response | Promise<Response>,
-            error(error) {
-              console.error(error)
-              return new Response('Internal Server Error', { status: 500 })
-            }
-          })
+    const server = Bun.serve<WsConnectionData>({
+      port: options.port,
+      hostname: options.hostname,
+      maxRequestBodySize: options.maxBodySize,
+      fetch(request, bunServer) {
+        const wsHandler = wsRoutes.size > 0 && wsRoutes.get(pathnameOf(request))
+        if (wsHandler) return upgradeWebSocket(request, bunServer, wsHandler)
+        return options.fetch(request, context)
+      },
+      websocket: bunWebSocketHandler,
+      error(error) {
+        console.error(error)
+        return new Response('Internal Server Error', { status: 500 })
+      }
+    })
 
     return {
       get port() {

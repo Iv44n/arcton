@@ -12,7 +12,7 @@ import { connect } from 'node:net'
 import { expect, test } from 'bun:test'
 import { bunAdapter } from '@arcton/adapter-bun'
 import { nodeAdapter } from '@arcton/adapter-node'
-import type { RuntimeAdapter } from '@arcton/contracts'
+import type { RuntimeAdapter, RuntimeWebSocket } from '@arcton/contracts'
 
 const adapters: { name: string; adapter: RuntimeAdapter }[] = [
   { name: 'bun', adapter: bunAdapter },
@@ -254,6 +254,53 @@ for (const { name, adapter } of adapters) {
     expect(await (await fetch(server.url)).text()).toBe('alive')
 
     await server.stop(true)
+  })
+
+  test(`${name}: every callback of a connection receives the same ws object`, async () => {
+    const seen: RuntimeWebSocket[] = []
+    const closed = Promise.withResolvers<void>()
+
+    const server = adapter.serve({
+      port: 0,
+      fetch: () => new Response('not found', { status: 404 }),
+      websocket: [
+        {
+          path: '/chat',
+          handler: {
+            open: ws => {
+              seen.push(ws)
+            },
+            message: ws => {
+              seen.push(ws)
+              ws.send('ok')
+            },
+            close: ws => {
+              seen.push(ws)
+              closed.resolve()
+            }
+          }
+        }
+      ]
+    })
+
+    const wsUrl = new URL('/chat', server.url)
+    wsUrl.protocol = 'ws:'
+    const ws = new WebSocket(wsUrl)
+    await new Promise<void>(resolve =>
+      ws.addEventListener('open', () => resolve())
+    )
+    const reply = new Promise<void>(resolve => {
+      ws.addEventListener('message', () => resolve())
+    })
+    ws.send('first')
+    await reply
+    ws.close()
+    await closed.promise
+
+    expect(seen).toHaveLength(3)
+    expect(new Set(seen).size).toBe(1)
+
+    await server.stop()
   })
 
   test(`${name}: RuntimeWebSocket.data is undefined for a statically-registered ws route`, async () => {
