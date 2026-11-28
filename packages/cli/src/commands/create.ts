@@ -78,7 +78,14 @@ async function resolveLatestVersions(
       if (version !== 'latest') continue
       lookups.push(
         fetch(`https://registry.npmjs.org/${name}/latest`)
-          .then(res => res.json() as Promise<{ version: string }>)
+          .then(res => {
+            if (!res.ok) {
+              throw new Error(
+                `Could not resolve the latest version of ${name} (HTTP ${res.status})`
+              )
+            }
+            return res.json() as Promise<{ version: string }>
+          })
           .then(data => {
             deps[name] = `^${data.version}`
           })
