@@ -24,7 +24,28 @@ test("GET /health returns ok", async () => {
 });
 ```
 
-`port: 0` le pide al runtime un puerto libre en lugar de uno fijo, así los tests pueden correr en paralelo sin chocar. `server.url` es una `URL` real: se puede pasar directamente a `fetch`, o resolver una ruta contra ella con `new URL(path, server.url)`. Siempre hay que llamar a `server.stop()` al terminar el test para liberar el puerto.
+`port: 0` le pide al runtime un puerto libre en lugar de uno fijo, así los tests pueden correr en paralelo sin chocar. `server.url` es una `URL` real: se puede pasar directamente a `fetch`, o resolver una ruta contra ella con `new URL(path, server.url)`. Siempre hay que detener el servidor al terminar el test para liberar el puerto.
+
+## Detener el servidor con `await using`
+
+`app.listen()` devuelve un `ArctonServer`, que `await using` puede liberar: el servidor se detiene al terminar el bloque, incluso si un assert lanza un error, así que no hay un `stop()` que olvidar. Espera a las requests en curso, incluidas las responses en streaming abiertas (SSE); llama a `server.stop(true)` si un test deja una abierta:
+
+```ts
+import { expect, test } from "bun:test";
+import { Arcton } from "@arcton/core";
+
+test("GET /health returns ok", async () => {
+  const app = Arcton();
+  app.get("/health", () => ({ status: "ok" }));
+
+  await using server = app.listen({ port: 0 });
+
+  const res = await fetch(new URL("/health", server.url));
+  expect(await res.json()).toEqual({ status: "ok" });
+});
+```
+
+El servidor se detiene cuando la función del test retorna. El resto de esta página llama a `server.stop()` de forma explícita; ambas formas sirven.
 
 ## Testeando un 404
 

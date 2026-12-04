@@ -354,11 +354,13 @@ declare function ws<TProvided, Data = undefined>(
 ): ArctonApp<TProvided>;
 ```
 
-**Parámetros:** `path` — se compara exactamente, sin segmentos `:param`/`*wildcard`. `handler` — un `WebSocketHandler<Data>`; `Data` se infiere de lo que devuelve `upgrade`.
+**Parámetros:** `path` — se compara exactamente; debe ser estático, sin segmentos `:param`/`*wildcard` (una barra final se normaliza). `handler` — un `WebSocketHandler<Data>`; `Data` se infiere de lo que devuelve `upgrade`.
 
 **Tipo de retorno:** `ArctonApp<TProvided>`.
 
-**Comportamiento:** las rutas ws se comparan por path exacto y no pasan por middleware, providers ni `onError()`. Controla el acceso en `upgrade`, que corre en el handshake antes de aceptar el socket. Ver [WebSockets](../routing/websockets.mdx) para la guía completa.
+**Comportamiento:** las rutas ws se comparan por path exacto y no pasan por middleware, providers ni `onError()`. Controla el acceso en `upgrade`, que corre en el handshake antes de aceptar el socket.
+
+**Errores:** un segmento `:param` o `*wildcard`, un `/` inicial ausente o un `//` lanza una excepción al registrar; un path literal también se rechaza en compilación. Ver [Registration errors](../errors/registration-errors.mdx#websocket-paths) y [WebSockets](../routing/websockets.mdx) para la guía completa.
 
 **`WebSocketHandler<Data>`**
 

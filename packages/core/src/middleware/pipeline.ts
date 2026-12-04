@@ -12,7 +12,7 @@ import {
   UnsupportedMediaTypeError,
   ValidationError
 } from '../errors'
-import { mapResponse } from '../router/serialize'
+import { mapResponse, primeIterable } from '../router/serialize'
 import {
   DEFAULT_BODY_MEDIA_TYPE,
   NO_PARSERS,
@@ -20,12 +20,16 @@ import {
   parseBody
 } from './body'
 
-type ErrorDispatch = (err: unknown) => Promise<Response>
+export type ErrorDispatch = (err: unknown, ctx: Context) => Promise<Response>
 
-const errorDispatchers = new WeakMap<Context, ErrorDispatch>()
+// The app's onError() dispatch rides on ctx under a symbol key, set once in
+// the context's object literal — no per-request WeakMap entry or closure.
+export const ERROR_DISPATCH: unique symbol = Symbol('arcton.errorDispatch')
+
+type ContextWithDispatch = Context & { [ERROR_DISPATCH]?: ErrorDispatch }
 
 export function bindErrorDispatch(ctx: Context, dispatch: ErrorDispatch): void {
-  errorDispatchers.set(ctx, dispatch)
+  ;(ctx as ContextWithDispatch)[ERROR_DISPATCH] = dispatch
 }
 
 export type Step =
@@ -43,6 +47,8 @@ export type Step =
 // provide()/use()/route validation share one registration-order sequence.
 // - A 'provide' step is transparent: merges its result into the same ctx
 //   object and continues immediately — no pre/post of its own, no next().
+//   If fn returns a non-thenable the merge and the continuation are
+//   synchronous (no Promise, no microtask); a thenable is awaited first.
 // - A 'use' step keeps full onion semantics: next()/body-closure, can
 //   short-circuit, observe/mutate ctx.response, etc.
 // - A 'validate' step runs each declared schema against the current
@@ -70,46 +76,84 @@ export type Step =
 // — but status/statusText have no setter on a real Response, so they can
 // only be set before this point (by the handler or by pre-next() code),
 // never overridden by a post-next() layer once materialized.
+//
+// Sync vs async: runPipeline returns the body itself, synchronously, when
+// the whole chain completed without ever waiting — sync provide() steps and
+// a sync handler (a non-thenable handler result is materialized right
+// away). The first async step (an awaited provide(), validate, any 'use'
+// middleware, an async handler) makes the result a Promise from there out.
+// Past the empty fast path it never throws synchronously: a sync error
+// becomes a rejected Promise. A 'use' step is always async by design — its
+// next() starts the downstream from a microtask so the fire-and-forget /
+// skipped-next() diagnostics keep working however fast the downstream is.
 export function runPipeline(
   steps: Step[],
   handler: RouteHandler,
   ctx: Context,
   customParsers: ReadonlyMap<string, BodyParser> = NO_PARSERS
-): Promise<Body | void> {
+): Body | void | Promise<Body | void> {
   // Fast path: no provide()/use()/validate registered — same shape and
-  // cost as calling the handler directly. ctx.response is never touched
-  // here; the caller (Arcton's fetch handler) materializes it instead.
-  if (steps.length === 0) return Promise.resolve(handler(ctx))
+  // cost as calling the handler directly (its result, sync or Promise, goes
+  // back untouched; a synchronous throw escapes too). ctx.response is never
+  // touched here; the caller (Arcton's fetch handler) materializes it
+  // instead.
+  if (steps.length === 0) return handler(ctx)
 
   let i = 0
-  let body: Body | void
+  let body: Body | void = undefined
 
   function materialize(result: Body | void): void {
     ctx.response = mapResponse(result, ctx.response)
   }
 
-  function next(): Promise<void> {
-    const step = steps[i++]
-    if (step === undefined) {
-      return Promise.resolve(handler(ctx)).then(result => {
-        body = result
-        materialize(result)
+  // Finalizes a body: a streamable iterable is advanced to its first result
+  // first (see primeIterable), so what runs before its first `yield` can
+  // still set ctx.response, and a throw there fails like a throwing handler.
+  // Anything else materializes right away, synchronously.
+  function finalizeBody(result: Body | void): void | Promise<void> {
+    const primed = primeIterable(result)
+    if (isThenable(primed)) {
+      return Promise.resolve(primed).then(ready => {
+        body = ready
+        materialize(ready)
       })
     }
+    body = primed
+    materialize(primed)
+  }
+
+  // Returns undefined when this step and everything downstream completed
+  // synchronously, else a Promise. May throw synchronously; the catch at
+  // the bottom of runPipeline (or guardedNext, which runs it inside a
+  // promise job) turns that into a rejection.
+  function next(): void | Promise<void> {
+    const step = steps[i++]
+    if (step === undefined) {
+      const result = handler(ctx)
+      if (isThenable(result)) {
+        return Promise.resolve(result).then(finalizeBody)
+      }
+      return finalizeBody(result)
+    }
     if (step.kind === 'provide') {
-      return Promise.resolve(step.fn(ctx)).then(provided => {
-        Object.assign(ctx, provided)
-        return next()
-      })
+      const provided = step.fn(ctx)
+      if (isThenable(provided)) {
+        return Promise.resolve(provided).then(resolved => {
+          Object.assign(ctx, resolved)
+          return next()
+        })
+      }
+      Object.assign(ctx, provided)
+      return next()
     }
     if (step.kind === 'validate') {
       return runValidation(step, ctx, customParsers).then(
         () => next(),
         err => {
           if (!isRequestError(err)) throw err
-          const dispatch = errorDispatchers.get(ctx)
+          const dispatch = (ctx as ContextWithDispatch)[ERROR_DISPATCH]
           return Promise.resolve(
-            dispatch ? dispatch(err) : defaultErrorResponse(err)
+            dispatch ? dispatch(err, ctx) : defaultErrorResponse(err)
           ).then(response => {
             body = response // short-circuit: no next() call, mapResponse passes it through as-is
             materialize(response)
@@ -125,6 +169,15 @@ export function runPipeline(
     // the middleware ever awaits it (a fire-and-forget `next()` call, with
     // no `await`/`return`, otherwise races the downstream chain against the
     // response this step is about to produce).
+    //
+    // The downstream is started from a microtask (`Promise.resolve().then`)
+    // rather than inline, on purpose: that detection relies on next() never
+    // being settled by the time the middleware returns. With sync
+    // provide()s/handlers downstream, running inline would settle it
+    // immediately and a forgotten `await` would pass silently — until the
+    // day the handler turns async. The microtask hop keeps next() always
+    // asynchronous, so a 'use' step costs what it always did while the
+    // steps around it (provide, handler) stay synchronous.
     let calledNext = false
     let nextSettled = false
     let outerChecked = false
@@ -137,19 +190,10 @@ export function runPipeline(
         return rejected
       }
       calledNext = true
-      let pending: Promise<void>
-      try {
-        pending = next()
-      } catch (err) {
-        // next() can throw synchronously (e.g. a handler that throws
-        // synchronously rather than rejecting a promise) — settled right
-        // then, by definition, since there was never an async gap for a
-        // fire-and-forget race to happen in.
-        nextSettled = true
-        const rejected = Promise.reject(err)
-        rejected.catch(() => {}) // don't let an unobserved caller crash the process too
-        return rejected
-      }
+      // Running next() inside the promise job also folds a synchronous
+      // throw (e.g. a handler that throws rather than rejecting) into a
+      // rejection, so no separate try/catch is needed here.
+      const pending = Promise.resolve().then(next)
       pending.then(
         () => {
           nextSettled = true
@@ -186,14 +230,27 @@ export function runPipeline(
           'Middleware returned before its own next() call finished — did you forget to await it?'
         )
       }
-      if (result !== undefined) {
-        body = result
-        materialize(result)
-      }
+      if (result !== undefined) return finalizeBody(result)
     })
   }
 
-  return next().then(() => body)
+  // Never throws synchronously: a sync error anywhere in the chain becomes
+  // a rejected Promise, so callers handle one failure shape.
+  try {
+    const pending = next()
+    return pending === undefined ? body : pending.then(() => body)
+  } catch (err) {
+    return Promise.reject(err)
+  }
+}
+
+// The same rule `await` uses to decide whether to wait on a value.
+function isThenable<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
+  return (
+    value !== null &&
+    (typeof value === 'object' || typeof value === 'function') &&
+    typeof (value as { then?: unknown }).then === 'function'
+  )
 }
 
 // Throws a ValidationError / UnsupportedMediaTypeError on the first failure.

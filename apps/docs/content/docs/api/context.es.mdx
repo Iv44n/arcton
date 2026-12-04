@@ -141,7 +141,11 @@ type Body =
   | FormData
   | URLSearchParams
   | ReadableStream
+  | AsyncIterable<BodyChunk>
+  | Iterator<BodyChunk>
   | Response;
+
+type BodyChunk = string | ArrayBufferView | ArrayBuffer;
 ```
 
-**Comportamiento:** cada variante se mapea a una response HTTP distinta — ver [Response](../fundamentals/response.mdx) para la tabla completa de mapeo, incluyendo cómo se derivan el status y los headers en cada caso.
+**Comportamiento:** `AsyncIterable<BodyChunk>` (un generador asíncrono, un `Readable` de Node) e `Iterator<BodyChunk>` (un objeto generador) se envían en streaming como body de la response; `BodyChunk` es lo que puede ser cada chunk. Cada variante se mapea a una response HTTP distinta — ver [Response](../fundamentals/response.mdx) para la tabla completa de mapeo, incluyendo cómo se derivan el status y los headers en cada caso.

@@ -454,17 +454,19 @@ test('mapResponse: object/array → application/json; charset=UTF-8', async () =
   expect(await arrayRes.json()).toEqual([1, 2, 3])
 })
 
-test('mapResponse: Map/Set fall into the object branch — silent JSON loss, declared', async () => {
+test('mapResponse: a Map/Set throws instead of silently serializing to {}', async () => {
   const { adapter, fetch: handler } = createTestAdapter()
   const app = Arcton()
-  app.get('/', () => new Map([['a', 1]]))
+  app.get('/map', () => new Map([['a', 1]]))
+  app.get('/set', () => new Set([1]))
   app.listen({ port: 0, adapter })
 
-  const res = await call(handler, new Request('http://localhost/'))
-  expect(res.headers.get('Content-Type')).toBe(
-    'application/json; charset=UTF-8'
-  )
-  expect(await res.text()).toBe('{}')
+  await expect(
+    call(handler, new Request('http://localhost/map'))
+  ).rejects.toThrow(/Object\.fromEntries/)
+  await expect(
+    call(handler, new Request('http://localhost/set'))
+  ).rejects.toThrow(/\[\.\.\.set\]/)
 })
 
 test('mapResponse: an unserializable runtime value (e.g. number, no static types) throws', async () => {

@@ -262,3 +262,53 @@ test('nodeAdapter: an upgrade with a malformed Host header is dropped and the se
 
   await server.stop()
 })
+
+test('nodeAdapter: a client disconnect mid-stream runs the generator finally and logs nothing', async () => {
+  const logged: unknown[] = []
+  const original = console.error
+  console.error = (...args: unknown[]) => void logged.push(args)
+
+  let cleaned!: () => void
+  const cleanedUp = new Promise<void>(resolve => (cleaned = resolve))
+  async function* ticks() {
+    try {
+      for (;;) {
+        yield new TextEncoder().encode('tick\n')
+        await new Promise(resolve => setTimeout(resolve, 10))
+      }
+    } finally {
+      cleaned()
+    }
+  }
+  const generator = ticks()
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const next = await generator.next()
+      if (next.done) controller.close()
+      else controller.enqueue(next.value)
+    },
+    async cancel() {
+      await generator.return(undefined)
+    }
+  })
+  const server = nodeAdapter.serve({
+    port: 0,
+    fetch: () => new Response(body)
+  })
+
+  try {
+    const controller = new AbortController()
+    const res = await fetch(server.url, { signal: controller.signal })
+    const reader = res.body!.getReader()
+    await reader.read()
+    controller.abort()
+    await reader.read().catch(() => {})
+
+    await cleanedUp
+    await new Promise(resolve => setTimeout(resolve, 100))
+    expect(logged).toEqual([])
+  } finally {
+    console.error = original
+    await server.stop(true)
+  }
+})

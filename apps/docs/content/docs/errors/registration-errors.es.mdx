@@ -12,6 +12,14 @@ y lanza una excepción de forma síncrona si algo está mal, así un error
 falla rápido al arrancar en lugar de convertirse en un match confuso en
 tiempo de request.
 
+Algunas de las verificaciones de path de abajo — falta de `/` inicial, un
+segmento vacío, un nombre de parámetro duplicado y un wildcard mal ubicado —
+también las detecta TypeScript cuando el path es un string literal, por eso los
+ejemplos llevan un `@ts-expect-error`. Ver
+[Detectado en compilación](../routing/overview.mdx#caught-at-compile-time).
+Un path construido en tiempo de ejecución (tipado `string`) solo se verifica al
+registrarlo, con los mensajes de abajo.
+
 ## Ruta duplicada
 
 Registrar el mismo método y path dos veces lanza:
@@ -89,6 +97,7 @@ import { Arcton } from "@arcton/core";
 
 const app = Arcton();
 
+// @ts-expect-error Route path has a duplicate parameter name "a"
 app.get("/pair/:a/:a", (ctx) => ctx.params.a);
 
 app.listen();
@@ -107,6 +116,7 @@ import { Arcton } from "@arcton/core";
 
 const app = Arcton();
 
+// @ts-expect-error Route path wildcard segment must be the last segment
 app.get("/files/*path/edit", (ctx) => ctx.params.path);
 
 app.listen();
@@ -126,6 +136,7 @@ import { Arcton } from "@arcton/core";
 
 const app = Arcton();
 
+// @ts-expect-error Route path must start with "/"
 app.get("users", () => "nope");
 
 app.listen();
@@ -140,6 +151,7 @@ import { Arcton } from "@arcton/core";
 
 const app = Arcton();
 
+// @ts-expect-error Route path must not contain empty segments ("//")
 app.get("/users//profile", () => "nope");
 
 app.listen();
@@ -181,6 +193,37 @@ app.listen();
 ```
 Scope "/users/:id" must be a static path — dynamic/wildcard segments aren't supported (e.g. app.use('/api', mw), not app.use('/api/:id', mw))
 ```
+
+## Paths de WebSocket
+
+El path de un [`ws()`](../routing/websockets.mdx) debe ser estático, porque las
+rutas WebSocket se matchean por pathname exacto. Un segmento `:param` o
+`*wildcard` lanza una excepción:
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+// @ts-expect-error WebSocket paths must be static
+app.ws("/rooms/:id", {
+  message(ws, message) {
+    ws.send(`echo: ${message}`);
+  },
+});
+
+app.listen();
+```
+
+```
+WebSocket path "/rooms/:id" must be static — ":param" and "*wildcard" segments are never matched, since ws routes match the exact pathname. Read a dynamic part from the request URL or query in `upgrade` instead (e.g. app.ws("/chat", ...) + "/chat?room=1")
+```
+
+Un path sin `/` inicial o con un segmento vacío lanza los mismos errores de
+[formato del path](#formato-del-path) que una ruta HTTP. Para un path literal,
+todos estos casos son también errores de TypeScript (`WebSocket paths must be
+static: ":param" and "*wildcard" segments are not supported`, `WebSocket path
+must start with "/"`, `WebSocket path must not contain empty segments ("//")`).
 
 ## use() con el argumento incorrecto
 

@@ -74,6 +74,32 @@ for (const { name, adapter } of adapters) {
     await server.stop()
   })
 
+  test(`${name}: a streamed Uint8Array body emitted over time arrives complete and in order`, async () => {
+    const encoder = new TextEncoder()
+    const parts = ['one,', 'two,', 'three,', 'four']
+    const server = adapter.serve({
+      port: 0,
+      fetch: () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            async start(controller) {
+              for (const part of parts) {
+                controller.enqueue(encoder.encode(part))
+                await new Promise(resolve => setTimeout(resolve, 5))
+              }
+              controller.close()
+            }
+          })
+        )
+    })
+
+    const res = await fetch(server.url)
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe(parts.join(''))
+
+    await server.stop()
+  })
+
   test(`${name}: an uncaught exception from fetch becomes a 500, not a crash`, async () => {
     const server = adapter.serve({
       port: 0,
@@ -86,6 +112,97 @@ for (const { name, adapter } of adapters) {
     expect(res.status).toBe(500)
 
     await server.stop()
+  })
+
+  test(`${name}: a client aborting mid-stream is not logged as an error, the source is cancelled and the server keeps serving`, async () => {
+    const logged: unknown[] = []
+    const original = console.error
+    console.error = (...args: unknown[]) => void logged.push(args)
+
+    let cancelled!: () => void
+    const cancelledPromise = new Promise<void>(resolve => (cancelled = resolve))
+    const server = adapter.serve({
+      port: 0,
+      fetch: request => {
+        if (new URL(request.url).pathname === '/alive')
+          return new Response('alive')
+        let timer: ReturnType<typeof setInterval>
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              timer = setInterval(
+                () => controller.enqueue(new TextEncoder().encode('tick\n')),
+                10
+              )
+            },
+            cancel() {
+              clearInterval(timer)
+              cancelled()
+            }
+          })
+        )
+      }
+    })
+
+    try {
+      const controller = new AbortController()
+      const res = await fetch(new URL('/sse', server.url), {
+        signal: controller.signal
+      })
+      const reader = res.body!.getReader()
+      expect((await reader.read()).done).toBe(false)
+      controller.abort()
+      await reader.read().catch(() => {})
+
+      await cancelledPromise
+      // Give a (wrongly) rejected handler time to log.
+      await new Promise(resolve => setTimeout(resolve, 100))
+      expect(logged).toEqual([])
+      expect(await (await fetch(new URL('/alive', server.url))).text()).toBe(
+        'alive'
+      )
+    } finally {
+      console.error = original
+      await server.stop(true)
+    }
+  })
+
+  test(`${name}: a source that errors mid-stream aborts the body — the client does not get a clean complete body`, async () => {
+    const server = adapter.serve({
+      port: 0,
+      fetch: request => {
+        if (new URL(request.url).pathname === '/alive')
+          return new Response('alive')
+        let sent = false
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            async pull(controller) {
+              if (!sent) {
+                sent = true
+                controller.enqueue(new TextEncoder().encode('first'))
+                return
+              }
+              await new Promise(resolve => setTimeout(resolve, 20))
+              throw new Error('source boom')
+            }
+          })
+        )
+      }
+    })
+
+    try {
+      const res = await fetch(new URL('/broken', server.url))
+      expect(res.status).toBe(200)
+      // The headers are already out, so the failure can only show as an
+      // aborted body: the read rejects instead of ending with done: true.
+      await expect(res.text()).rejects.toThrow()
+
+      expect(await (await fetch(new URL('/alive', server.url))).text()).toBe(
+        'alive'
+      )
+    } finally {
+      await server.stop(true)
+    }
   })
 
   test(`${name}: stop() is idempotent — sequential double-stop resolves both times`, async () => {
@@ -516,3 +633,52 @@ test('KNOWN ADAPTER DIFFERENCE: context.upgrade() always returns false on Node, 
 
   await server.stop()
 })
+
+// ── KNOWN ADAPTER DIFFERENCE ─────────────────────────────────────────────
+//
+// When a response body's own source stream errors after headers went out,
+// both adapters abort the response (the client's read rejects, see above).
+// They differ only in who reports it: the Node adapter owns the write loop
+// and logs the failure with console.error, while Bun.serve handles the
+// errored body natively and never reaches the adapter's code, so nothing
+// goes through console.error there. Making Bun log would mean wrapping every
+// response body just for a log line, so the difference is asserted instead.
+
+for (const { name, adapter, logs } of [
+  { name: 'bun', adapter: bunAdapter, logs: false },
+  { name: 'node', adapter: nodeAdapter, logs: true }
+]) {
+  test(`KNOWN ADAPTER DIFFERENCE: a mid-stream source error ${logs ? 'is' : 'is not'} reported through console.error on ${name}`, async () => {
+    const logged: unknown[] = []
+    const original = console.error
+    console.error = (...args: unknown[]) => void logged.push(args)
+    const server = adapter.serve({
+      port: 0,
+      fetch: () => {
+        let sent = false
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            async pull(controller) {
+              if (!sent) {
+                sent = true
+                controller.enqueue(new TextEncoder().encode('first'))
+                return
+              }
+              await new Promise(resolve => setTimeout(resolve, 20))
+              throw new Error('source boom')
+            }
+          })
+        )
+      }
+    })
+
+    try {
+      await expect((await fetch(server.url)).text()).rejects.toThrow()
+      await new Promise(resolve => setTimeout(resolve, 100))
+      expect(logged.length > 0).toBe(logs)
+    } finally {
+      console.error = original
+      await server.stop(true)
+    }
+  })
+}

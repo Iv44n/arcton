@@ -383,6 +383,22 @@ Arcton({ port: 3000 })
 // adapter/env now belong to listen(), alongside port/hostname.
 Arcton().listen({ adapter: bunAdapter, env: 'development' })
 
+// ── ws(): path must be static (adapters match the exact pathname) ──────────
+
+declare const dynamicWsPath: string
+Arcton().ws('/', { message: () => {} })
+Arcton().ws('/chat', { message: () => {} })
+Arcton().ws('/chat/', { message: () => {} })
+Arcton().ws(dynamicWsPath, { message: () => {} })
+// @ts-expect-error - dynamic segments never match
+Arcton().ws('/chat/:room', { message: () => {} })
+// @ts-expect-error - wildcard segments never match
+Arcton().ws('/files/*path', { message: () => {} })
+// @ts-expect-error - must start with "/"
+Arcton().ws('chat', { message: () => {} })
+// @ts-expect-error - empty segment
+Arcton().ws('/a//b', { message: () => {} })
+
 // ── ws(): ws.data is inferred from what upgrade() returns ──────────────────
 
 Arcton().ws('/room', {

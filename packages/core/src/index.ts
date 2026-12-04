@@ -1,5 +1,6 @@
 import { bunAdapter } from '@arcton/adapter-bun'
 import type {
+  Body,
   BodyParser,
   Context,
   ErrorHandler,
@@ -27,15 +28,21 @@ import {
   normalizeMediaType
 } from './middleware/body'
 import {
-  bindErrorDispatch,
+  ERROR_DISPATCH,
   runPipeline,
+  type ErrorDispatch,
   type Step
 } from './middleware/pipeline'
+import { pathnameOf, parseQuery, queryOf } from './router/match'
 import { parse, type Segment } from './router/parse'
 import { createRouter } from './router/router'
-import { mapResponse } from './router/serialize'
+import {
+  createResponseContext,
+  mapResponse,
+  primeIterable
+} from './router/serialize'
 import { graftTree, type RouteNode } from './router/tree'
-import type { ExtractParams } from './router/types'
+import type { ExtractParams, ValidPath, ValidWsPath } from './router/types'
 import {
   createShutdownCoordinator,
   DEFAULT_SHUTDOWN_TIMEOUT_MS
@@ -149,7 +156,7 @@ export interface ArctonListenOptions {
 // identical other than the method name itself.
 interface RouteMethod<TProvided> {
   <Route extends string>(
-    path: Route,
+    path: ValidPath<Route>,
     ...args: [
       ...Middleware<ExtractParams<Route>, QueryParams, {}, TProvided>[],
       RouteHandler<ExtractParams<Route>, QueryParams, {}, TProvided>
@@ -161,7 +168,7 @@ interface RouteMethod<TProvided> {
     QSchema extends StandardSchemaV1 | undefined = undefined,
     BSchema extends BodyOption | undefined = undefined
   >(
-    path: Route,
+    path: ValidPath<Route>,
     options: RouteOptions<Route, TProvided, PSchema, QSchema, BSchema>
   ): ArctonApp<TProvided>
 }
@@ -196,9 +203,13 @@ export interface ArctonApp<TProvided = {}> {
    * origin with a 403 (a request with no `Origin` header isn't a browser).
    *
    * Put `upgrade` first in the object so `ws.data` is inferred from it.
+   *
+   * The path must be static (no `:param`/`*wildcard` segments): adapters
+   * match ws routes by exact pathname. Read dynamic bits (a room id, say)
+   * from the request URL's query inside `upgrade` instead.
    */
-  ws<Data = undefined>(
-    path: string,
+  ws<Data = undefined, Route extends string = string>(
+    path: ValidWsPath<Route>,
     handler: WebSocketHandler<Data>
   ): ArctonApp<TProvided>
   /**
@@ -274,7 +285,7 @@ export interface ArctonApp<TProvided = {}> {
   onError(
     handler: ErrorHandler<RouteParams, QueryParams, {}, TProvided>
   ): ArctonApp<TProvided>
-  listen(options?: ArctonListenOptions): RuntimeServer
+  listen(options?: ArctonListenOptions): ArctonServer
 }
 
 // ── RouteOptions field types ─────────────────────────────────────────────
@@ -464,25 +475,19 @@ function getInternal(value: object): InternalState | undefined {
   return (value as Record<symbol, InternalState | undefined>)[INTERNAL]
 }
 
-// ctx.query is parsed on first read; the setter lets a 'validate' step
-// replace it with the schema's output.
-function createContext(
-  request: Request,
-  params: RouteParams,
-  url: URL
-): Context {
-  let query: QueryParams | undefined
-  return {
-    request,
-    params,
-    get query() {
-      return (query ??= Object.fromEntries(url.searchParams))
-    },
-    set query(next) {
-      query = next
-    },
-    response: { headers: new Headers() }
-  }
+// What stop() resolves through `await using` — RuntimeServer itself stays as
+// is so no adapter has to implement disposal.
+export interface ArctonServer extends RuntimeServer {
+  [Symbol.asyncDispose](): Promise<void>
+}
+
+// Same rule `await` applies to decide whether a value needs unwrapping.
+function isThenable(value: unknown): value is PromiseLike<Body | void> {
+  return (
+    (typeof value === 'object' || typeof value === 'function') &&
+    value !== null &&
+    typeof (value as { then?: unknown }).then === 'function'
+  )
 }
 
 const notFoundHandler: RouteHandler = ctx => {
@@ -512,6 +517,33 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
   // read by mountApp/graftTree, only by the fetch this closure's own
   // listen() builds. See onError()'s doc comment on ArctonApp.
   let errorHandler: ErrorHandler | undefined
+
+  // ctx.query is parsed on first read from the raw query string; the setter
+  // lets a 'validate' step replace it with the schema's output.
+  // The dispatch is assigned after the literal, and only with an onError():
+  // a computed symbol key inside a literal that also has accessors costs
+  // ~150 ns per request on Bun, assigning it afterwards a fraction of that.
+  // errorHandler is read per request: onError() may be called after listen().
+  function createContext(
+    request: Request,
+    params: RouteParams,
+    search: string
+  ): Context {
+    let query: QueryParams | undefined
+    const ctx: Context & { [ERROR_DISPATCH]?: ErrorDispatch } = {
+      request,
+      params,
+      get query() {
+        return (query ??= parseQuery(search))
+      },
+      set query(next) {
+        query = next
+      },
+      response: createResponseContext()
+    }
+    if (errorHandler) ctx[ERROR_DISPATCH] = dispatchError
+    return ctx
+  }
 
   // `handler` typechecks per call site as `RouteHandler<ExtractParams<Route>,
   // TProvided>`, but the tree stores plain `RouteHandler`s and matches by
@@ -673,7 +705,10 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
   async function resolveError(ctx: Context, err: unknown): Promise<Response> {
     if (errorHandler) {
       const before = ctx.response
-      const body = await errorHandler(err, ctx)
+      // A generator body is primed first, so what runs before its first
+      // `yield` can still set ctx.response (and a throw there rejects like
+      // any onError() failure).
+      const body = await primeIterable(await errorHandler(err, ctx))
       if (body !== undefined) {
         // A Response already materialized for this request belongs to a
         // handler that finished before the error — a middleware throwing
@@ -700,33 +735,63 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
   }
 
   // Lets the 'validate' step resolve request errors in place, so enclosing
-  // middleware still sees a response instead of a rejected next().
-  function bindDispatch(ctx: Context): void {
-    if (!errorHandler) return
-    bindErrorDispatch(ctx, async err => {
-      try {
-        return await resolveError(ctx, err)
-      } catch (failure) {
-        handlerFailures.set(ctx, { error: failure })
-        throw failure
-      }
-    })
+  // middleware still sees a response instead of a rejected next(). Defined
+  // once per app; the pipeline passes the ctx back in.
+  async function dispatchError(err: unknown, ctx: Context): Promise<Response> {
+    try {
+      return await resolveError(ctx, err)
+    } catch (failure) {
+      handlerFailures.set(ctx, { error: failure })
+      throw failure
+    }
+  }
+
+  // A streamable body is primed (see primeIterable) before it is mapped; the
+  // pipeline already did that for routes with steps, whose ctx.response is a
+  // Response by now. A sync body stays sync.
+  function toResponse(
+    ctx: Context,
+    body: Body | void
+  ): Response | Promise<Response> {
+    if (ctx.response instanceof Response) return ctx.response
+    const primed = primeIterable(body)
+    if (isThenable(primed)) {
+      return Promise.resolve(primed).then(ready =>
+        mapResponse(ready, ctx.response)
+      )
+    }
+    return mapResponse(primed, ctx.response)
+  }
+
+  async function settle(
+    ctx: Context,
+    pending: PromiseLike<Body | void>
+  ): Promise<Response> {
+    try {
+      return await toResponse(ctx, await pending)
+    } catch (err) {
+      if (handlerFailures.get(ctx)?.error === err) throw err
+      return resolveError(ctx, err)
+    }
   }
 
   // Shared by both the matched-route and 404/405 branches of fetch() below.
-  // resolveError runs outside this function's own try — a throw from it
-  // escapes uncaught rather than being fed back in as a second error.
-  async function finalize(
+  // A synchronous handler yields its Response synchronously — no promise per
+  // request; only a thenable body goes through settle(). resolveError runs
+  // outside any try — a throw from it escapes (as a rejection) rather than
+  // being fed back in as a second error.
+  function finalize(
     ctx: Context,
     produce: () => ReturnType<RouteHandler>
-  ): Promise<Response> {
+  ): Response | Promise<Response> {
     try {
-      const body = await produce()
-      return ctx.response instanceof Response
-        ? ctx.response
-        : mapResponse(body, ctx.response)
+      const body = produce()
+      if (isThenable(body)) return settle(ctx, body)
+      const response = toResponse(ctx, body)
+      if (isThenable(response)) return settle(ctx, response)
+      return response
     } catch (err) {
-      if (handlerFailures.get(ctx)?.error === err) throw err
+      if (handlerFailures.get(ctx)?.error === err) return Promise.reject(err)
       return resolveError(ctx, err)
     }
   }
@@ -810,8 +875,25 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
     options: route('OPTIONS'),
     all: route(ALL_METHODS),
     ws<Data>(path: string, handler: WebSocketHandler<Data>) {
+      // Adapters match ws routes by exact pathname, so a `:param`/`*wildcard`
+      // path would register fine and then never accept a connection —
+      // fail loudly here instead. A trailing slash is normalized away (the
+      // adapters only see the registered string, and HTTP routes treat
+      // "/chat/" and "/chat" alike), so `/chat/` serves requests for `/chat`.
+      // (parse() also enforces the leading "/" and no "//".)
+      if (parse(path).segments.some(segment => segment.type !== 'static')) {
+        throw new Error(
+          `WebSocket path "${path}" must be static — ":param" and ` +
+            '"*wildcard" segments are never matched, since ws routes match ' +
+            'the exact pathname. Read a dynamic part from the request URL ' +
+            'or query in `upgrade` instead (e.g. app.ws("/chat", ...) + ' +
+            '"/chat?room=1")'
+        )
+      }
+      const normalized =
+        path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path
       websocketRoutes.push({
-        path: joinPrefix(prefix, path),
+        path: joinPrefix(prefix, normalized),
         handler: toRuntimeWebSocketHandler(handler)
       })
       return app
@@ -905,16 +987,30 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
         // The adapter's own server-level cap must admit the largest body any
         // route accepts — and refuses anything above it before it reaches us.
         maxBodySize: Math.max(maxBodySize, bodyCeiling.value),
-        async fetch(request) {
-          const method = request.method as HttpMethod
-          // Parsed once and reused for both matching (pathname) and query
-          // (searchParams) — router.matchPathname skips the URL parse
-          // router.match does internally, since we already have one here.
-          const url = new URL(request.url, 'http://localhost')
-          const result = router.matchPathname(method, url.pathname)
+        fetch(request) {
+          // Never throws synchronously: an adapter expects a Response or a
+          // rejected promise.
+          try {
+            return handle(request)
+          } catch (err) {
+            return Promise.reject(err)
+          }
+        }
+      })
 
-          // Matched first so the route's own limit applies; an unmatched
-          // request (404/405) gets the global one.
+      function handle(request: Request): Response | Promise<Response> {
+        const method = request.method as HttpMethod
+        // request.url is always a serialized absolute URL, so the pathname
+        // and query are sliced out of it rather than parsing a second URL.
+        const url = request.url
+        const result = router.matchPathname(method, pathnameOf(url))
+
+        // Reading request.headers makes Bun materialize its header object
+        // (~2.5 µs), so a request without a body never touches it — there's
+        // nothing to read, so an oversized declared Content-Length is moot.
+        // Matched first so the route's own limit applies; an unmatched
+        // request (404/405) gets the global one.
+        if (request.body !== null) {
           const limit =
             ('handler' in result && routeBodyLimits.get(result.handler)) ||
             maxBodySize
@@ -922,37 +1018,36 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
             return new Response(null, { status: 413 })
           }
           request = limitBodySize(request, limit)
-
-          if ('notFound' in result || 'methodNotAllowed' in result) {
-            const fallback: RouteHandler =
-              'notFound' in result
-                ? notFoundHandler
-                : () =>
-                    new Response(null, {
-                      status: 405,
-                      headers: { Allow: result.allowed.join(', ') }
-                    })
-
-            const ctx = createContext(request, {}, url)
-            return finalize(ctx, () =>
-              notFoundSteps.length === 0
-                ? fallback(ctx)
-                : runPipeline(notFoundSteps, fallback, ctx)
-            )
-          }
-
-          const ctx = createContext(request, result.params, url)
-          bindDispatch(ctx)
-
-          // result.handler already has its global-steps snapshot (as of
-          // its own registration) and any route-level middleware baked in.
-          // It materializes ctx.response into a real Response internally
-          // (see runPipeline) whenever it has middleware/provide/validate
-          // steps; the fast path (no steps at all) never touches it, so
-          // it's built here instead.
-          return finalize(ctx, () => result.handler(ctx))
         }
-      })
+
+        if ('notFound' in result || 'methodNotAllowed' in result) {
+          const fallback: RouteHandler =
+            'notFound' in result
+              ? notFoundHandler
+              : () =>
+                  new Response(null, {
+                    status: 405,
+                    headers: { Allow: result.allowed.join(', ') }
+                  })
+
+          const ctx = createContext(request, {}, queryOf(url))
+          return finalize(ctx, () =>
+            notFoundSteps.length === 0
+              ? fallback(ctx)
+              : runPipeline(notFoundSteps, fallback, ctx)
+          )
+        }
+
+        const ctx = createContext(request, result.params, queryOf(url))
+
+        // result.handler already has its global-steps snapshot (as of
+        // its own registration) and any route-level middleware baked in.
+        // It materializes ctx.response into a real Response internally
+        // (see runPipeline) whenever it has middleware/provide/validate
+        // steps; the fast path (no steps at all) never touches it, so
+        // it's built here instead.
+        return finalize(ctx, () => result.handler(ctx))
+      }
 
       console.log(`  Arcton       v${pkg.version}`)
       console.log(`  Runtime      ${adapter.name} v${adapter.version}`)
@@ -968,6 +1063,11 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
               options.shutdownTimeout ?? DEFAULT_SHUTDOWN_TIMEOUT_MS
             )
 
+      const stopServer = (closeActiveConnections?: boolean) => {
+        untrack?.()
+        return server.stop(closeActiveConnections)
+      }
+
       return {
         get port() {
           return server.port
@@ -975,9 +1075,9 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
         get url() {
           return server.url
         },
-        stop(closeActiveConnections) {
-          untrack?.()
-          return server.stop(closeActiveConnections)
+        stop: stopServer,
+        async [Symbol.asyncDispose]() {
+          await stopServer()
         }
       }
     }
