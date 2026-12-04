@@ -148,13 +148,20 @@ are complete and runnable, links are relative paths ending in `.mdx`, and pages
 describe what ships today. A block that is a pure type-signature display can be
 marked `no-check` on its fence.
 
+## Branches
+
+`dev` is where work lands: branch from `dev` and open pull requests against
+it. `main` is production. Every push to it can publish to npm (see
+[Release process](#release-process)), so it only moves when `dev` is merged
+into it for a release.
+
 ## Release process
 
 Versions are bumped by hand. Every push to `main` runs the Release workflow
 (`.github/workflows/release.yml`), which tests, builds and publishes each
 package whose `package.json` version is not yet on npm, dependencies first
 (`scripts/publish.ts`). To release, bump the version in the package (and in any
-package that needs the new one) and merge.
+package that needs the new one) on `dev`, then merge `dev` into `main`.
 
 Publishing uses npm trusted publishing, so there is no npm token: each package
 has `Iv44n/arcton` + `release.yml` registered as a trusted publisher on
