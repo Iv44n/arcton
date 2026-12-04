@@ -65,7 +65,9 @@ a request, [Precedence](./precedence.mdx) decides.
 ## Rules for a route path
 
 These are checked when the route is registered, so a mistake throws at startup
-rather than serving a surprise later.
+rather than serving a surprise later. When the path is a string literal, the
+structural rules are checked even earlier, by TypeScript — see
+[Caught at compile time](#caught-at-compile-time).
 
 - A path must start with `/`.
 - A path must not contain `//`.
@@ -90,6 +92,35 @@ app.listen();
 
 The exact messages are listed in
 [Registration errors](../errors/registration-errors.mdx).
+
+### Caught at compile time
+
+A *literal* path that breaks one of these rules is a TypeScript error at the
+call site, for every route method and both call shapes (handler or options
+object):
+
+| Mistake                              | Error                                                      |
+| ------------------------------------ | ---------------------------------------------------------- |
+| no leading `/`                       | `Route path must start with "/"`                           |
+| an empty segment (`//`)              | `Route path must not contain empty segments ("//")`        |
+| the same parameter name twice        | `Route path has a duplicate parameter name "id"`           |
+| a wildcard that isn't the last one   | `Route path wildcard segment must be the last segment`     |
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+// @ts-expect-error Route path has a duplicate parameter name "id"
+app.get("/users/:id/posts/:id", () => "nope");
+
+app.listen();
+```
+
+Parameter-name characters are still only checked at startup, and so are
+duplicate routes and conflicting names across routes. A path typed as a plain
+`string` — one built at runtime — can't be checked by the compiler, so it is
+validated only when the route is registered.
 
 ## Trailing slashes
 

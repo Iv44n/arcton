@@ -1197,3 +1197,322 @@ test('validate: runs after global provide()/use(), before route-level middleware
     'handler'
   ])
 })
+
+// ── synchronous completion ──────────────────────────────────────────────────
+//
+// A chain made only of non-thenable provide() results and a non-thenable
+// handler never waits on anything, so runPipeline hands back the body
+// itself instead of a Promise. 'use' and 'validate' steps stay async.
+
+test('sync: sync provide + sync handler → runPipeline returns the body synchronously, not a Promise', () => {
+  const ctx = makeCtx()
+  const steps: Step[] = [
+    { kind: 'provide', fn: () => ({ user: { id: 'u1' } }) },
+    { kind: 'provide', fn: () => ({ role: 'admin' }) }
+  ]
+
+  const result = runPipeline(
+    steps,
+    c => ({ id: (c as unknown as { user: { id: string } }).user.id }),
+    ctx
+  )
+
+  expect(result).not.toBeInstanceOf(Promise)
+  expect(result).toEqual({ id: 'u1' })
+  expect((ctx as unknown as { role: unknown }).role).toBe('admin')
+  expect(ctx.response).toBeInstanceOf(Response) // materialized synchronously
+})
+
+test('sync: a sync handler returning nothing completes synchronously with undefined', () => {
+  const result = runPipeline(
+    [{ kind: 'provide', fn: () => ({ a: 1 }) }],
+    () => undefined,
+    makeCtx()
+  )
+
+  expect(result).toBeUndefined()
+})
+
+test('sync: an async provide() still works and makes the result a Promise', async () => {
+  const ctx = makeCtx()
+  const steps: Step[] = [
+    { kind: 'provide', fn: () => ({ first: 1 }) },
+    { kind: 'provide', fn: async () => ({ second: 2 }) },
+    { kind: 'provide', fn: () => ({ third: 3 }) }
+  ]
+
+  const result = runPipeline(steps, () => ({ ok: true }), ctx)
+
+  expect(result).toBeInstanceOf(Promise)
+  expect(await result).toEqual({ ok: true })
+  expect(ctx).toMatchObject({ first: 1, second: 2, third: 3 })
+})
+
+test('sync: a thenable (non-Promise) provide() result is awaited like await would', async () => {
+  const thenable = {
+    then: (resolve: (v: unknown) => void) => resolve({ viaThenable: true })
+  }
+  const ctx = makeCtx()
+
+  const result = runPipeline(
+    [{ kind: 'provide', fn: () => thenable }],
+    () => ({ ok: true }),
+    ctx
+  )
+
+  expect(result).toBeInstanceOf(Promise)
+  expect(await result).toEqual({ ok: true })
+  expect((ctx as unknown as { viaThenable: unknown }).viaThenable).toBe(true)
+})
+
+test('sync: an async handler after sync provide() → Promise, body still materialized', async () => {
+  const ctx = makeCtx()
+
+  const result = runPipeline(
+    [{ kind: 'provide', fn: () => ({ a: 1 }) }],
+    async () => ({ fromAsync: true }),
+    ctx
+  )
+
+  expect(result).toBeInstanceOf(Promise)
+  expect(await result).toEqual({ fromAsync: true })
+  expect(await (ctx.response as Response).json()).toEqual({ fromAsync: true })
+})
+
+test('sync: a synchronous throw in provide() surfaces as a rejection, never a sync throw', async () => {
+  const steps: Step[] = [
+    {
+      kind: 'provide',
+      fn: () => {
+        throw new Error('provide boom')
+      }
+    }
+  ]
+
+  let result: unknown
+  expect(() => {
+    result = runPipeline(steps, () => undefined, makeCtx())
+  }).not.toThrow()
+  await expect(result).rejects.toThrow('provide boom')
+})
+
+test('sync: a synchronous throw in the handler (after a provide) surfaces as a rejection', async () => {
+  const steps: Step[] = [{ kind: 'provide', fn: () => ({ a: 1 }) }]
+  const handler = () => {
+    throw new Error('handler boom')
+  }
+
+  let result: unknown
+  expect(() => {
+    result = runPipeline(steps, handler, makeCtx())
+  }).not.toThrow()
+  await expect(result).rejects.toThrow('handler boom')
+})
+
+test('sync: a synchronous throw in a middleware surfaces as a rejection, never a sync throw', async () => {
+  const steps: Step[] = [
+    {
+      kind: 'use',
+      fn: () => {
+        throw new Error('mw boom')
+      }
+    }
+  ]
+
+  let result: unknown
+  expect(() => {
+    result = runPipeline(steps, () => undefined, makeCtx())
+  }).not.toThrow()
+  await expect(result).rejects.toThrow('mw boom')
+})
+
+test('sync: a sync throw downstream of a provide() is catchable by an outer use() with try/catch', async () => {
+  const steps: Step[] = [
+    {
+      kind: 'use',
+      fn: async (_ctx, next) => {
+        try {
+          await next()
+        } catch (err) {
+          return { caught: (err as Error).message }
+        }
+      }
+    },
+    { kind: 'provide', fn: () => ({ a: 1 }) }
+  ]
+
+  const body = await runPipeline(
+    steps,
+    () => {
+      throw new Error('sync handler boom')
+    },
+    makeCtx()
+  )
+
+  expect(body).toEqual({ caught: 'sync handler boom' })
+})
+
+test('sync: post-next() header mutation sticks with a sync handler and sync provide()', async () => {
+  const ctx = makeCtx()
+  const steps: Step[] = [
+    {
+      kind: 'use',
+      fn: async (c, next) => {
+        await next()
+        c.response.headers.set('X-Request-Id', 'abc')
+      }
+    },
+    { kind: 'provide', fn: () => ({ user: 'u1' }) }
+  ]
+
+  const body = await runPipeline(steps, () => ({ ok: true }), ctx)
+
+  expect(body).toEqual({ ok: true })
+  expect(ctx.response).toBeInstanceOf(Response)
+  expect(ctx.response.headers.get('X-Request-Id')).toBe('abc')
+  expect(await (ctx.response as Response).json()).toEqual({ ok: true })
+})
+
+test('sync: a validate step stays async even with sync schemas and handler', async () => {
+  const steps: Step[] = [
+    { kind: 'validate', query: fakeSchema((q: unknown) => q) }
+  ]
+
+  const result = runPipeline(steps, () => ({ ok: true }), makeCtx())
+
+  expect(result).toBeInstanceOf(Promise)
+  expect(await result).toEqual({ ok: true })
+})
+
+// The fire-and-forget / skipped-next() diagnostics must not depend on the
+// downstream being slow: with a fully synchronous downstream they still fire.
+
+test('sync downstream: a sync middleware that never calls next() and returns nothing → rejects', async () => {
+  let handlerCalled = false
+  const steps: Step[] = [
+    { kind: 'provide', fn: () => ({ a: 1 }) },
+    { kind: 'use', fn: () => {} }
+  ]
+  const handler = () => {
+    handlerCalled = true
+  }
+
+  await expect(runPipeline(steps, handler, makeCtx())).rejects.toThrow(
+    'Middleware completed without calling next() or returning a response'
+  )
+  expect(handlerCalled).toBe(false)
+})
+
+test('sync downstream: an async middleware that never calls next() and returns nothing → rejects', async () => {
+  const steps: Step[] = [{ kind: 'use', fn: async () => {} }]
+
+  await expect(
+    runPipeline(steps, () => ({ ok: true }), makeCtx())
+  ).rejects.toThrow(
+    'Middleware completed without calling next() or returning a response'
+  )
+})
+
+test('sync downstream: sync fire-and-forget next() in front of a sync handler is still reported', async () => {
+  const order: string[] = []
+  const steps: Step[] = [
+    {
+      kind: 'use',
+      fn: (_ctx, next) => {
+        next() // deliberately not awaited/returned
+      }
+    },
+    { kind: 'provide', fn: () => ({ a: 1 }) }
+  ]
+  const handler = () => {
+    order.push('handler')
+    return { ok: true }
+  }
+
+  await expect(runPipeline(steps, handler, makeCtx())).rejects.toThrow(
+    'Middleware returned before its own next() call finished — did you forget to await it?'
+  )
+  await new Promise(resolve => setTimeout(resolve, 5))
+  expect(order).toEqual(['handler']) // the orphaned chain still completes
+})
+
+test('sync downstream: async fire-and-forget next() in front of a sync handler is still reported', async () => {
+  const steps: Step[] = [
+    {
+      kind: 'use',
+      fn: async (_ctx, next) => {
+        next() // deliberately not awaited/returned
+      }
+    }
+  ]
+
+  await expect(
+    runPipeline(steps, () => ({ ok: true }), makeCtx())
+  ).rejects.toThrow(
+    'Middleware returned before its own next() call finished — did you forget to await it?'
+  )
+})
+
+test('sync downstream: fire-and-forget next() over a sync-throwing handler is reported without an unhandled rejection', async () => {
+  const unhandled: unknown[] = []
+  const onUnhandled = (reason: unknown) => unhandled.push(reason)
+  process.on('unhandledRejection', onUnhandled)
+
+  try {
+    const steps: Step[] = [{ kind: 'use', fn: (_ctx, next) => void next() }]
+    const handler = () => {
+      throw new Error('sync downstream boom')
+    }
+
+    await expect(runPipeline(steps, handler, makeCtx())).rejects.toThrow(
+      'Middleware returned before its own next() call finished — did you forget to await it?'
+    )
+    await new Promise(resolve => setTimeout(resolve, 10))
+  } finally {
+    process.off('unhandledRejection', onUnhandled)
+  }
+
+  expect(unhandled).toEqual([])
+})
+
+test('sync downstream: next() called twice over a sync handler still rejects the second call', async () => {
+  let handlerCalls = 0
+  const steps: Step[] = [
+    {
+      kind: 'use',
+      fn: async (_ctx, next) => {
+        await next()
+        await next()
+      }
+    }
+  ]
+  const handler = () => {
+    handlerCalls++
+  }
+
+  await expect(runPipeline(steps, handler, makeCtx())).rejects.toThrow(
+    'next() was already called by this middleware'
+  )
+  expect(handlerCalls).toBe(1)
+})
+
+test('sync downstream: properly awaited / returned next() over a sync handler has no false positive', async () => {
+  const awaited: Step[] = [
+    {
+      kind: 'use',
+      fn: async (_ctx, next) => {
+        await next()
+      }
+    }
+  ]
+  const returned: Step[] = [{ kind: 'use', fn: (_ctx, next) => next() }]
+  const returnedAwaited: Step[] = [
+    { kind: 'use', fn: async (_ctx, next) => await next() }
+  ]
+
+  for (const steps of [awaited, returned, returnedAwaited]) {
+    expect(await runPipeline(steps, () => ({ ok: true }), makeCtx())).toEqual({
+      ok: true
+    })
+  }
+})

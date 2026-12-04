@@ -164,12 +164,40 @@ app.listen({ adapter: nodeAdapter });
 
 ## How ws routes differ from HTTP routes
 
-WebSocket routes are matched by exact path — `:param` and `*wildcard` segments
-belong to HTTP routes. They are also served directly by the adapter rather than
+WebSocket routes are matched by exact path, so the path must be static:
+`:param` and `*wildcard` segments belong to HTTP routes. Registering a ws route
+with one throws, as does a missing leading `/` or a `//` — and for a literal
+path it is a TypeScript error too. (Such a route would otherwise register fine
+and never match.) A trailing slash is normalized away, so `/chat/` serves
+`/chat`. They are also served directly by the adapter rather than
 through the HTTP pipeline, so a socket connection does not run
 [middleware](../middleware/overview.mdx), [providers](../providers/overview.mdx)
 or [validation](../validation/overview.mdx), and the callbacks receive the
 socket rather than a [context](../fundamentals/context.mdx).
+
+To get a dynamic part, read it from the URL in `upgrade` — a query string
+works well: register `app.ws("/chat", …)` and connect to `/chat?room=1`.
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+app.ws("/chat", {
+  upgrade({ request }) {
+    const room = new URL(request.url).searchParams.get("room") ?? "lobby";
+    return { room };
+  },
+  message(ws, message) {
+    ws.send(`[${ws.data.room}] ${message}`);
+  },
+});
+
+app.listen();
+```
+
+See [Registration errors](../errors/registration-errors.mdx#websocket-paths)
+for the message.
 
 ## Gating a connection
 

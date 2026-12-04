@@ -6,7 +6,7 @@ description: Configura el puerto, hostname, adapter y la etiqueta de entorno que
 ## Levantar un servidor
 
 `app.listen()` recibe un objeto de opciones opcional y devuelve un
-`RuntimeServer`:
+`ArctonServer`:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -126,13 +126,17 @@ entorno y la URL en la que está escuchando. La opción `env` controla
 solamente esa etiqueta; consulta [Entorno](./environment.mdx) para los
 detalles.
 
-Devuelve un `RuntimeServer`:
+Devuelve un `ArctonServer`, un `RuntimeServer` que además se puede liberar con `await using`:
 
 ```ts
 interface RuntimeServer {
   readonly port: number;
   readonly url: URL;
   stop(closeActiveConnections?: boolean): void | Promise<void>;
+}
+
+interface ArctonServer extends RuntimeServer {
+  [Symbol.asyncDispose](): Promise<void>;
 }
 ```
 
@@ -149,6 +153,22 @@ app.get("/", () => "Hello, Arcton!");
 const server = app.listen({ port: 0 });
 
 await server.stop();
+```
+
+O deja que `await using` lo detenga al terminar el bloque:
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+app.get("/", () => "Hello, Arcton!");
+
+{
+  await using server = app.listen({ port: 0 });
+
+  await fetch(server.url);
+} // detenido aquí
 ```
 
 Consulta [listen()](../api/listen.mdx) para la referencia completa de la

@@ -31,6 +31,7 @@ app.listen();
 | `URLSearchParams`                                                                                 | los params                                           | ninguno inferido (el runtime define `application/x-www-form-urlencoded;charset=UTF-8`)                             |
 | `ArrayBuffer`, o cualquier view de uno (`Uint8Array`, `Int32Array`, `DataView`, `Buffer` de Node) | los bytes                                            | `application/octet-stream`                                                                                         |
 | `ReadableStream`                                                                                  | en streaming                                         | `application/octet-stream`                                                                                         |
+| iterable asíncrono u objeto generador (generador asíncrono, `Readable` de Node, …)                | en streaming, ver [Streaming](#streaming)            | `application/octet-stream`                                                                                         |
 | `null`, `undefined`, o sin retorno                                                                | vacío                                                | ninguno                                                                                                            |
 
 Un `ctx.response.headers.set('Content-Type', ...)` explícito siempre gana sobre el
@@ -44,10 +45,11 @@ inferido, con una excepción:
 </Callout>
 
 <Callout type="warn">
-  `Map` y `Set` no reciben un tratamiento especial — caen en la rama de objeto
-  plano, y `JSON.stringify` los serializa como `{}`. Devuelve en su lugar un
-  array o un objeto plano construido a partir de sus entradas, por ejemplo
-  `Object.fromEntries(myMap)` o `[...mySet]`.
+  `Map`, `Set`, `WeakMap` y `WeakSet` no se pueden serializar: devolver uno
+  lanza un error en lugar de responder `200` con `{}`. El mensaje del error te
+  indica convertirlo antes — devuelve `Object.fromEntries(myMap)` o
+  `[...mySet]`. Los arrays, los objetos planos y los valores con `toJSON()` (un
+  `Date`, por ejemplo) se serializan a JSON como siempre.
 </Callout>
 
 ## Status
@@ -77,7 +79,10 @@ app.listen();
 </Callout>
 
 `204`, `205` y `304` fuerzan un body vacío: se descarta un `Content-Type` inferido,
-pero un `Content-Type` que hayas definido explícitamente sobrevive.
+pero un `Content-Type` que hayas definido explícitamente sobrevive. Un iterable
+en streaming devuelto con uno de estos status igual se avanza hasta su primer
+`yield` — que es donde pudo haber definido ese status — y luego se cierra con
+`return()`, así que su `finally` se ejecuta y no se envía ningún body.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -90,6 +95,63 @@ app.delete("/users/:id", (ctx) => {
 
 app.listen();
 ```
+
+## Streaming
+
+Un handler puede devolver un iterable asíncrono — un generador asíncrono, un
+`Readable` de Node, cualquier cosa con `Symbol.asyncIterator` — o un objeto
+generador, y Arcton lo envía en streaming como body de la response. Cada chunk
+debe ser un `string` (se envía como UTF-8), cualquier `ArrayBufferView` o un
+`ArrayBuffer`. Cualquier otro tipo de chunk hace fallar el stream con un
+`TypeError`.
+
+El `Content-Type` inferido es `application/octet-stream`; define el tuyo para
+reemplazarlo. Un endpoint de server-sent events es el caso típico:
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+app.get("/events", async function* (ctx) {
+  ctx.response.headers.set("Content-Type", "text/event-stream");
+  ctx.response.headers.set("Cache-Control", "no-cache");
+
+  let n = 0;
+  try {
+    while (true) {
+      yield `data: ${JSON.stringify({ n: n++ })}\n\n`;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  } finally {
+    // se ejecuta cuando el cliente se desconecta
+    console.log("client left");
+  }
+});
+
+app.listen();
+```
+
+Algunas cosas a tener en cuenta:
+
+- **Backpressure.** Arcton pide un chunk al iterable por cada chunk que lee el
+  cliente, así que un cliente lento frena al generador en lugar de acumular
+  datos en memoria sin límite.
+- **Desconexiones.** Cuando el cliente se va, Arcton llama al `return()` del
+  iterador, de modo que se ejecuta el bloque `finally` del generador. Pon ahí la
+  limpieza — cerrar una suscripción, limpiar un timer.
+- **Status y headers van antes del primer `yield`.** Arcton avanza el iterable
+  hasta su primer valor antes de construir la response. El código previo al primer
+  `yield` puede definir `ctx.response.status` y `ctx.response.headers`, y un
+  error lanzado ahí se trata como cualquier otro error de handler: lo ve el
+  `try`/`catch` de un middleware, luego
+  [`onError()`](../errors/global-error-handler.mdx) y por último un `500`. Una
+  vez enviado el primer chunk, el status y los headers quedan fijos, y un error
+  aborta el stream. Esto vale para el resultado de un handler, para un
+  middleware que corta el pipeline o reemplaza el body, y para un body devuelto
+  por `onError()`.
+- **Igual en Bun y Node.js.** Los chunks se normalizan a bytes, así que un chunk
+  `string` se comporta igual en ambos runtimes.
 
 ## Definiendo cookies
 

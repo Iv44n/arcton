@@ -217,7 +217,7 @@ interface RuntimeWebSocketRoute {
 
 ## `RuntimeServer`
 
-**Propósito** — lo que retorna `RuntimeAdapter.serve()`, y lo que `app.listen()` le devuelve a quien lo llama.
+**Propósito** — lo que retorna `RuntimeAdapter.serve()`. `app.listen()` devuelve un [`ArctonServer`](./listen.mdx#arctonserver), que es esto más `[Symbol.asyncDispose]()` para usar con `await using`.
 
 **Firma**
 

@@ -65,7 +65,9 @@ podría matchear un request, [Precedence](./precedence.mdx) decide.
 ## Reglas para el path de una ruta
 
 Estas se verifican cuando la ruta se registra, así que un error tira al
-arrancar en vez de aparecer como sorpresa más adelante.
+arrancar en vez de aparecer como sorpresa más adelante. Cuando el path es un
+string literal, TypeScript verifica antes las reglas estructurales — ver
+[Detectado en compilación](#detectado-en-compilación).
 
 - Un path debe empezar con `/`.
 - Un path no puede contener `//`.
@@ -92,6 +94,36 @@ app.listen();
 
 Los mensajes exactos están listados en
 [Registration errors](../errors/registration-errors.mdx).
+
+### Detectado en compilación
+
+Un path *literal* que rompe una de estas reglas es un error de TypeScript en
+el sitio de la llamada, para todos los métodos de ruta y las dos formas de
+llamada (handler u objeto de opciones):
+
+| Error                                    | Mensaje                                                |
+| ---------------------------------------- | ------------------------------------------------------ |
+| sin `/` inicial                          | `Route path must start with "/"`                       |
+| un segmento vacío (`//`)                 | `Route path must not contain empty segments ("//")`    |
+| el mismo nombre de parámetro dos veces   | `Route path has a duplicate parameter name "id"`       |
+| un wildcard que no es el último          | `Route path wildcard segment must be the last segment` |
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+// @ts-expect-error Route path has a duplicate parameter name "id"
+app.get("/users/:id/posts/:id", () => "nope");
+
+app.listen();
+```
+
+Los caracteres del nombre de un parámetro, las rutas duplicadas y los nombres
+en conflicto entre rutas se siguen verificando solo al arrancar. Un path
+tipado como `string` plano — uno construido en tiempo de ejecución — no lo
+puede verificar el compilador, así que se valida únicamente cuando se registra
+la ruta.
 
 ## Slashes finales
 

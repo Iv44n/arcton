@@ -24,7 +24,28 @@ test("GET /health returns ok", async () => {
 });
 ```
 
-`port: 0` asks the runtime for a free port instead of a fixed one, so tests can run concurrently without colliding. `server.url` is a real `URL` — pass it straight to `fetch`, or resolve a path against it with `new URL(path, server.url)`. Always call `server.stop()` once the test is done so the port is released.
+`port: 0` asks the runtime for a free port instead of a fixed one, so tests can run concurrently without colliding. `server.url` is a real `URL` — pass it straight to `fetch`, or resolve a path against it with `new URL(path, server.url)`. Always stop the server once the test is done so the port is released.
+
+## Stopping the server with `await using`
+
+`app.listen()` returns an `ArctonServer`, which `await using` can dispose: the server is stopped when the block ends, even if an assertion throws, so there is no `stop()` call to forget. It waits for in-flight requests, including open streamed responses (SSE); call `server.stop(true)` if a test leaves one open:
+
+```ts
+import { expect, test } from "bun:test";
+import { Arcton } from "@arcton/core";
+
+test("GET /health returns ok", async () => {
+  const app = Arcton();
+  app.get("/health", () => ({ status: "ok" }));
+
+  await using server = app.listen({ port: 0 });
+
+  const res = await fetch(new URL("/health", server.url));
+  expect(await res.json()).toEqual({ status: "ok" });
+});
+```
+
+The server is stopped when the test function returns. The rest of this page calls `server.stop()` explicitly; either works.
 
 ## Testing a 404
 

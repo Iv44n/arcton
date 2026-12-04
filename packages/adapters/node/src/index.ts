@@ -97,7 +97,24 @@ async function sendWebResponse(
     return
   }
 
-  await pipeline(Readable.fromWeb(response.body), res)
+  try {
+    // On a client disconnect pipeline() destroys the Readable, which cancels
+    // the web stream so the source can clean up.
+    await pipeline(Readable.fromWeb(response.body), res)
+  } catch (error) {
+    // The client going away mid-response is not a server error. A failure of
+    // the body itself rejects with that failure instead.
+    if (isPrematureClose(error)) return
+    throw error
+  }
+}
+
+function isPrematureClose(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { code?: unknown }).code === 'ERR_STREAM_PREMATURE_CLOSE'
+  )
 }
 
 // `ws` hands back Buffers + isBinary, not a string for text frames like Bun does.
@@ -186,7 +203,13 @@ export const nodeAdapter: RuntimeAdapter = {
         await sendWebResponse(response, res)
       } catch (error) {
         console.error(error)
-        if (!res.headersSent) res.statusCode = 500
+        if (res.headersSent) {
+          // Too late for a 500: abort so the client sees a truncated
+          // response instead of a clean end.
+          res.destroy()
+          return
+        }
+        res.statusCode = 500
         res.end('Internal Server Error')
       }
     })

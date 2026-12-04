@@ -36,6 +36,10 @@ export type Context<
   TProvided = {}
 > = BaseContext<P, Q> & TBody & TProvided
 
+// What a streamed iterable may yield. Strings are sent as UTF-8, other views
+// and ArrayBuffers as their bytes; any other chunk errors the stream.
+export type BodyChunk = string | ArrayBufferView | ArrayBuffer
+
 export type Body =
   | object
   | string
@@ -45,6 +49,8 @@ export type Body =
   | FormData
   | URLSearchParams
   | ReadableStream
+  | AsyncIterable<BodyChunk> // async generator, Node Readable — streamed
+  | Iterator<BodyChunk> // sync generator object — streamed
   | Response // escape hatch
 
 export type RouteHandler<

@@ -26,16 +26,16 @@ See [Listen options](../configuration/listen-options.mdx) for the usage-first gu
 **Signature**
 
 ```ts
-import type { ArctonListenOptions, RuntimeServer } from "@arcton/core";
+import type { ArctonListenOptions, ArctonServer } from "@arcton/core";
 
-declare function listen(options?: ArctonListenOptions): RuntimeServer;
+declare function listen(options?: ArctonListenOptions): ArctonServer;
 ```
 
 **Parameters:** an optional `ArctonListenOptions`, documented below.
 
-**Return type:** [`RuntimeServer`](#runtimeserver).
+**Return type:** [`ArctonServer`](#arctonserver) — a [`RuntimeServer`](#runtimeserver) that can also be disposed with `await using`.
 
-**Behavior:** prints a startup banner — the Arcton figlet logo, the Arcton version, the runtime name and version, the `env`, and the listening URL — then returns a `RuntimeServer`. Routes, `use()`, and `provide()` calls made after `listen()` don't affect requests already flowing through routes registered before it, since each route's pipeline is snapshotted at registration time. Unless `gracefulShutdown` is `false`, it also registers the returned server with a process-wide shutdown coordinator so a `SIGTERM`/`SIGINT` drains it — see [Graceful shutdown](../configuration/listen-options.mdx#graceful-shutdown).
+**Behavior:** prints a startup banner — the Arcton figlet logo, the Arcton version, the runtime name and version, the `env`, and the listening URL — then returns an `ArctonServer`. Routes, `use()`, and `provide()` calls made after `listen()` don't affect requests already flowing through routes registered before it, since each route's pipeline is snapshotted at registration time. Unless `gracefulShutdown` is `false`, it also registers the returned server with a process-wide shutdown coordinator so a `SIGTERM`/`SIGINT` drains it — see [Graceful shutdown](../configuration/listen-options.mdx#graceful-shutdown).
 
 **Errors:** if any [`ws()`](./arcton-app.mdx#ws) route is registered and the chosen adapter's `capabilities.websocket` is `false`, `listen()` throws `Runtime "<adapter.name>" does not support WebSocket routes.`. Both shipped adapters — [`bunAdapter` and `nodeAdapter`](./adapters.mdx) — support WebSockets, so this only matters with a custom adapter. It also throws if `shutdownTimeout` is provided but isn't a positive, finite number.
 
@@ -109,9 +109,42 @@ interface ArctonListenOptions {
 
 `gracefulShutdown` and `shutdownTimeout` control the process-wide `SIGTERM`/`SIGINT` handling described in [Graceful shutdown](../configuration/listen-options.mdx#graceful-shutdown). `gracefulShutdown: false` opts a given `listen()` call out entirely — useful when the host application manages process signals itself, since a graceful shutdown ends by calling `process.exit()`, terminating the whole process, not just this server.
 
+## ArctonServer
+
+**Purpose:** the handle `listen()` returns — a `RuntimeServer` plus support for `await using`.
+
+**Signature**
+
+```ts
+import type { RuntimeServer } from "@arcton/core";
+
+interface ArctonServer extends RuntimeServer {
+  [Symbol.asyncDispose](): Promise<void>;
+}
+```
+
+**Behavior:** disposing the server awaits `stop()` (without `closeActiveConnections`), so `await using` stops it at the end of the block, even if the block throws. That is handy in tests. Like `stop()` without arguments, it waits for in-flight requests — including open streamed responses such as SSE — to finish; call `server.stop(true)` instead when open streams must be cut. The adapter contract is unchanged — [`RuntimeServer`](#runtimeserver) is what an adapter's `serve()` returns, and `listen()` adds the disposal on top.
+
+**Example**
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+app.get("/", () => "ok");
+
+{
+  await using server = app.listen({ port: 0 });
+
+  const res = await fetch(server.url);
+  console.log(res.status);
+} // server.stop() has been awaited here
+```
+
 ## RuntimeServer
 
-**Purpose:** the handle `listen()` returns for the running server.
+**Purpose:** the server handle an adapter returns — the base of what `listen()` returns.
 
 **Signature**
 
