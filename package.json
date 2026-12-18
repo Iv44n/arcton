@@ -1,7 +1,7 @@
 {
   "name": "arcton",
   "private": true,
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "apps/*",
     "packages/*",
@@ -13,14 +13,13 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "test": "turbo run test",
-    "lint": "oxlint --fix",
-    "lint:check": "oxlint --max-warnings 0",
+    "lint": "bun lint --no-script --fix",
+    "lint:check": "bun lint --no-script --max-warnings 0",
     "format": "bun fmt",
     "format:check": "bun fmt --check"
   },
   "devDependencies": {
     "@types/bun": "latest",
-    "oxlint": "^1.94.0",
     "turbo": "latest"
   },
   "peerDependencies": {
