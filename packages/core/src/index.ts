@@ -941,7 +941,8 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
     },
     listen(options = {}) {
       const adapter = options.adapter ?? bunAdapter
-      const environment = options.env ?? process.env.NODE_ENV ?? 'development'
+      const { NODE_ENV } = process.env
+      const environment = options.env ?? NODE_ENV ?? 'development'
       const maxBodySize = options.maxBodySize ?? DEFAULT_MAX_BODY_SIZE
       if (options.maxBodySize !== undefined) {
         assertBodyLimit(options.maxBodySize, 'listen()')
