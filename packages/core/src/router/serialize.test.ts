@@ -66,7 +66,7 @@ test('createResponseContext: no Headers exists until read, and mapResponse does 
   )
   const symbols = Object.getOwnPropertySymbols(ctx)
   expect(symbols).toHaveLength(1)
-  expect((ctx as any)[symbols[0]!]).toBeNull()
+  expect(Reflect.get(ctx, symbols[0]!)).toBeNull()
 })
 
 test('mapResponse: headers the handler set are kept when the getter was used', () => {

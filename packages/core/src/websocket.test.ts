@@ -85,6 +85,7 @@ test('origins: a listed origin is accepted, any other gets a 403 and never reach
   expect(await runUpgrade(handler, handshake('https://app.example.com'))).toBe(
     'ok'
   )
+  expect(reached).toBe(true)
 
   reached = false
   const rejected = await runUpgrade(handler, handshake('https://evil.example'))
