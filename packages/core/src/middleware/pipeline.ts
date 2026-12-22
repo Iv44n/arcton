@@ -22,8 +22,8 @@ import {
 
 export type ErrorDispatch = (err: unknown, ctx: Context) => Promise<Response>
 
-// The app's onError() dispatch rides on ctx under a symbol key, set once in
-// the context's object literal — no per-request WeakMap entry or closure.
+// The app's onError() dispatch rides on ctx under a symbol key, set once when
+// the context is created — no per-request WeakMap entry or closure.
 export const ERROR_DISPATCH: unique symbol = Symbol('arcton.errorDispatch')
 
 type ContextWithDispatch = Context & { [ERROR_DISPATCH]?: ErrorDispatch }

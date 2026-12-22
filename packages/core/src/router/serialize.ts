@@ -22,26 +22,22 @@ const NO_BODY_STATUSES = new Set([204, 205, 304])
 // has no slot at all, which is why "never created" is `=== null`, not falsy.
 const HEADERS_SLOT: unique symbol = Symbol('arcton.headers')
 
-type LazyResponseContext = ResponseContext & {
-  [HEADERS_SLOT]?: Headers | null
+// The initial ctx.response for every request: headers is an accessor so the
+// common handler that never touches it doesn't pay for a Headers object.
+class LazyResponseContext implements ResponseContext {
+  status: number | undefined = undefined;
+  [HEADERS_SLOT]: Headers | null = null
+
+  get headers(): Headers {
+    return (this[HEADERS_SLOT] ??= new Headers())
+  }
+  set headers(value: Headers) {
+    this[HEADERS_SLOT] = value
+  }
 }
 
-// The initial ctx.response for every request. A plain object — headers is
-// an accessor so the common handler that never touches ctx.response.headers
-// doesn't pay for a Headers object. All keys are in the literal so the
-// object's shape stays stable.
 export function createResponseContext(): ResponseContext {
-  const response: LazyResponseContext = {
-    status: undefined,
-    [HEADERS_SLOT]: null,
-    get headers(): Headers {
-      return (this[HEADERS_SLOT] ??= new Headers())
-    },
-    set headers(value: Headers) {
-      this[HEADERS_SLOT] = value
-    }
-  }
-  return response
+  return new LazyResponseContext()
 }
 
 // Prebuilt init headers for the no-handler-headers fast path. Response
@@ -368,7 +364,7 @@ export function mapResponse(
   // them) instead of building one per request.
   if (
     !isFormData &&
-    (responseContext as LazyResponseContext)[HEADERS_SLOT] === null
+    (responseContext as Partial<LazyResponseContext>)[HEADERS_SLOT] === null
   ) {
     if (noBody) return new Response(null, { status })
     if (inferredContentType === undefined) return new Response(body, { status })
