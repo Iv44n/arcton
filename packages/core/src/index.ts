@@ -490,6 +490,37 @@ function isThenable(value: unknown): value is PromiseLike<Body | void> {
   )
 }
 
+// A class, not a literal with accessors: that has no fixed shape under
+// `bun compile` and costs ~600 ns per request.
+class RequestContext implements Context {
+  request: Request
+  params: RouteParams
+  response: Context['response'] = createResponseContext();
+  [ERROR_DISPATCH]: ErrorDispatch | undefined
+  #search: string
+  #query: QueryParams | undefined = undefined
+
+  constructor(
+    request: Request,
+    params: RouteParams,
+    search: string,
+    dispatch: ErrorDispatch | undefined
+  ) {
+    this.request = request
+    this.params = params
+    this[ERROR_DISPATCH] = dispatch
+    this.#search = search
+  }
+
+  // Parsed on first read; a 'validate' step replaces it with its output.
+  get query(): QueryParams {
+    return (this.#query ??= parseQuery(this.#search))
+  }
+  set query(next: QueryParams) {
+    this.#query = next
+  }
+}
+
 const notFoundHandler: RouteHandler = ctx => {
   ctx.response.status = notFoundError.status
   return (
@@ -518,31 +549,18 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
   // listen() builds. See onError()'s doc comment on ArctonApp.
   let errorHandler: ErrorHandler | undefined
 
-  // ctx.query is parsed on first read from the raw query string; the setter
-  // lets a 'validate' step replace it with the schema's output.
-  // The dispatch is assigned after the literal, and only with an onError():
-  // a computed symbol key inside a literal that also has accessors costs
-  // ~150 ns per request on Bun, assigning it afterwards a fraction of that.
   // errorHandler is read per request: onError() may be called after listen().
   function createContext(
     request: Request,
     params: RouteParams,
     search: string
   ): Context {
-    let query: QueryParams | undefined
-    const ctx: Context & { [ERROR_DISPATCH]?: ErrorDispatch } = {
+    return new RequestContext(
       request,
       params,
-      get query() {
-        return (query ??= parseQuery(search))
-      },
-      set query(next) {
-        query = next
-      },
-      response: createResponseContext()
-    }
-    if (errorHandler) ctx[ERROR_DISPATCH] = dispatchError
-    return ctx
+      search,
+      errorHandler ? dispatchError : undefined
+    )
   }
 
   // `handler` typechecks per call site as `RouteHandler<ExtractParams<Route>,
