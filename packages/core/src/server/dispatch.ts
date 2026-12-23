@@ -3,18 +3,20 @@ import type {
   Context,
   HttpMethod,
   RouteHandler,
-  RouteParams
+  RouteParams,
+  RuntimeRoute
 } from '@arcton/contracts'
 import { enforceBodyLimit } from '../http/body-limit.ts'
 import { RequestContext } from '../http/context.ts'
 import { Http } from '../http/errors.ts'
-import { mapResponse } from '../http/response.ts'
+import { isUntouched, mapResponse } from '../http/response.ts'
 import { primeIterable } from '../http/stream.ts'
-import { pathnameOf, queryOf } from '../http/url.ts'
+import { pathnameOf } from '../http/url.ts'
 import { compilePipeline } from '../pipeline/compile.ts'
 import { bodyLimitOf, type RouteRegistry } from '../routes/registry.ts'
 import { isThenable } from '../utils/is-thenable.ts'
 import { createErrorHandling, isHandlerFailure } from './error-handling.ts'
+import { shortcutRoutes } from './shortcut-routes.ts'
 
 const notFoundError = Http.NotFound()
 
@@ -28,27 +30,32 @@ function methodNotAllowedHandler(allowed: HttpMethod[]): RouteHandler {
     new Response(null, { status: 405, headers: { Allow: allowed.join(', ') } })
 }
 
-// Routes with steps already materialized ctx.response; a bare handler's body
-// is mapped here. A sync body stays sync.
-function toResponse(
-  ctx: Context,
-  body: Body | void
-): Response | Promise<Response> {
-  if (ctx.response instanceof Response) return ctx.response
-  const primed = primeIterable(body)
-  if (isThenable(primed)) {
-    return Promise.resolve(primed).then(ready =>
-      mapResponse(ready, ctx.response)
-    )
-  }
-  return mapResponse(primed, ctx.response)
+// On Bun, reading request.body builds a stream (~1.4 µs, and a slower json())
+// and reading request.headers builds a Headers object. So a method that
+// normally has a body goes by its Content-Length, and any other one only reads
+// the headers if there is a body. A GET or HEAD Request can't have one.
+function mayHaveBody(method: HttpMethod, request: Request): boolean {
+  if (method === 'GET' || method === 'HEAD') return false
+  return (
+    method === 'POST' ||
+    method === 'PUT' ||
+    method === 'PATCH' ||
+    request.body !== null
+  )
 }
 
-/** Builds the `request → Response` function an adapter serves. */
+export interface Dispatcher {
+  /** Answers any request. */
+  fetch(request: Request): Response | Promise<Response>
+  /** Answers one route, once something else has matched it. */
+  routes: RuntimeRoute[]
+}
+
 export function createDispatcher(
   registry: RouteRegistry,
-  maxBodySize: number
-): (request: Request) => Response | Promise<Response> {
+  maxBodySize: number,
+  infersTextType = false
+): Dispatcher {
   const { router } = registry
   const { resolveError, dispatchError } = createErrorHandling(registry)
 
@@ -58,16 +65,35 @@ export function createDispatcher(
   )
   const respondNotFound = compilePipeline(fallbackSteps, notFoundHandler)
 
+  // Routes with steps already materialized ctx.response; a bare handler's body
+  // is mapped here. A sync body stays sync.
+  function toResponse(
+    ctx: Context,
+    body: Body | void
+  ): Response | Promise<Response> {
+    if (ctx.response instanceof Response) return ctx.response
+    // Nothing but the server reads this Response, so the type can be left out.
+    if (
+      infersTextType &&
+      typeof body === 'string' &&
+      isUntouched(ctx.response)
+    ) {
+      return new Response(body)
+    }
+    const primed = primeIterable(body)
+    if (isThenable(primed)) {
+      return Promise.resolve(primed).then(ready =>
+        mapResponse(ready, ctx.response)
+      )
+    }
+    return mapResponse(primed, ctx.response)
+  }
+
   // errorHandler is read per request: onError() may be called after listen().
-  function createContext(
-    request: Request,
-    params: RouteParams,
-    search: string
-  ): Context {
+  function createContext(request: Request, params: RouteParams): Context {
     return new RequestContext(
       request,
       params,
-      search,
       registry.errorHandler ? dispatchError : undefined
     )
   }
@@ -114,19 +140,9 @@ export function createDispatcher(
 
   function handle(request: Request): Response | Promise<Response> {
     const method = request.method as HttpMethod
-    const url = request.url
-    const result = router.matchPathname(method, pathnameOf(url))
+    const result = router.matchPathname(method, pathnameOf(request.url))
 
-    // On Bun, reading request.body builds a stream (~1.4 µs, and a slower
-    // json()) and reading request.headers builds a Headers object. So a
-    // method that normally has a body goes by its Content-Length, and any
-    // other one only reads the headers if there is a body.
-    if (
-      method === 'POST' ||
-      method === 'PUT' ||
-      method === 'PATCH' ||
-      request.body !== null
-    ) {
+    if (mayHaveBody(method, request)) {
       const limit =
         ('handler' in result && bodyLimitOf(result.handler)) || maxBodySize
       const limited = enforceBodyLimit(request, limit)
@@ -135,13 +151,10 @@ export function createDispatcher(
     }
 
     if ('handler' in result) {
-      return run(
-        createContext(request, result.params, queryOf(url)),
-        result.handler
-      )
+      return run(createContext(request, result.params), result.handler)
     }
     return run(
-      createContext(request, {}, queryOf(url)),
+      createContext(request, {}),
       'notFound' in result
         ? respondNotFound
         : compilePipeline(
@@ -152,11 +165,47 @@ export function createDispatcher(
   }
 
   // An adapter expects a Response or a rejected promise, never a sync throw.
-  return request => {
+  function fetch(request: Request): Response | Promise<Response> {
     try {
       return handle(request)
     } catch (err) {
       return Promise.reject(err)
     }
+  }
+
+  const { records } = registry
+  const registered = records.length
+
+  function shortcut(
+    method: HttpMethod,
+    handler: RouteHandler
+  ): RuntimeRoute['handler'] {
+    const limit = bodyLimitOf(handler) ?? maxBodySize
+    return (request, params) => {
+      // A route added after listen() may take precedence over this one.
+      if (records.length !== registered) return fetch(request)
+      try {
+        if (mayHaveBody(method, request)) {
+          const limited = enforceBodyLimit(request, limit)
+          if (limited === null) return new Response(null, { status: 413 })
+          request = limited
+        }
+        return run(createContext(request, params), handler)
+      } catch (err) {
+        return Promise.reject(err)
+      }
+    }
+  }
+
+  return {
+    fetch,
+    routes: shortcutRoutes(
+      router.root,
+      registry.websocketRoutes.map(route => route.path)
+    ).map(({ method, path, handler }) => ({
+      method,
+      path,
+      handler: shortcut(method, handler)
+    }))
   }
 }

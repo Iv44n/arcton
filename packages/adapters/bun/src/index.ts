@@ -1,6 +1,7 @@
 import type {
   RuntimeAdapter,
   RuntimeRequestContext,
+  RuntimeRoute,
   RuntimeServeOptions,
   RuntimeServer,
   RuntimeWebSocket,
@@ -72,12 +73,60 @@ const bunWebSocketHandler: Bun.WebSocketHandler<WsConnectionData> = {
   drain: ws => guard(() => ws.data.handler.drain?.(socketOf(ws)))
 }
 
+type BunHandler = (request: Bun.BunRequest) => Response | Promise<Response>
+type BunRoutes = Record<string, Record<string, BunHandler>>
+
+// Bun decodes params from the raw request target, without the URL parsing
+// behind request.url: "..", "a#b" or "%FF" come out different. Anything but
+// plain characters goes through fetch.
+const PLAIN_PARAM = /^(?!\.{1,2}$)[\w.~-]+$/
+
+function toBunHandler(route: RuntimeRoute, fetch: BunHandler): BunHandler {
+  const { handler } = route
+  const names = Array.from(route.path.matchAll(/\/:(\w+)/g), match => match[1]!)
+  if (names.length === 0) return request => handler(request, {})
+  if (names.length === 1) {
+    const name = names[0]!
+    return request => {
+      const value = (request.params as Record<string, string>)[name]!
+      if (!PLAIN_PARAM.test(value)) return fetch(request)
+      return handler(request, { [name]: value })
+    }
+  }
+  return request => {
+    const decoded = request.params as Record<string, string>
+    const params: Record<string, string> = {}
+    for (const name of names) {
+      const value = decoded[name]!
+      if (!PLAIN_PARAM.test(value)) return fetch(request)
+      params[name] = value
+    }
+    return handler(request, params)
+  }
+}
+
+function toBunRoutes(
+  routes: readonly RuntimeRoute[],
+  fetch: BunHandler
+): BunRoutes {
+  const byPath: BunRoutes = {}
+  for (const route of routes) {
+    const methods = (byPath[route.path] ??= {})
+    methods[route.method] = toBunHandler(route, fetch)
+  }
+  // Bun would answer a HEAD with the GET handler.
+  for (const methods of Object.values(byPath)) {
+    if (methods.GET) methods.HEAD ??= fetch
+  }
+  return byPath
+}
+
 export const bunAdapter: RuntimeAdapter = {
   name: 'bun',
   get version() {
     return Bun.version
   },
-  capabilities: { websocket: true },
+  capabilities: { websocket: true, infersTextType: true },
   serve(options: RuntimeServeOptions): RuntimeServer {
     const wsRoutes = new Map<string, RuntimeWebSocketHandler>()
     for (const route of options.websocket ?? []) {
@@ -100,6 +149,10 @@ export const bunAdapter: RuntimeAdapter = {
       port: options.port,
       hostname: options.hostname,
       maxRequestBodySize: options.maxBodySize,
+      routes: toBunRoutes(
+        options.routes ?? [],
+        request => options.fetch(request, context) as Response
+      ),
       fetch(request, bunServer) {
         const wsHandler = wsRoutes.size > 0 && wsRoutes.get(pathnameOf(request))
         if (wsHandler) return upgradeWebSocket(request, bunServer, wsHandler)

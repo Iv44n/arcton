@@ -76,13 +76,19 @@ export function listen(
   const maxBodySize = options.maxBodySize ?? DEFAULT_MAX_BODY_SIZE
   assertListenOptions(options, registry, adapter)
 
+  const dispatcher = createDispatcher(
+    registry,
+    maxBodySize,
+    adapter.capabilities.infersTextType
+  )
   const server = adapter.serve({
     port: options.port ?? 3000,
     hostname: options.hostname,
     websocket: registry.websocketRoutes,
     // The server-level cap has to admit the largest body any route accepts.
     maxBodySize: Math.max(maxBodySize, registry.largestBodyLimit),
-    fetch: createDispatcher(registry, maxBodySize)
+    fetch: dispatcher.fetch,
+    routes: dispatcher.routes
   })
 
   console.log(`  Arcton       v${pkg.version}`)

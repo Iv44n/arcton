@@ -1,3 +1,5 @@
+import type { HttpMethod, RouteParams } from './http.ts'
+
 export interface RuntimeWebSocket {
   readonly data: unknown
   send(message: string | ArrayBuffer | ArrayBufferView): void
@@ -57,9 +59,26 @@ export type RuntimeHandler = (
   context: RuntimeRequestContext
 ) => Response | undefined | Promise<Response | undefined>
 
+/** A route an adapter may match with its server's own router. */
+export interface RuntimeRoute {
+  method: HttpMethod
+  /** Static and `:param` segments only, with no trailing slash. */
+  path: string
+  handler: (
+    request: Request,
+    params: RouteParams
+  ) => Response | Promise<Response>
+}
+
 export interface RuntimeServeOptions {
   /** HTTP request handler. */
   fetch: RuntimeHandler
+  /**
+   * Shortcuts for requests `fetch` would answer the same way. An adapter may
+   * ignore them; one that uses them sends `fetch` everything else, including
+   * a request whose params it can't decode exactly like `fetch` does.
+   */
+  routes?: RuntimeRoute[]
   port: number
   hostname?: string
   /**
@@ -87,6 +106,11 @@ export interface RuntimeServer {
 export interface RuntimeCapabilities {
   /** Whether the adapter supports `RuntimeServeOptions.websocket` routes. */
   readonly websocket: boolean
+  /**
+   * Whether the server adds `Content-Type: text/plain;charset=utf-8` by itself
+   * to a `Response` built from a string. Arcton then skips setting it.
+   */
+  readonly infersTextType?: boolean
 }
 
 export interface RuntimeAdapter {

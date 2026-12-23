@@ -21,9 +21,7 @@ test('createResponseContext: headers can be replaced', () => {
 test('createResponseContext: no Headers exists until read, and mapResponse does not create one', () => {
   const ctx = createResponseContext()
   const res = mapResponse({ a: 1 }, ctx)
-  expect(res.headers.get('Content-Type')).toBe(
-    'application/json; charset=UTF-8'
-  )
+  expect(res.headers.get('Content-Type')).toBe('application/json;charset=utf-8')
   const symbols = Object.getOwnPropertySymbols(ctx)
   expect(symbols).toHaveLength(1)
   expect(Reflect.get(ctx, symbols[0]!)).toBeNull()
@@ -34,7 +32,7 @@ test('mapResponse: headers the handler set are kept when the getter was used', (
   ctx.headers.set('X-Custom', 'yes')
   const res = mapResponse('hi', ctx)
   expect(res.headers.get('X-Custom')).toBe('yes')
-  expect(res.headers.get('Content-Type')).toBe('text/plain; charset=UTF-8')
+  expect(res.headers.get('Content-Type')).toBe('text/plain;charset=utf-8')
 })
 
 test('mapResponse: works with a user-assigned plain ResponseContext', () => {
@@ -44,9 +42,7 @@ test('mapResponse: works with a user-assigned plain ResponseContext', () => {
   )
   expect(res.status).toBe(201)
   expect(res.headers.get('X-A')).toBe('1')
-  expect(res.headers.get('Content-Type')).toBe(
-    'application/json; charset=UTF-8'
-  )
+  expect(res.headers.get('Content-Type')).toBe('application/json;charset=utf-8')
 })
 
 test('mapResponse: mutating one response headers does not leak into the next', () => {
@@ -54,7 +50,7 @@ test('mapResponse: mutating one response headers does not leak into the next', (
   first.headers.set('Content-Type', 'x/y')
   first.headers.set('X-Leak', '1')
   const second = mapResponse('b', createResponseContext())
-  expect(second.headers.get('Content-Type')).toBe('text/plain; charset=UTF-8')
+  expect(second.headers.get('Content-Type')).toBe('text/plain;charset=utf-8')
   expect(second.headers.get('X-Leak')).toBeNull()
 })
 

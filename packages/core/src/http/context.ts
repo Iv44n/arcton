@@ -1,6 +1,6 @@
 import type { Context, QueryParams, RouteParams } from '@arcton/contracts'
 import { createResponseContext } from './response.ts'
-import { parseQuery } from './url.ts'
+import { parseQuery, queryOf } from './url.ts'
 
 export type ErrorDispatch = (err: unknown, ctx: Context) => Promise<Response>
 
@@ -19,24 +19,23 @@ export class RequestContext implements Context {
   params: RouteParams
   response: Context['response'] = createResponseContext();
   [ERROR_DISPATCH]: ErrorDispatch | undefined
-  #search: string
+  #source: Request
   #query: QueryParams | undefined = undefined
 
   constructor(
     request: Request,
     params: RouteParams,
-    search: string,
     dispatch: ErrorDispatch | undefined
   ) {
     this.request = request
     this.params = params
     this[ERROR_DISPATCH] = dispatch
-    this.#search = search
+    this.#source = request
   }
 
   // Parsed on first read; a 'validate' step replaces it with its output.
   get query(): QueryParams {
-    return (this.#query ??= parseQuery(this.#search))
+    return (this.#query ??= parseQuery(queryOf(this.#source.url)))
   }
   set query(next: QueryParams) {
     this.#query = next

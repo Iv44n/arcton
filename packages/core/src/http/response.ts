@@ -1,5 +1,10 @@
 import type { Body, ResponseContext } from '@arcton/contracts'
 import {
+  createResponseHeaders,
+  recordedHeaders,
+  toNativeHeaders
+} from './response-headers.ts'
+import {
   closeIterable,
   isStreamableIterable,
   iterableToStream
@@ -18,7 +23,7 @@ class LazyResponseContext implements ResponseContext {
   [HEADERS_SLOT]: Headers | null = null
 
   get headers(): Headers {
-    return (this[HEADERS_SLOT] ??= new Headers())
+    return (this[HEADERS_SLOT] ??= createResponseHeaders())
   }
   set headers(value: Headers) {
     this[HEADERS_SLOT] = value
@@ -30,8 +35,8 @@ export function createResponseContext(): ResponseContext {
 }
 
 // Response copies its init headers, so these are shared; never mutate them.
-const TEXT_TYPE = 'text/plain; charset=UTF-8'
-const JSON_TYPE = 'application/json; charset=UTF-8'
+const TEXT_TYPE = 'text/plain;charset=utf-8'
+const JSON_TYPE = 'application/json;charset=utf-8'
 const OCTET_TYPE = 'application/octet-stream'
 const TEXT_HEADERS = new Headers({ 'Content-Type': TEXT_TYPE })
 const JSON_HEADERS = new Headers({ 'Content-Type': JSON_TYPE })
@@ -51,6 +56,49 @@ function sharedHeadersFor(
       // A Blob's own type: arbitrary, so not worth caching.
       return { 'Content-Type': contentType }
   }
+}
+
+// Bun gives Response.json() this same type, and builds it faster than a string
+// body with its own headers.
+const JSON_IS_TYPED =
+  Response.json(null).headers.get('Content-Type') === JSON_TYPE
+
+function isPlainObject(value: unknown): value is object {
+  if (typeof value !== 'object' || value === null) return false
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === Array.prototype
+}
+
+// `null`: the handler never touched them.
+function headersOf(responseContext: ResponseContext): Headers | null {
+  const lazy = (responseContext as Partial<LazyResponseContext>)[HEADERS_SLOT]
+  return lazy === undefined ? responseContext.headers : lazy
+}
+
+function jsonResponse(
+  result: object,
+  { status }: ResponseContext,
+  headers: Headers | null
+): Response {
+  const recorded = headers === null ? undefined : recordedHeaders(headers)
+  if (headers !== null && recorded === undefined) {
+    // They win over the default type, and are copied.
+    return Response.json(result, { status, headers: toNativeHeaders(headers) })
+  }
+  const response =
+    status === undefined
+      ? Response.json(result)
+      : Response.json(result, { status })
+  recorded?.applyTo(response.headers)
+  return response
+}
+
+/** Whether the handler left both the status and the headers alone. */
+export function isUntouched(responseContext: ResponseContext): boolean {
+  return (
+    (responseContext as Partial<LazyResponseContext>)[HEADERS_SLOT] === null &&
+    responseContext.status === undefined
+  )
 }
 
 function rejectCollection(result: object): void {
@@ -84,6 +132,15 @@ export function mapResponse(
     )
   }
   const noBody = NO_BODY_STATUSES.has(status)
+  const headers = headersOf(responseContext)
+  if (
+    JSON_IS_TYPED &&
+    !noBody &&
+    isPlainObject(result) &&
+    !isStreamableIterable(result)
+  ) {
+    return jsonResponse(result, responseContext, headers)
+  }
 
   let body: Bun.BodyInit | null
   let inferredContentType: string | undefined
@@ -131,31 +188,32 @@ export function mapResponse(
     )
   }
 
-  // The handler never touched the headers: nothing to merge.
-  if (
-    !isFormData &&
-    (responseContext as Partial<LazyResponseContext>)[HEADERS_SLOT] === null
-  ) {
-    if (noBody) return new Response(null, { status })
-    if (inferredContentType === undefined) return new Response(body, { status })
-    return new Response(body, {
-      status,
-      headers: sharedHeadersFor(inferredContentType)
-    })
+  const recorded = headers === null ? undefined : recordedHeaders(headers)
+  // Nothing to merge, or only what can be set on the final Response.
+  if (!isFormData && (headers === null || recorded !== undefined)) {
+    const response =
+      noBody || inferredContentType === undefined
+        ? new Response(noBody ? null : body, { status })
+        : new Response(body, {
+            status,
+            headers: sharedHeadersFor(inferredContentType)
+          })
+    recorded?.applyTo(response.headers)
+    return response
   }
 
-  const { headers } = responseContext
+  const native = headers === null ? new Headers() : toNativeHeaders(headers)
   if (noBody) body = null
   if (isFormData) {
     // fetch adds its own multipart boundary; an explicit type would break it.
-    const withoutType = new Headers(headers)
+    const withoutType = new Headers(native)
     withoutType.delete('Content-Type')
     return new Response(body, { status, headers: withoutType })
   }
 
   // Response copies its init headers, so the handler's own are never mutated.
-  const response = new Response(body, { status, headers })
-  if (inferredContentType && !noBody && !headers.has('Content-Type')) {
+  const response = new Response(body, { status, headers: native })
+  if (inferredContentType && !noBody && !native.has('Content-Type')) {
     response.headers.set('Content-Type', inferredContentType)
   }
   return response

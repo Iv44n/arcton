@@ -1,8 +1,8 @@
-import type { BodyParser, RouteHandler } from '@arcton/contracts'
+import type { BodyParser, Middleware, RouteHandler } from '@arcton/contracts'
 import { NO_PARSERS } from '../http/body-parser.ts'
 import { isThenable } from '../utils/is-thenable.ts'
 import { finalizeBody } from './finalize-body.ts'
-import { compileUse } from './middleware.ts'
+import { compileMiddleware } from './middleware.ts'
 import { compileProvide } from './provide.ts'
 import type { Run, Step } from './step.ts'
 import { compileValidate } from './validate.ts'
@@ -25,13 +25,20 @@ export function compilePipeline(
       ? Promise.resolve(result).then(body => finalizeBody(ctx, body))
       : finalizeBody(ctx, result)
   }
-  for (const step of steps.toReversed()) {
-    run =
-      step.kind === 'provide'
-        ? compileProvide(step.fn, run)
-        : step.kind === 'use'
-          ? compileUse(step.fn, run)
-          : compileValidate(step, customParsers, run)
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const step = steps[i]!
+    if (step.kind === 'provide') {
+      run = compileProvide(step.fn, run)
+    } else if (step.kind === 'validate') {
+      run = compileValidate(step, customParsers, run)
+    } else {
+      const chain: Middleware[] = [step.fn]
+      for (let outer = steps[i - 1]; outer?.kind === 'use';) {
+        chain.unshift(outer.fn)
+        outer = steps[--i - 1]
+      }
+      run = compileMiddleware(chain, run)
+    }
   }
 
   return ctx => {
