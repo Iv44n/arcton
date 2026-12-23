@@ -4,15 +4,17 @@ description: Why the runtime types live in their own package, and what that buys
 ---
 
 `@arcton/contracts` contains types and nothing else. No functions, no classes,
-no runtime code at all. Every other package depends on it, and it depends on
-nothing.
+no runtime code at all. The core, the adapters and the middleware packages depend
+on it, and it depends on nothing.
 
 ```text
 @arcton/core ──┐
                ├──→ @arcton/contracts
 @arcton/adapter-bun ──┤
 @arcton/adapter-node ─┤
-@arcton/cors ─────────┘
+@arcton/cors ─────────┤
+@arcton/logger ───────┤
+@arcton/openapi ──────┘
 ```
 
 ## Why a separate package
@@ -24,8 +26,12 @@ depending on every adapter, is a cycle waiting to happen.
 
 Putting the vocabulary in a package that depends on nothing breaks the cycle.
 The core is written against `RuntimeAdapter`, each adapter implements
-`RuntimeAdapter`, and neither knows the other exists. That is what makes the
-default adapter swappable by passing one option.
+`RuntimeAdapter`, and no adapter knows the core exists. That is what makes the
+adapter swappable by passing one option.
+
+There is one convenience on top: the core depends on `@arcton/adapter-bun` so that
+`listen()` has a default. Only `listen()` refers to it — routing, the pipeline and
+response mapping never do.
 
 It has a second effect: because the package holds only types, it disappears at
 build time. Depending on the shared vocabulary costs nothing at runtime.

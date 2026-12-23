@@ -23,6 +23,9 @@ The banner then prints `Environment  staging` instead of the default. See
 [Listen options](./listen-options.mdx) for the rest of what `listen()`
 prints and returns.
 
+The value is read when `listen()` runs, including in a bundled or compiled app:
+one build shows the `NODE_ENV` of the process it is started in.
+
 ## Reading environment variables
 
 Beyond that one label, environment variables are read the normal way for

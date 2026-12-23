@@ -1,42 +1,44 @@
-# docs
+# @arcton/docs
 
-This is a Next.js application generated with
-[Create Fumadocs](https://github.com/fuma-nama/fumadocs).
+The documentation site, live at https://arcton-web.vercel.app. Built with Next.js and
+[Fumadocs](https://fumadocs.dev), in English and Spanish.
 
-Run development server:
+## Development
 
 ```bash
 bun install
-bun run dev
+bun run --filter './packages/*' build  # from the repository root
+cd apps/docs
+bun run dev                            # http://localhost:3000
 ```
 
-Open http://localhost:3000 with your browser to see the result.
+The site itself doesn't need the packages built; the checks below do.
 
-## Explore
+## Layout
 
-In the project, you can see:
+| Path                      | What it holds                                               |
+| ------------------------- | ----------------------------------------------------------- |
+| `content/docs`            | the pages: `page.mdx` in English, `page.es.mdx` in Spanish  |
+| `content/docs/**/meta.json` | the sidebar order, with a `meta.es.json` twin             |
+| `src/app/[lang]/(home)`   | the landing page                                            |
+| `src/app/[lang]/docs`     | the documentation layout and pages                          |
+| `src/app/llms.txt`, `src/app/llms-full.txt` | the docs as plain text, for LLMs          |
+| `src/lib/source.ts`       | the content source                                          |
+| `src/lib/i18n.ts`         | the languages                                               |
+| `src/proxy.ts`            | language redirects, and Markdown for clients that prefer it |
+| `scripts`                 | the checks below                                            |
 
-- `lib/source.ts`: Code for content source adapter, [`loader()`](https://fumadocs.dev/docs/headless/source-api) provides the interface to access your content.
-- `lib/layout.shared.tsx`: Shared options for layouts, optional but preferred to keep.
+## Editing a page
 
-| Route                     | Description                                            |
-| ------------------------- | ------------------------------------------------------ |
-| `app/(home)`              | The route group for your landing page and other pages. |
-| `app/docs`                | The documentation layout and pages.                    |
-| `app/api/search/route.ts` | The Route Handler for search.                          |
+Change both languages in the same commit. Every `ts` block is type-checked against the
+packages, so it has to be a complete file, imports included; mark a deliberate fragment with
+` ```ts no-check `.
 
-### Fumadocs MDX
+Before opening a pull request, from `apps/docs`:
 
-Collections are defined with the [Macro API](https://fumadocs.dev/docs/mdx/macro) in `lib/source.ts`.
-
-Read the [Introduction](https://fumadocs.dev/docs/mdx) for further details.
-
-## Learn More
-
-To learn more about Next.js and Fumadocs, take a look at the following
-resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js
-  features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [Fumadocs](https://fumadocs.dev) - learn about Fumadocs
+```bash
+bun scripts/check-examples.ts      # type-checks every ts block
+bun scripts/check-links.ts         # internal links and anchors
+bun scripts/check-api-coverage.ts  # every public export is documented
+bun run build
+```

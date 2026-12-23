@@ -54,7 +54,9 @@ llega como un subárbol entero sin un único path contra el cual
 comparar — así que no hay nada sólido contra qué compararlo. En vez de
 adivinar, montar descarta los steps con scope, y el módulo conserva su
 propio middleware con scope, que se compara contra los paths locales
-del módulo. El mismo razonamiento gobierna qué corre en
+del módulo. Como una verificación de auth omitida sería fácil de pasar por
+alto, Arcton muestra una advertencia cuando un scope del padre habría
+cubierto una ruta montada. El mismo razonamiento gobierna qué corre en
 [404 y 405](../middleware/execution-order.mdx).
 
 ## Por qué un módulo es simplemente una aplicación

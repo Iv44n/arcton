@@ -120,7 +120,7 @@ diferencias concretas entre los dos adapters que vienen incluidos.
 
 ## El banner de inicio y el servidor devuelto
 
-`listen()` imprime un banner de inicio — el wordmark de Arcton, seguido de la
+`listen()` imprime un banner de inicio — la
 versión de Arcton, el nombre y la versión del runtime, la etiqueta de
 entorno y la URL en la que está escuchando. La opción `env` controla
 solamente esa etiqueta; consulta [Entorno](./environment.mdx) para los
@@ -140,8 +140,8 @@ interface ArctonServer extends RuntimeServer {
 }
 ```
 
-`stop()` devuelve `void` en el adapter de Bun y un `Promise<void>` en el de
-Node, así que siempre es seguro esperarlo con `await`:
+`stop()` devuelve una promesa en los dos adapters incluidos. Se resuelve cuando
+terminaron las requests en curso:
 
 ```ts
 import { Arcton } from "@arcton/core";

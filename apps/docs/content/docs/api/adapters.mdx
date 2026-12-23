@@ -28,7 +28,7 @@ app.listen({ adapter: nodeAdapter });
 const bunAdapter: RuntimeAdapter;
 ```
 
-**Behavior** — `name` is `'bun'`. `version` is a live getter returning `Bun.version`. `capabilities.websocket` is `true`. It wraps `Bun.serve()`: it serves the app's `fetch` handler, exposes `port`/`url` on the returned server, auto-upgrades any registered `ws()` route, and turns an uncaught error thrown from the handler into a `500` response, logged with `console.error`. `stop()` returns `void` synchronously.
+**Behavior** — `name` is `'bun'`. `version` is a live getter returning `Bun.version`. `capabilities.websocket` is `true`. It wraps `Bun.serve()`: it serves the app's `fetch` handler, exposes `port`/`url` on the returned server, auto-upgrades any registered `ws()` route, and turns an uncaught error thrown from the handler into a `500` response, logged with `console.error`. `stop()` returns a `Promise<void>`.
 
 **Example**
 
@@ -71,9 +71,6 @@ await server.stop();
 
 ## Real differences between the two
 
-Both adapters serve the same `fetch` handler and the same `ws()` routes, but two details differ in ways worth knowing before you rely on them:
-
-- `stop()` returns a `Promise<void>` on `nodeAdapter` and `void` on `bunAdapter`. `await server.stop()` is safe with either — awaiting a non-`Promise` value is a no-op.
-- `bunAdapter.version` is exactly `Bun.version`; `nodeAdapter.version` is the Node version string with its leading `v` removed.
+Both adapters serve the same `fetch` handler and the same `ws()` routes, and `stop()` returns a promise on both, resolved once in-flight requests have finished. What differs is `version`: `bunAdapter.version` is exactly `Bun.version`; `nodeAdapter.version` is the Node version string with its leading `v` removed.
 
 See [Runtime support](../introduction/runtime-support.mdx) for guidance on choosing between them.

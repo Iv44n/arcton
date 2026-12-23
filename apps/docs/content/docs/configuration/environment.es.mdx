@@ -23,6 +23,9 @@ El banner imprime entonces `Environment  staging` en vez del valor por
 defecto. Consulta [Opciones de Listen](./listen-options.mdx) para el resto de
 lo que `listen()` imprime y devuelve.
 
+El valor se lee cuando se ejecuta `listen()`, también en una app empaquetada o
+compilada: un mismo build muestra el `NODE_ENV` del proceso en el que arranca.
+
 ## Leer variables de entorno
 
 Más allá de esa única etiqueta, las variables de entorno se leen de la forma

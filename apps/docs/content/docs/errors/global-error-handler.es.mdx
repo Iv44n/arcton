@@ -77,7 +77,11 @@ Un esquema de `params`, `query` o `body` que falla — o un body que Arcton no
 puede interpretar en absoluto — llega a `onError()` como un `ValidationError`:
 una subclase de `HttpError` cuyos `issues` son exactamente los que devolvió la
 librería de esquemas. Un `Content-Type` de body no soportado llega como un
-`HttpError` con status `415`.
+`HttpError` con status `415`, y un body chunked que supera
+[`maxBodySize`](../validation/body.mdx#limiting-the-body-size), como uno con
+status `413`. La excepción es un body cuyo `Content-Length` ya excede el límite:
+se responde con un `413` vacío antes de que arranque el pipeline, así que no lo
+ven ni `onError()` ni ningún middleware.
 
 ```ts
 import { Arcton, ValidationError } from "@arcton/core";
@@ -101,8 +105,8 @@ app.listen();
 ```
 
 La respuesta de arriba es un `400` aunque el handler nunca asignó un status:
-para estos dos errores de request el status por defecto es el suyo propio
-(`400`, `415`) en lugar de `500`.
+para estos errores de request el status por defecto es el suyo propio
+(`400`, `413`, `415`) en lugar de `500`.
 
 Los errores de validación se responden justo donde ocurren, así que el
 middleware que envuelve la ruta — CORS, logging de requests — sigue viendo una
@@ -114,7 +118,8 @@ atraviesa primero ese middleware.
 `onError()` maneja un error devolviendo un valor o una `Response`. Si no
 devuelve nada, se aplica en su lugar el comportamiento por defecto de Arcton:
 un error de validación responde `400` con el [body de issues](../validation/validation-errors.mdx),
-un `Content-Type` no soportado responde un `415` vacío, y cualquier otro error
+un `Content-Type` no soportado responde un `415` vacío, un body demasiado grande
+un `413` vacío, y cualquier otro error
 se propaga al adapter exactamente como con ningún handler registrado. Eso
 hace de `onError()` un buen lugar para loguear todo y quedarte solo con las
 respuestas que te interesan.
@@ -162,3 +167,7 @@ relanza el resto, que entonces llega a `onError()` como el catch-all final.
   pasarle por su cuenta — se propaga de la misma forma en que lo haría un error
   no capturado sin ningún handler registrado.
 </Callout>
+
+`err` está tipado como `unknown` porque en JavaScript se puede lanzar cualquier
+cosa: `throw undefined` también llega al handler. Acótalo con `instanceof` antes
+de leer una propiedad.
