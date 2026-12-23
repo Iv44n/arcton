@@ -23,16 +23,13 @@ import pkg from '../package.json' with { type: 'json' }
 import { defaultErrorResponse, Http, isRequestError } from './http/errors'
 import { DEFAULT_MAX_BODY_SIZE, enforceBodyLimit } from './http/body-limit'
 import { normalizeMediaType } from './http/body-parser'
-import {
-  compilePipeline,
-  ERROR_DISPATCH,
-  type ErrorDispatch,
-  type Step
-} from './middleware/pipeline'
-import { pathnameOf, parseQuery, queryOf } from './http/url'
+import { RequestContext } from './http/context'
+import { compilePipeline } from './pipeline/compile'
+import type { Step } from './pipeline/step'
+import { pathnameOf, queryOf } from './http/url'
 import { parse, type Segment } from './router/parse'
 import { createRouter } from './router/router'
-import { createResponseContext, mapResponse } from './http/response'
+import { mapResponse } from './http/response'
 import { primeIterable } from './http/stream'
 import { isThenable } from './utils/is-thenable'
 import { graftTree, type RouteNode } from './router/tree'
@@ -473,37 +470,6 @@ function getInternal(value: object): InternalState | undefined {
 // is so no adapter has to implement disposal.
 export interface ArctonServer extends RuntimeServer {
   [Symbol.asyncDispose](): Promise<void>
-}
-
-// A class, not a literal with accessors: that has no fixed shape under
-// `bun compile` and costs ~600 ns per request.
-class RequestContext implements Context {
-  request: Request
-  params: RouteParams
-  response: Context['response'] = createResponseContext();
-  [ERROR_DISPATCH]: ErrorDispatch | undefined
-  #search: string
-  #query: QueryParams | undefined = undefined
-
-  constructor(
-    request: Request,
-    params: RouteParams,
-    search: string,
-    dispatch: ErrorDispatch | undefined
-  ) {
-    this.request = request
-    this.params = params
-    this[ERROR_DISPATCH] = dispatch
-    this.#search = search
-  }
-
-  // Parsed on first read; a 'validate' step replaces it with its output.
-  get query(): QueryParams {
-    return (this.#query ??= parseQuery(this.#search))
-  }
-  set query(next: QueryParams) {
-    this.#query = next
-  }
 }
 
 const notFoundHandler: RouteHandler = ctx => {
