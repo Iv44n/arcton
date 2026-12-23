@@ -2,7 +2,10 @@ import type {
   RuntimeWebSocket,
   RuntimeWebSocketHandler
 } from '@arcton/contracts'
-import { HttpError } from './http/errors'
+import { HttpError } from '../http/errors'
+import { parse } from '../router/parse'
+import type { RouteRegistry } from './registry'
+import { joinPrefix } from './scope'
 
 export interface WebSocketContext {
   readonly request: Request
@@ -66,5 +69,31 @@ export function toRuntimeWebSocketHandler<Data>(
         }
       }
     }
+  })
+}
+
+/**
+ * Adapters match ws routes by exact pathname, so a dynamic path would never
+ * accept a connection and a trailing slash would never match.
+ */
+export function registerWebSocket<Data>(
+  registry: RouteRegistry,
+  path: string,
+  handler: WebSocketHandler<Data>
+): void {
+  if (parse(path).segments.some(segment => segment.type !== 'static')) {
+    throw new Error(
+      `WebSocket path "${path}" must be static — ":param" and ` +
+        '"*wildcard" segments are never matched, since ws routes match ' +
+        'the exact pathname. Read a dynamic part from the request URL ' +
+        'or query in `upgrade` instead (e.g. app.ws("/chat", ...) + ' +
+        '"/chat?room=1")'
+    )
+  }
+  const normalized =
+    path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path
+  registry.websocketRoutes.push({
+    path: joinPrefix(registry.prefix, normalized),
+    handler: toRuntimeWebSocketHandler(handler)
   })
 }

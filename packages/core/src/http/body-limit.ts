@@ -39,3 +39,11 @@ function limitBodySize(request: Request, maxBytes: number): Request {
 
   return new Request(request, { body: limited, duplex: 'half' } as RequestInit)
 }
+
+export function assertBodyLimit(value: number, label: string): void {
+  if (!(Number.isFinite(value) && value > 0)) {
+    throw new Error(
+      `${label}: maxBodySize must be a positive, finite number of bytes.`
+    )
+  }
+}
