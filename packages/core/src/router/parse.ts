@@ -1,11 +1,3 @@
-// Route string → normalized structure.
-//
-// Pipeline (order is load-bearing):
-//   1. validate the raw string (leading "/", no "//")
-//   2. segment by "/", discarding empties (normalizes trailing slash)
-//   3. classify each segment (static | dynamic | wildcard)
-//   4. validate names, uniqueness, wildcard terminal-ness, static round-trip
-
 export interface ParsedRoute {
   segments: Segment[]
 }

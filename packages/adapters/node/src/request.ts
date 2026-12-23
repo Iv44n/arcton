@@ -21,9 +21,8 @@ function announcesBody(req: IncomingMessage): boolean {
   )
 }
 
-// Only path and query are taken from the request-target — resolving it
-// against a base with `new URL(target, base)` would read `//x/path` as
-// authority `x` and drop the first segment.
+// `new URL(target, base)` would read `//x/path` as authority `x`, so only the
+// path and query are taken from the request-target.
 const AUTHORITY = /^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::\d+)?$/
 
 function toRequestUrl(req: IncomingMessage, fallbackHost: string): URL {
@@ -33,9 +32,7 @@ function toRequestUrl(req: IncomingMessage, fallbackHost: string): URL {
   return new URL(`http://${host}${target.startsWith('/') ? '' : '/'}${target}`)
 }
 
-// GET/HEAD can't carry a body — the Request constructor throws if one is
-// passed. Any other method only gets one if the request announces it, so an
-// absent body is `null` here just as it is on Bun.
+// Request throws on a GET/HEAD with a body. An absent body has to be `null`.
 export function toWebRequest(
   req: IncomingMessage,
   fallbackHost: string

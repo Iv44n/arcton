@@ -1,17 +1,5 @@
-// Matching algorithm: priority-ordered recursive descent with backtracking.
-//
-// Priority per node is static → dynamic → wildcard, implemented as
-// three ordered checks — each slot on RouteNode already encodes its own
-// priority, so no explicit sort is needed.
-//
-// Terminal handling:
-//   - handlers has this method         → matched, no backtrack.
-//   - handlers non-empty, wrong method → methodNotAllowed, NO backtrack
-//     (the most specific pattern that reaches terminal decides).
-//   - no handlers at all (intermediate node) → null, backtrack.
-//
-// Backtracking undoes only the params it added for the abandoned branch
-// — for both dynamic and wildcard.
+// Static → dynamic → wildcard, with backtracking. A terminal node that has
+// handlers but not this method decides a 405 without backtracking.
 
 import type { HttpMethod, MatchResult, RouteParams } from '@arcton/contracts'
 import type { RouteNode } from './tree.ts'
@@ -84,9 +72,7 @@ function matchNode(
   return null
 }
 
-// Discards every empty segment — trailing slash AND interior "//" collapse.
-// Not decoded here: only the values captured into params are decoded, after
-// matching.
+// Empty segments are dropped: "/a//b/" matches "/a/b".
 function segmentPathname(pathname: string): string[] {
   const segments: string[] = []
   let start = 0

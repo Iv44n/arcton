@@ -1,16 +1,3 @@
-// Maps a handler's return value to a Response.
-//
-// The narrowing order below is load-bearing: every instanceof/isView
-// check runs before the generic `typeof === "object"` branch, because
-// Response, Blob, Uint8Array, ArrayBuffer, DataView, FormData,
-// URLSearchParams and ReadableStream are all objects — if any of them fell
-// through to the JSON branch, JSON.stringify would silently produce garbage
-// (e.g. `{"0":1,"1":2}` for a Uint8Array, `{}` for an ArrayBuffer).
-// Map/Set/WeakMap/WeakSet are rejected and async iterables / generator
-// objects are streamed (isStreamableIterable), both ahead of the JSON
-// fallback, for the same reason: JSON.stringify turns them into `{}`. ReadableStream is
-// checked before them because it is itself async-iterable.
-
 import type { Body, ResponseContext } from '@arcton/contracts'
 import {
   closeIterable,
@@ -20,11 +7,8 @@ import {
 
 const NO_BODY_STATUSES = new Set([204, 205, 304])
 
-// Slot behind the lazy `headers` accessor: null until the Headers object is
-// first read (or assigned), then the Headers. mapResponse reads the slot
-// instead of `headers` so it can tell "never touched" without creating one.
-// A ResponseContext from anywhere else (a user's `{ headers }`, resolveError's)
-// has no slot at all, which is why "never created" is `=== null`, not falsy.
+// `null` until `headers` is first read, so mapResponse can tell it was never
+// touched. A plain ResponseContext has no slot at all.
 const HEADERS_SLOT: unique symbol = Symbol('arcton.headers')
 
 // The initial ctx.response for every request: headers is an accessor so the
@@ -45,9 +29,7 @@ export function createResponseContext(): ResponseContext {
   return new LazyResponseContext()
 }
 
-// Prebuilt init headers for the no-handler-headers fast path. Response
-// copies its init headers, so one shared instance per inferred type is safe
-// as long as nothing here ever mutates it.
+// Response copies its init headers, so these are shared; never mutate them.
 const TEXT_TYPE = 'text/plain; charset=UTF-8'
 const JSON_TYPE = 'application/json; charset=UTF-8'
 const OCTET_TYPE = 'application/octet-stream'
@@ -149,9 +131,7 @@ export function mapResponse(
     )
   }
 
-  // Fast path: the handler never read ctx.response.headers, so there is
-  // nothing to merge — hand Response a shared, prebuilt Headers (it copies
-  // them) instead of building one per request.
+  // The handler never touched the headers: nothing to merge.
   if (
     !isFormData &&
     (responseContext as Partial<LazyResponseContext>)[HEADERS_SLOT] === null
@@ -170,9 +150,7 @@ export function mapResponse(
   const headers = new Headers(responseContext.headers)
 
   if (isFormData) {
-    // fetch generates its own `multipart/form-data; boundary=...`; an
-    // explicit Content-Type would prevent that and break the body, so it's
-    // dropped on purpose even if the handler set one. Footgun declared.
+    // fetch adds its own multipart boundary; an explicit type would break it.
     headers.delete('Content-Type')
   } else if (inferredContentType && !headers.has('Content-Type')) {
     headers.set('Content-Type', inferredContentType)
@@ -180,9 +158,6 @@ export function mapResponse(
 
   if (noBody) {
     body = null
-    // Explicit headers the handler set (e.g. Content-Length: 0) pass through
-    // untouched; an inferred Content-Type is discarded — no sense announcing
-    // a type for a body that no longer exists.
     if (!hadExplicitContentType) headers.delete('Content-Type')
   }
 

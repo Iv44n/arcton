@@ -9,9 +9,6 @@ import type {
 import { normalizeMediaType } from '../http/body-parser.ts'
 import type { ExtractParams } from '../router/types.ts'
 
-// params/query fall back to the defaults (ExtractParams<Route>, QueryParams)
-// when no schema is given; with one, the schema's Output wins — coerced/
-// transformed, never the raw pre-validation value.
 type ParamsFor<
   Route extends string,
   PSchema extends StandardSchemaV1 | undefined
@@ -26,9 +23,8 @@ type QueryFor<QSchema extends StandardSchemaV1 | undefined> =
 
 export type ContentMap = Record<string, StandardSchemaV1>
 
-// A bare schema (always required; application/json only), `{ schema, optional }`
-// to also accept a request with no body at all, or `{ content, optional }` to
-// accept exactly the listed media types, each with its own schema.
+// A bare schema is required and JSON only; `content` accepts exactly the media
+// types it lists.
 export type BodyOption =
   | StandardSchemaV1
   | { schema: StandardSchemaV1; content?: never; optional?: boolean }
@@ -42,9 +38,7 @@ type OptionalIf<B, T> = B extends { optional: false }
     ? T | undefined
     : T
 
-// {} (no `body` key at all) unless a body schema is declared, not a fixed
-// field defaulting to undefined — accessing ctx.body without a schema is a
-// compile error. Only `content` also adds `contentType`.
+// No `body` key without a schema, so reading it is a compile error.
 type BodyFor<BSchema extends BodyOption | undefined> =
   BSchema extends StandardSchemaV1
     ? { body: StandardSchemaV1.InferOutput<BSchema> }

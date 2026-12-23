@@ -2,9 +2,7 @@ import { isThenable } from '../utils/is-thenable.ts'
 
 const encoder = new TextEncoder()
 
-// Every chunk must reach the runtime as a Uint8Array: Node's fetch rejects
-// anything else ("Received non-Uint8Array chunk") while Bun accepts strings,
-// so normalizing here makes both behave the same.
+// Node's fetch only accepts Uint8Array chunks.
 function toChunk(value: unknown): Uint8Array | undefined {
   if (typeof value === 'string') return encoder.encode(value)
   if (value instanceof Uint8Array) return value
@@ -33,11 +31,8 @@ function isIterator(value: object): value is Iterator<unknown> {
   )
 }
 
-// Exactly what mapResponse streams: an async iterable or an iterator that is
-// not one of the body types handled before it (ReadableStream is itself
-// async-iterable; Map/Set/arrays/typed arrays/URLSearchParams have no next()).
-// primeIterable and mapResponse both go through this, so they cannot drift.
-// The `in` checks come first so a plain object is rejected cheaply.
+// Shared by primeIterable and mapResponse so they can't drift. The `in` checks
+// come first to reject a plain object cheaply.
 export function isStreamableIterable(
   value: unknown
 ): value is AsyncIterable<unknown> | Iterator<unknown> {
@@ -66,9 +61,7 @@ function iteratorOf(
 // already primed is never advanced a second time (that would drop a chunk).
 const PRIMED: unique symbol = Symbol('arcton.primed')
 
-// original iterable -> its replay: priming the same source object again (a
-// middleware re-returning the generator it got from the handler) must hand
-// back the replay, not advance the already-started iterator a second time.
+// Priming the same generator again returns its replay instead of advancing it.
 const replays = new WeakMap<object, AsyncIterable<unknown>>()
 
 function replay(
@@ -100,25 +93,17 @@ function replay(
   return replayed
 }
 
-// Advances a streamable body to its first result before it is materialized,
-// so the code in front of a generator's first `yield` (header/status writes,
-// auth, a throw) runs while ctx.response is still being built. The returned
-// iterable replays that first result, then continues with the same iterator;
-// its return() reaches the generator so cancel() still runs `finally`.
-// Anything that is not streamable comes back untouched — no allocation, no
-// Promise. A sync iterator primes synchronously; an async one yields a Promise.
-// A throw from next() is thrown (sync) or rejected (async), exactly like a
-// throwing handler.
+// Advances a streamable body to its first result, so the code before a
+// generator's first `yield` can still set ctx.response or throw. Anything else
+// comes back untouched.
 export function primeIterable<T>(value: T): T | Promise<T> {
   if (!isStreamableIterable(value)) return value
   if ((value as { [PRIMED]?: true })[PRIMED]) return value
   const known = replays.get(value)
   if (known !== undefined) return known as unknown as T
   const iterator = iteratorOf(value)
-  // A re-iterable source (iterator !== value) hands out a fresh iterator per
-  // request, so its replay belongs to this request alone and is never stored
-  // under the shared source. Only a single-use iterator (a generator object)
-  // is remembered, so re-priming that same object cannot advance it twice.
+  // A re-iterable source hands out a fresh iterator per request, so only a
+  // single-use one is remembered.
   const singleUse = iterator === (value as unknown)
   const first = iterator.next()
   if (isThenable(first)) {
@@ -133,9 +118,7 @@ export function primeIterable<T>(value: T): T | Promise<T> {
   return wrapped as unknown as T
 }
 
-// For a body that will never be read (no-body status, invalid status): close
-// the iterator so a primed generator runs its `finally`. return() on a
-// generator that never started doesn't run its body.
+// For a body that is never read, so a generator still runs its `finally`.
 export function closeIterable(
   source: AsyncIterable<unknown> | Iterator<unknown>
 ): void {
@@ -147,19 +130,8 @@ export function closeIterable(
   }
 }
 
-// Pull-based: one next() per pull, so a slow client backpressures the
-// handler. cancel() calls return() so a generator's `finally` runs when the
-// client goes away (SSE cleanup).
-//
-// One stream per single-use body: a body can be materialized more than once
-// (an inner pipeline, then a mounting app's pipeline, or a middleware
-// returning the same body after next()). A fresh stream each time would pull
-// the shared iterator at construction and swallow its first chunk, so the
-// same body reuses its stream, as a returned ReadableStream naturally does.
-// Only bodies tied to one request are cached: a primed replay or an object
-// that is its own iterator. A re-iterable source shared across requests
-// (a module-level `{ async *[Symbol.asyncIterator]() }`) gets a fresh
-// iterator, and so a fresh stream, every time.
+// A single-use body can be materialized more than once (e.g. by a mounting
+// app's pipeline), and a second stream would swallow its first chunk.
 const streams = new WeakMap<object, ReadableStream<Uint8Array>>()
 
 export function iterableToStream(
