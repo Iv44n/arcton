@@ -9,7 +9,9 @@ import type { RouteRegistry } from '../routes/registry.ts'
 const handlerFailures = new WeakMap<Context, { error: unknown }>()
 
 export function isHandlerFailure(ctx: Context, err: unknown): boolean {
-  return handlerFailures.get(ctx)?.error === err
+  // `undefined` can be thrown too, so a missing entry must not match it.
+  const failure = handlerFailures.get(ctx)
+  return failure !== undefined && failure.error === err
 }
 
 export interface ErrorHandling {
