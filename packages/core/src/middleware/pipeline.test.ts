@@ -1,7 +1,21 @@
 import { expect, test } from 'bun:test'
-import type { Context, StandardSchemaV1 } from '@arcton/contracts'
+import type {
+  BodyParser,
+  Context,
+  RouteHandler,
+  StandardSchemaV1
+} from '@arcton/contracts'
 import { ValidationError } from '../errors'
-import { bindErrorDispatch, runPipeline, type Step } from './pipeline'
+import { bindErrorDispatch, compilePipeline, type Step } from './pipeline'
+
+function runPipeline(
+  steps: Step[],
+  handler: RouteHandler,
+  ctx: Context,
+  parsers?: ReadonlyMap<string, BodyParser>
+) {
+  return compilePipeline(steps, handler, parsers)(ctx)
+}
 
 function makeCtx(overrides: Partial<Context> = {}): Context {
   return {
