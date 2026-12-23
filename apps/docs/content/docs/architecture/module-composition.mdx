@@ -49,7 +49,9 @@ Scoped middleware on the parent is deliberately excluded. A scope is a
 statement about a route's own path, and a module arrives as a whole subtree
 with no single path to test — so there is nothing sound to compare against.
 Rather than guessing, mounting drops scoped steps, and the module keeps its own
-scoped middleware, which is compared against the module's local paths. The same
+scoped middleware, which is compared against the module's local paths. Since a
+skipped auth check would be easy to miss, Arcton logs a warning when a parent
+scope would have covered a mounted route. The same
 reasoning drives what runs on
 [404 and 405](../middleware/execution-order.mdx).
 

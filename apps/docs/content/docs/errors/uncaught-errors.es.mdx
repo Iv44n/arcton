@@ -50,7 +50,7 @@ app.listen();
 ```
 
 Configurar un status fuera de `[200, 599]` lanza
-`Invalid response status 999: must be between 200 and 599` cuando la
+`Invalid response status 999: must be an integer between 200 and 599` cuando la
 respuesta se materializa — el mismo resultado en 500 que cualquier otro
 throw no capturado. Asignar `ctx.response.status` después de que el body ya
 finalizó lanza por una razón distinta

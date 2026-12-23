@@ -229,4 +229,4 @@ interface RuntimeServer {
 }
 ```
 
-**Comportamiento** — `stop()` retorna `void` en el adapter de Bun y una `Promise<void>` en el de Node (ver [Adapters](./adapters.mdx)); hacerle `await` funciona en ambos casos. El uso completo — incluyendo `port: 0` para elegir un puerto libre — está cubierto en [listen()](./listen.mdx).
+**Comportamiento** — `stop()` puede no retornar nada o retornar una promesa; los dos [adapters](./adapters.mdx) incluidos retornan una `Promise<void>`, y hacerle `await` funciona en ambos casos. El uso completo — incluyendo `port: 0` para elegir un puerto libre — está cubierto en [listen()](./listen.mdx).

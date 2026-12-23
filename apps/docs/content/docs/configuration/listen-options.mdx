@@ -119,8 +119,8 @@ differences between the two shipped adapters.
 
 ## The startup banner and the returned server
 
-`listen()` prints a startup banner — the Arcton wordmark, followed by the
-Arcton version, the runtime name and version, the environment label, and the
+`listen()` prints a startup banner — the Arcton
+version, the runtime name and version, the environment label, and the
 listening URL. The `env` option controls only that label; see
 [Environment](./environment.mdx) for the details.
 
@@ -138,8 +138,8 @@ interface ArctonServer extends RuntimeServer {
 }
 ```
 
-`stop()` returns `void` on the Bun adapter and a `Promise<void>` on the Node
-adapter, so awaiting it is always safe:
+`stop()` returns a promise on both shipped adapters. It resolves once in-flight
+requests have finished:
 
 ```ts
 import { Arcton } from "@arcton/core";

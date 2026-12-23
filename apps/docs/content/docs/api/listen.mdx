@@ -35,9 +35,9 @@ declare function listen(options?: ArctonListenOptions): ArctonServer;
 
 **Return type:** [`ArctonServer`](#arctonserver) — a [`RuntimeServer`](#runtimeserver) that can also be disposed with `await using`.
 
-**Behavior:** prints a startup banner — the Arcton figlet logo, the Arcton version, the runtime name and version, the `env`, and the listening URL — then returns an `ArctonServer`. Routes, `use()`, and `provide()` calls made after `listen()` don't affect requests already flowing through routes registered before it, since each route's pipeline is snapshotted at registration time. Unless `gracefulShutdown` is `false`, it also registers the returned server with a process-wide shutdown coordinator so a `SIGTERM`/`SIGINT` drains it — see [Graceful shutdown](../configuration/listen-options.mdx#graceful-shutdown).
+**Behavior:** prints a startup banner — the Arcton version, the runtime name and version, the `env`, and the listening URL — then returns an `ArctonServer`. Routes, `use()`, and `provide()` calls made after `listen()` don't affect requests already flowing through routes registered before it, since each route's pipeline is snapshotted at registration time. Unless `gracefulShutdown` is `false`, it also registers the returned server with a process-wide shutdown coordinator so a `SIGTERM`/`SIGINT` drains it — see [Graceful shutdown](../configuration/listen-options.mdx#graceful-shutdown).
 
-**Errors:** if any [`ws()`](./arcton-app.mdx#ws) route is registered and the chosen adapter's `capabilities.websocket` is `false`, `listen()` throws `Runtime "<adapter.name>" does not support WebSocket routes.`. Both shipped adapters — [`bunAdapter` and `nodeAdapter`](./adapters.mdx) — support WebSockets, so this only matters with a custom adapter. It also throws if `shutdownTimeout` is provided but isn't a positive, finite number.
+**Errors:** if any [`ws()`](./arcton-app.mdx#ws) route is registered and the chosen adapter's `capabilities.websocket` is `false`, `listen()` throws `Runtime "<adapter.name>" does not support WebSocket routes.`. Both shipped adapters — [`bunAdapter` and `nodeAdapter`](./adapters.mdx) — support WebSockets, so this only matters with a custom adapter. It also throws if `shutdownTimeout` or `maxBodySize` is provided but isn't a positive, finite number.
 
 ## ArctonListenOptions
 
@@ -80,7 +80,7 @@ interface ArctonListenOptions {
     },
     env: {
       description:
-        "Labels the startup banner's Environment line. Nothing else reads it.",
+        "Labels the startup banner's Environment line. Nothing else reads it. NODE_ENV is read when listen() runs, not when the app is bundled.",
       type: "string",
       default: "process.env.NODE_ENV ?? 'development'",
     },
@@ -171,7 +171,7 @@ interface RuntimeServer {
   }}
 />
 
-**Behavior:** `port` and `url` reflect the address actually bound — useful when `port: 0` picked a free one. `stop()` shuts the server down; it returns `void` on the [Bun adapter](./adapters.mdx) and a `Promise<void>` on the [Node adapter](./adapters.mdx). This is the type used throughout [Testing](../testing/overview.mdx) to start a server on `port: 0`, exercise it with real `fetch` calls, and tear it down afterward.
+**Behavior:** `port` and `url` reflect the address actually bound — useful when `port: 0` picked a free one. `stop()` shuts the server down; both shipped [adapters](./adapters.mdx) return a `Promise<void>` that resolves once in-flight requests have finished. This is the type used throughout [Testing](../testing/overview.mdx) to start a server on `port: 0`, exercise it with real `fetch` calls, and tear it down afterward.
 
 **Example**
 

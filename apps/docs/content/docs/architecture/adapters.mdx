@@ -29,7 +29,7 @@ socket upgrade is expressed. They agree on `Request` and `Response`.
 Building the boundary at exactly that agreement keeps the routing, the
 pipeline and the response mapping runtime-independent — which means they are
 written once, tested once, and behave identically wherever the app runs. The
-per-runtime work shrinks to translation, and each adapter is a single file.
+per-runtime work shrinks to translation, and each adapter stays a small package.
 
 It also means adding a runtime does not touch the core. Anything that can
 accept a `Request` and produce a `Response` can back an adapter.
@@ -73,16 +73,13 @@ attempt.
 ## Differences that remain visible
 
 The abstraction covers behavior, not every detail of the underlying platform.
-Two differences reach the user:
+One difference reaches the user: `version` reports the runtime's own version, so
+its format follows the runtime.
 
-- `stop()` completes synchronously on Bun and returns a promise on Node.js,
-  because Node's `close()` is inherently asynchronous. Awaiting it works on
-  both.
-- `version` reports the runtime's own version, so its format follows the
-  runtime.
-
-Both are documented in [Runtime support](../introduction/runtime-support.mdx),
-because pretending they are identical would be a worse trade than naming them.
+`stop()` returns a promise on both shipped adapters. The contract types it as
+`void | Promise<void>`, so an adapter for a runtime that stops synchronously can
+return nothing; awaiting it works either way. See
+[Runtime support](../introduction/runtime-support.mdx).
 
 ## Writing an adapter
 

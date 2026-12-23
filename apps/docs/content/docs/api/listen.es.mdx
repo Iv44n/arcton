@@ -35,9 +35,9 @@ declare function listen(options?: ArctonListenOptions): ArctonServer;
 
 **Tipo de retorno:** [`ArctonServer`](#arctonserver) — un [`RuntimeServer`](#runtimeserver) que además se puede liberar con `await using`.
 
-**Comportamiento:** imprime un banner de arranque — el logo figlet de Arcton, la versión de Arcton, el nombre y versión del runtime, el `env`, y la URL de escucha — y luego devuelve un `ArctonServer`. Las rutas, y las llamadas a `use()` y `provide()` hechas después de `listen()`, no afectan a las requests que ya fluyen a través de rutas registradas antes, ya que el pipeline de cada ruta queda fijado en un snapshot al momento del registro. A menos que `gracefulShutdown` sea `false`, también registra el servidor devuelto en un coordinador de apagado process-wide, para que una `SIGTERM`/`SIGINT` lo drene — ver [Apagado elegante](../configuration/listen-options.mdx#graceful-shutdown).
+**Comportamiento:** imprime un banner de arranque — la versión de Arcton, el nombre y versión del runtime, el `env`, y la URL de escucha — y luego devuelve un `ArctonServer`. Las rutas, y las llamadas a `use()` y `provide()` hechas después de `listen()`, no afectan a las requests que ya fluyen a través de rutas registradas antes, ya que el pipeline de cada ruta queda fijado en un snapshot al momento del registro. A menos que `gracefulShutdown` sea `false`, también registra el servidor devuelto en un coordinador de apagado process-wide, para que una `SIGTERM`/`SIGINT` lo drene — ver [Apagado elegante](../configuration/listen-options.mdx#graceful-shutdown).
 
-**Errores:** si se registró alguna ruta [`ws()`](./arcton-app.mdx#ws) y el `capabilities.websocket` del adapter elegido es `false`, `listen()` lanza `Runtime "<adapter.name>" does not support WebSocket routes.`. Ambos adapters incluidos — [`bunAdapter` y `nodeAdapter`](./adapters.mdx) — soportan WebSockets, así que esto solo importa con un adapter personalizado. También lanza si `shutdownTimeout` se pasa pero no es un número positivo y finito.
+**Errores:** si se registró alguna ruta [`ws()`](./arcton-app.mdx#ws) y el `capabilities.websocket` del adapter elegido es `false`, `listen()` lanza `Runtime "<adapter.name>" does not support WebSocket routes.`. Ambos adapters incluidos — [`bunAdapter` y `nodeAdapter`](./adapters.mdx) — soportan WebSockets, así que esto solo importa con un adapter personalizado. También lanza si `shutdownTimeout` o `maxBodySize` se pasan pero no son un número positivo y finito.
 
 ## ArctonListenOptions
 
@@ -80,7 +80,7 @@ interface ArctonListenOptions {
     },
     env: {
       description:
-        "Etiqueta la línea Environment del banner de arranque. Nada más la lee.",
+        "Etiqueta la línea Environment del banner de arranque. Nada más la lee. NODE_ENV se lee cuando se ejecuta listen(), no al empaquetar la app.",
       type: "string",
       default: "process.env.NODE_ENV ?? 'development'",
     },
@@ -171,7 +171,7 @@ interface RuntimeServer {
   }}
 />
 
-**Comportamiento:** `port` y `url` reflejan la dirección realmente vinculada — útil cuando `port: 0` eligió una libre. `stop()` apaga el servidor; devuelve `void` en el [adapter de Bun](./adapters.mdx) y una `Promise<void>` en el [adapter de Node](./adapters.mdx). Este es el tipo que se usa en toda la sección de [Testing](../testing/overview.mdx) para levantar un servidor en `port: 0`, ejercitarlo con llamadas `fetch` reales, y luego apagarlo.
+**Comportamiento:** `port` y `url` reflejan la dirección realmente vinculada — útil cuando `port: 0` eligió una libre. `stop()` apaga el servidor; los dos [adapters](./adapters.mdx) incluidos devuelven una `Promise<void>` que se resuelve cuando terminaron las requests en curso. Este es el tipo que se usa en toda la sección de [Testing](../testing/overview.mdx) para levantar un servidor en `port: 0`, ejercitarlo con llamadas `fetch` reales, y luego apagarlo.
 
 **Ejemplo**
 

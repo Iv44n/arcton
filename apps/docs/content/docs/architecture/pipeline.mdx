@@ -12,8 +12,8 @@ list of steps. There are three kinds:
 | provider   | merges its result into the context and continues, with no `next` of its own |
 | validation | validates params, query and body, replacing them with the validated output  |
 
-They live in a single sequence in registration order, and the pipeline walks it
-in that order.
+They live in a single sequence in registration order. When a route is registered,
+that sequence is compiled into one function that runs the steps in that order.
 
 ## Why one sequence
 
@@ -33,8 +33,9 @@ that distinction is the whole difference between
 
 ## Why the sequence is snapshotted per route
 
-When a route is registered, the current list of steps is copied and stored with
-that route. Requests never read a shared, mutable list.
+When a route is registered, the current list of steps is composed with the
+handler, from the handler outwards, into a single function. That function is what
+the route stores. Requests never read a shared, mutable list.
 
 This is what makes registration order meaningful: a route runs the steps that
 existed when it was created, and nothing registered afterwards can reach it.
@@ -44,7 +45,7 @@ break the correspondence with the type system.
 
 That correspondence is the real payoff. `ctx` is typed from the providers
 registered before the handler, and those are exactly the providers that run,
-because the type-level accumulation and the runtime array are the same
+because the type-level accumulation and the compiled chain come from the same
 sequence read the same way. There is no conservative approximation on either
 side.
 
@@ -92,7 +93,7 @@ That is a real constraint the design accepts rather than hides — see
 
 Those responses have no matched route, so there is no per-route snapshot to
 use. Arcton collects the unscoped global middleware once, when `listen()` is
-called, and runs the same pipeline machinery against a fallback handler.
+called, and compiles it around a fallback handler with the same machinery.
 
 Scoped middleware, route middleware and providers are excluded because each of
 them belongs to a route that, by definition, did not match. Global middleware
@@ -102,10 +103,14 @@ have to cover every HTTP response to be correct at all. See
 
 ## What the pipeline costs
 
-Per request, on a route with steps: one walk of a prepared array, one context
-object, and one mapping of the returned value. Per request on a route without
-steps: the handler call and the mapping.
+Per request, on a route with steps: one call into the compiled function, one
+context object, and one mapping of the returned value. Per request on a route
+without steps: the context, the handler call and the mapping.
+
+Nothing waits unless it has to. A synchronous handler on a route with no steps, or
+with only synchronous providers, produces its `Response` without creating a
+promise. Middleware and validation are always asynchronous.
 
 The work that is not there is the point. No lookup of which middleware applies,
-no scope matching, no per-request composition of the chain — all of it happened
-once, at registration.
+no scope matching, no per-request composition of a route's chain — all of it
+happened once, at registration.
