@@ -46,10 +46,11 @@ interface RuntimeAdapter {
 ```ts
 interface RuntimeCapabilities {
   readonly websocket: boolean;
+  readonly infersTextType?: boolean;
 }
 ```
 
-**Comportamiento** — ambos adapters incluidos fijan `websocket: true`. Si `websocket` es `false` en el adapter pasado a `listen()` y la app tiene rutas `ws()` registradas, `listen()` lanza un error.
+**Comportamiento** — ambos adapters incluidos fijan `websocket: true`. Si `websocket` es `false` en el adapter pasado a `listen()` y la app tiene rutas `ws()` registradas, `listen()` lanza un error. `infersTextType` le indica a Arcton que el servidor añade por sí mismo `Content-Type: text/plain;charset=utf-8` a una `Response` creada a partir de un string, como hace `Bun.serve`; Arcton deja entonces de fijarlo.
 
 ## `RuntimeHandler`
 
@@ -82,6 +83,7 @@ type RuntimeHandler = (
 ```ts no-check
 interface RuntimeServeOptions {
   fetch: RuntimeHandler;
+  routes?: RuntimeRoute[];
   port: number;
   hostname?: string;
   maxBodySize?: number;
@@ -90,6 +92,25 @@ interface RuntimeServeOptions {
 ```
 
 **Comportamiento** — `maxBodySize` es el body de request más grande que acepta cualquier ruta; un adapter cuyo servidor impone su propio tope (el `maxRequestBodySize` de Bun) lo fija a este valor, y Arcton aplica encima el límite de cada ruta. El adapter de Node no tiene tope propio y lo ignora. `websocket` lista cada ruta `ws()` registrada en la app (incluyendo las injertadas al montar un módulo); se espera que el adapter haga auto-upgrade de los requests que coincidan con alguna de estas rutas, antes incluso de llamar a `fetch`.
+
+## `RuntimeRoute`
+
+**Propósito** — una entrada de `RuntimeServeOptions.routes`: una ruta que puede resolver el router del propio servidor, en lugar de `fetch`.
+
+**Firma**
+
+```ts no-check
+interface RuntimeRoute {
+  method: HttpMethod;
+  path: string;
+  handler: (
+    request: Request,
+    params: RouteParams,
+  ) => Response | Promise<Response>;
+}
+```
+
+**Comportamiento** — `routes` es un atajo opcional y un adapter puede ignorarlo: `fetch` responde por sí solo a cualquier request. Solo incluye las rutas que un router de estáticas y luego dinámicas resuelve exactamente igual que el de Arcton, así que faltan las rutas con wildcard y algunas que se solapan. Un adapter que lo use envía a `fetch` todo lo demás, incluido un request cuyos params decodifique distinto su servidor. El adapter de Bun las registra en `routes` de `Bun.serve`; el de Node las ignora.
 
 ## `RuntimeRequestContext`
 

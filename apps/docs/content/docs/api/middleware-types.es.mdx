@@ -47,7 +47,7 @@ type Middleware<
 ) => Promise<Body | void> | Body | void;
 ```
 
-**Comportamiento:** el orden de los parámetros genéricos — `P, Q, TBody, TProvided` — es estructural: coincide con el propio orden de [`Context`](./context.mdx). El código antes de `await next()` corre de ida; el código después corre de vuelta. Retornar un valor sin llamar a `next()` corta la cadena del pipeline — nada más abajo se ejecuta. Ver [Orden de ejecución](../middleware/execution-order.mdx).
+**Comportamiento:** el orden de los parámetros genéricos — `P, Q, TBody, TProvided` — es estructural: coincide con el propio orden de [`Context`](./context.mdx). El código antes de `await next()` corre de ida; el código después corre de vuelta. Retornar un valor sin llamar a `next()` corta la cadena del pipeline — nada más abajo se ejecuta. Un middleware que declara solo `ctx` continúa cuando no retorna nada; uno que declara `next` tiene que llamarlo o retornar un valor. Ver [Orden de ejecución](../middleware/execution-order.mdx).
 
 ## NextFunction
 

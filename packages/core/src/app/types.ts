@@ -10,7 +10,11 @@ import type {
   StandardSchemaV1
 } from '@arcton/contracts'
 import type { ExtractParams, ValidPath, ValidWsPath } from '../router/types.ts'
-import type { BodyOption, RouteOptions } from '../routes/options.ts'
+import type {
+  BodyOption,
+  ResponseSchemas,
+  RouteOptions
+} from '../routes/options.ts'
 import type { WebSocketHandler } from '../routes/websocket.ts'
 import type { ArctonListenOptions, ArctonServer } from '../server/listen.ts'
 
@@ -39,10 +43,11 @@ export interface RouteMethod<TProvided> {
     Route extends string,
     PSchema extends StandardSchemaV1 | undefined = undefined,
     QSchema extends StandardSchemaV1 | undefined = undefined,
-    BSchema extends BodyOption | undefined = undefined
+    BSchema extends BodyOption | undefined = undefined,
+    RSchema extends ResponseSchemas | undefined = undefined
   >(
     path: ValidPath<Route>,
-    options: RouteOptions<Route, TProvided, PSchema, QSchema, BSchema>
+    options: RouteOptions<Route, TProvided, PSchema, QSchema, BSchema, RSchema>
   ): ArctonApp<TProvided>
 }
 

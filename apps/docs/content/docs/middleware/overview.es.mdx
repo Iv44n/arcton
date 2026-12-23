@@ -32,6 +32,39 @@ Todo lo que está antes de `await next()` corre a la entrada. Todo lo que
 está después corre a la salida, una vez que el handler y cada middleware
 interior terminaron.
 
+## Sin `next`
+
+Un middleware que no tiene nada que hacer a la vuelta puede omitir `next`. No
+retornes nada para continuar, o retorna un valor para responder el request:
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+app.use((ctx) => {
+  if (!ctx.request.headers.has("authorization")) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  ctx.response.headers.set("X-Request-Id", crypto.randomUUID());
+});
+
+app.get("/private", () => ({ secret: true }));
+
+app.listen();
+```
+
+Además es la forma más rápida, porque nada tiene que esperar a que termine el
+handler. Con `async` funciona igual.
+
+<Callout>
+  Tiene que declarar exactamente un parámetro, `ctx`. Uno que también declare
+  `next` debe llamarlo o retornar un valor — terminar sin hacer ninguna de las
+  dos cosas es un error, así que un `next()` olvidado nunca deja pasar un
+  request. Una función sin parámetros declarados, como `() => {}` o
+  `(...args) => other(...args)`, sigue esa misma regla estricta.
+</Callout>
+
 ## El onion
 
 El middleware se anida. Con dos registrados, el flujo a través de un
@@ -113,7 +146,7 @@ Cada forma tiene su propia página: [Global](./global.mdx),
 ## Short-circuiting
 
 Un middleware que retorna un valor sin llamar a `next()` responde el
-request por su cuenta. El handler y todo lo de adentro nunca corren:
+request por su cuenta, declare o no `next`. El handler y todo lo de adentro nunca corren:
 
 ```ts
 import { Arcton } from "@arcton/core";

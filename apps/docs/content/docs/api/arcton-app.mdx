@@ -175,7 +175,7 @@ interface RouteOptions<Route, TProvided, PSchema, QSchema, BSchema> {
     },
     response: {
       description:
-        "What this route responds with, per status code. Documentation only.",
+        "What this route responds with, per status code. Checks the handler's return type; not validated at runtime.",
       type: "ResponseSchemas",
       default: "undefined",
     },
@@ -205,7 +205,9 @@ interface RouteOptions<Route, TProvided, PSchema, QSchema, BSchema> {
 
 **Behavior:** validation runs in the order params → query → body; the first failure short-circuits with a `400`. A schema's output replaces the corresponding `ctx` field. `ctx.body` only exists (and only type-checks) on a route that declares `body`; with `optional: true` a request with no body skips validation and `ctx.body` is `undefined` (typed `Output | undefined`) — see [Optional bodies](../validation/body.mdx#optional-bodies). With `content`, only the listed media types are accepted (`415` otherwise) and `ctx.contentType` holds the one that matched — see [Accepting specific media types](../validation/body.mdx#accepting-specific-media-types). See [Validation types](./validation-types.mdx) and [Validation errors](../validation/validation-errors.mdx).
 
-`response` and `detail` are documentation only — see [`ResponseSchemas`](#responseschemas) and [`RouteDetail`](#routedetail) below. Neither is read by the request pipeline: a handler returning something other than what `response` declares still responds exactly as it would with no `response` at all (see [Response](../fundamentals/response.mdx) for what actually shapes a reply). Both are read through [`routesOf()`](#routesof) by anything that documents or inspects an app — see [OpenAPI & Scalar](../integrations/openapi.mdx).
+`params` has to fit the path: a schema requiring a key the path has no segment for is a compile error, since every request would get a `400`.
+
+`response` is checked by the compiler: once it declares a 2xx status, the handler has to return what one of its schemas describes, or a `Response`, a stream or a `Blob`. `detail` is documentation only. See [`ResponseSchemas`](#responseschemas) and [`RouteDetail`](#routedetail) below. Neither is read by the request pipeline, so nothing is validated or removed from the value at runtime (see [Response](../fundamentals/response.mdx) for what actually shapes a reply). Both are read through [`routesOf()`](#routesof) by anything that documents or inspects an app — see [OpenAPI & Scalar](../integrations/openapi.mdx).
 
 **Example**
 
@@ -236,7 +238,7 @@ import type { StandardSchemaV1 } from "@arcton/core";
 type ResponseSchemas = StandardSchemaV1 | Record<number, StandardSchemaV1>;
 ```
 
-**Behavior:** a bare `StandardSchemaV1` is shorthand for `{ 200: schema }` — the two are told apart at runtime by checking for the `'~standard'` key, since a status → schema map never has one. Either way it's normalized to `Record<number, StandardSchemaV1>` before reaching [`RouteRecord.response`](./openapi.mdx#routerecord).
+**Behavior:** a bare `StandardSchemaV1` is shorthand for `{ 200: schema }` — the two are told apart at runtime by checking for the `'~standard'` key, since a status → schema map never has one. Either way it's normalized to `Record<number, StandardSchemaV1>` before reaching [`RouteRecord.response`](./openapi.mdx#routerecord). The handler's return type is checked against the schemas' outputs; a map with no 2xx status, like `{ 404: schema }`, leaves it unchecked. For a status with no body, use a schema for `undefined`.
 
 **Example**
 
