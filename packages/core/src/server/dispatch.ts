@@ -72,16 +72,28 @@ export function createDispatcher(
     )
   }
 
-  async function settle(
+  function fail(ctx: Context, err: unknown): Promise<Response> {
+    if (isHandlerFailure(ctx, err)) return Promise.reject(err)
+    return resolveError(ctx, err)
+  }
+
+  function settle(
     ctx: Context,
     pending: PromiseLike<Body | void>
   ): Promise<Response> {
-    try {
-      return await toResponse(ctx, await pending)
-    } catch (err) {
-      if (isHandlerFailure(ctx, err)) throw err
-      return resolveError(ctx, err)
-    }
+    return Promise.resolve(pending).then(
+      body => {
+        try {
+          const response = toResponse(ctx, body)
+          return isThenable(response)
+            ? response.then(undefined, err => fail(ctx, err))
+            : response
+        } catch (err) {
+          return fail(ctx, err)
+        }
+      },
+      err => fail(ctx, err)
+    )
   }
 
   // A synchronous handler yields its Response synchronously, with no promise
@@ -94,11 +106,9 @@ export function createDispatcher(
       const body = handler(ctx)
       if (isThenable(body)) return settle(ctx, body)
       const response = toResponse(ctx, body)
-      if (isThenable(response)) return settle(ctx, response)
-      return response
+      return isThenable(response) ? settle(ctx, response) : response
     } catch (err) {
-      if (isHandlerFailure(ctx, err)) return Promise.reject(err)
-      return resolveError(ctx, err)
+      return fail(ctx, err)
     }
   }
 

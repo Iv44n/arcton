@@ -271,13 +271,12 @@ test('sync: post-next() header mutation sticks with a sync handler and sync prov
   expect(await (ctx.response as Response).json()).toEqual({ ok: true })
 })
 
-test('sync: a validate step stays async even with sync schemas and handler', async () => {
+test('sync: a validate step with sync schemas stays synchronous', () => {
   const steps: Step[] = [
     { kind: 'validate', query: fakeSchema((q: unknown) => q) }
   ]
 
   const result = runPipeline(steps, () => ({ ok: true }), makeCtx())
 
-  expect(result).toBeInstanceOf(Promise)
-  expect(await result).toEqual({ ok: true })
+  expect(result).toEqual({ ok: true })
 })
