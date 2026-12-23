@@ -9,7 +9,7 @@ const RESOLVED = Promise.resolve()
 const noop = () => {}
 
 /** A middleware and what next() leads to: another one, or the rest. */
-interface Layer {
+export interface Layer {
   readonly fn: Middleware
   readonly inner: Layer | undefined
   readonly run: Run
@@ -33,7 +33,8 @@ function assertContinued(call: MiddlewareCall, result: Result): void {
   }
   if (result === undefined) {
     throw new Error(
-      'Middleware completed without calling next() or returning a response'
+      'Middleware completed without calling next() or returning a response. ' +
+        'One that takes just `ctx` continues by itself'
     )
   }
 }
@@ -66,7 +67,7 @@ function failNext(call: MiddlewareCall, err: unknown): Promise<never> {
 // after the check of a middleware that didn't wait, and before the check of
 // one that did. A Run never returns a promise that is already settled, which
 // is what makes that hold for an async downstream.
-class MiddlewareCall {
+export class MiddlewareCall {
   readonly ctx: Context
   readonly layer: Layer
   body: Result = undefined
@@ -84,7 +85,10 @@ class MiddlewareCall {
 
   /** The body, or the middleware's own promise: `check` has yet to run on it. */
   start(): Result | PromiseLike<Result> {
-    const result = this.layer.fn(this.ctx, () => this.next())
+    return this.accept(this.layer.fn(this.ctx, () => this.next()))
+  }
+
+  accept(result: Result | PromiseLike<Result>): Result | PromiseLike<Result> {
     // `return next()` over a downstream that is already done: nothing to wait.
     if ((result as unknown) === RESOLVED && this.pending === RESOLVED) {
       return this.body
@@ -171,6 +175,17 @@ class MiddlewareCall {
   }
 }
 
+/** What the outermost call of a chain resolves to, once it is checked. */
+export function complete(
+  call: MiddlewareCall,
+  result: Result | PromiseLike<Result>
+): Result | Promise<Result> {
+  if (!call.returned) return result as Result | Promise<Result>
+  const checked = Promise.resolve(result).then(value => call.check(value))
+  call.settleIfDone()
+  return checked
+}
+
 /** Consecutive middlewares, outermost first, around everything downstream. */
 export function compileMiddleware(chain: readonly Middleware[], run: Run): Run {
   const outermost = chain.reduceRight<Layer | undefined>(
@@ -179,10 +194,6 @@ export function compileMiddleware(chain: readonly Middleware[], run: Run): Run {
   )!
   return ctx => {
     const call = new MiddlewareCall(ctx, outermost)
-    const result = call.start()
-    if (!call.returned) return result as Result | Promise<Result>
-    const checked = Promise.resolve(result).then(value => call.check(value))
-    call.settleIfDone()
-    return checked
+    return complete(call, call.start())
   }
 }

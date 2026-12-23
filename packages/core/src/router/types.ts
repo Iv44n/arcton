@@ -4,7 +4,7 @@ type SegmentParamName<Segment extends string> = Segment extends `:${infer Name}`
     ? Name
     : never
 
-type RouteParamNames<Route extends string> =
+export type RouteParamNames<Route extends string> =
   Route extends `${infer Head}/${infer Rest}`
     ? SegmentParamName<Head> | RouteParamNames<Rest>
     : SegmentParamName<Route>

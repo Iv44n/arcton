@@ -87,7 +87,7 @@ document. A `body` declared as a schema is documented as `application/json`;
 declared with `content`, each media type the route accepts is documented with
 its own schema — see
 [Accepting specific media types](../validation/body.mdx#accepting-specific-media-types).
-Two more fields, both documentation only, round out an operation:
+Two more fields round out an operation:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -117,9 +117,9 @@ app.listen();
 
 `response` is a status → schema map; a bare schema is shorthand for `{ 200:
 schema }`. `detail` maps `operationId`/`summary`/`description`/`tags`/
-`deprecated` onto the OpenAPI operation. Neither is validated at runtime — a
-handler that returns something else still responds exactly as it would
-without them. See [`response`/`detail`](../api/arcton-app.mdx#routeoptions)
+`deprecated` onto the OpenAPI operation. The compiler
+checks what the handler returns against a `response` that declares a 2xx
+status; neither field is validated at runtime. See [`response`/`detail`](../api/arcton-app.mdx#routeoptions)
 and [`RouteDetail`](../api/arcton-app.mdx#routedetail).
 
 `detail: { hide: true }` leaves a route out of the document — an internal or

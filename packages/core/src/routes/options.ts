@@ -1,4 +1,7 @@
 import type {
+  Body,
+  BodyChunk,
+  Context,
   Middleware,
   QueryParams,
   RouteDetail,
@@ -7,7 +10,7 @@ import type {
   StandardSchemaV1
 } from '@arcton/contracts'
 import { normalizeMediaType } from '../http/body-parser.ts'
-import type { ExtractParams } from '../router/types.ts'
+import type { ExtractParams, RouteParamNames } from '../router/types.ts'
 
 type ParamsFor<
   Route extends string,
@@ -15,6 +18,32 @@ type ParamsFor<
 > = PSchema extends StandardSchemaV1
   ? StandardSchemaV1.InferOutput<PSchema>
   : ExtractParams<Route>
+
+type InputOf<S extends StandardSchemaV1> = NonNullable<
+  S['~standard']['types']
+>['input']
+
+// What the schema requires and the path can't provide: always a 400. Untyped
+// inputs and paths widened to `string` can't be checked.
+type MissingParams<Route extends string, Input> = string extends
+  Route | keyof Input
+  ? never
+  : Exclude<
+      {
+        [K in keyof Input]-?: {} extends Pick<Input, K> ? never : K
+      }[keyof Input],
+      RouteParamNames<Route>
+    >
+
+/** `unknown` for a schema that fits the path, else a message to show. */
+type FitsPath<
+  Route extends string,
+  PSchema extends StandardSchemaV1 | undefined
+> = PSchema extends StandardSchemaV1
+  ? [MissingParams<Route, InputOf<PSchema>>] extends [never]
+    ? unknown
+    : `The path has no ":${MissingParams<Route, InputOf<PSchema>> & string}" param`
+  : unknown
 
 type QueryFor<QSchema extends StandardSchemaV1 | undefined> =
   QSchema extends StandardSchemaV1
@@ -58,25 +87,52 @@ type BodyFor<BSchema extends BodyOption | undefined> =
 export type ResponseSchemas =
   StandardSchemaV1 | Record<number, StandardSchemaV1>
 
+// Bodies a schema can't describe: they are sent as they are.
+type OpaqueBody = Response | ReadableStream | Blob | AsyncIterable<BodyChunk>
+
+type SchemaBody<T> = unknown extends T
+  ? Body | void
+  : T extends Body | void
+    ? T
+    : never
+
+// `{ 404: schema }` alone documents an error, and says nothing of the rest.
+type DeclaresSuccess<RSchema> = `${keyof RSchema & number}` extends infer Status
+  ? Extract<Status, `2${string}`> extends never
+    ? false
+    : true
+  : never
+
+type ResultFor<RSchema extends ResponseSchemas | undefined> =
+  RSchema extends StandardSchemaV1
+    ? SchemaBody<StandardSchemaV1.InferOutput<RSchema>> | OpaqueBody
+    : RSchema extends Record<number, infer S extends StandardSchemaV1>
+      ? DeclaresSuccess<RSchema> extends false
+        ? Body | void
+        : SchemaBody<StandardSchemaV1.InferOutput<S>> | OpaqueBody
+      : Body | void
+
 export interface RouteOptions<
   Route extends string,
   TProvided,
   PSchema extends StandardSchemaV1 | undefined = undefined,
   QSchema extends StandardSchemaV1 | undefined = undefined,
-  BSchema extends BodyOption | undefined = undefined
+  BSchema extends BodyOption | undefined = undefined,
+  RSchema extends ResponseSchemas | undefined = undefined
 > {
-  params?: PSchema
+  params?: PSchema & FitsPath<Route, PSchema>
   query?: QSchema
   body?: BSchema
   /**
    * What this route responds with, per status code. A bare schema is
    * shorthand for `{ 200: schema }`.
    *
-   * Documentation only — unlike `params`/`query`/`body`, nothing validates a
-   * response against it at runtime, so it adds no per-request cost and a
-   * handler returning something else still responds normally.
+   * Checked by the compiler, not at runtime, so it costs nothing per request:
+   * once a 2xx status is declared, the handler has to return what one of the
+   * schemas describes (or a `Response`, a stream or a `Blob`). Declare a status
+   * with no body with a schema for `undefined`.
    */
-  response?: ResponseSchemas
+  response?: RSchema
   /** Documentation metadata — see {@link RouteDetail}. */
   detail?: RouteDetail
   /**
@@ -92,12 +148,14 @@ export interface RouteOptions<
     BodyFor<BSchema>,
     TProvided
   >[]
-  handler: RouteHandler<
-    ParamsFor<Route, PSchema>,
-    QueryFor<QSchema>,
-    BodyFor<BSchema>,
-    TProvided
-  >
+  handler: (
+    ctx: Context<
+      ParamsFor<Route, PSchema>,
+      QueryFor<QSchema>,
+      BodyFor<BSchema>,
+      TProvided
+    >
+  ) => ResultFor<RSchema> | Promise<ResultFor<RSchema>>
 }
 
 /** What a route declares beyond its method and path. */

@@ -88,7 +88,7 @@ generado. Un `body` declarado como schema se documenta como `application/json`;
 declarado con `content`, se documenta cada media type que acepta la ruta con su
 propio schema — ver
 [Aceptar media types específicos](../validation/body.mdx#accepting-specific-media-types).
-Dos campos más, ambos solo de documentación, completan una operación:
+Dos campos más completan una operación:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -118,9 +118,9 @@ app.listen();
 
 `response` es un mapa de status → schema; un schema suelto es un atajo para
 `{ 200: schema }`. `detail` mapea `operationId`/`summary`/`description`/
-`tags`/`deprecated` a la operación de OpenAPI. Ninguno de los dos se valida
-en runtime — un handler que devuelve algo distinto responde exactamente
-igual que si no existieran. Ver
+`tags`/`deprecated` a la operación de OpenAPI. El compilador
+comprueba lo que devuelve el handler contra un `response` que declare un
+status 2xx; ninguno de los dos campos se valida en runtime. Ver
 [`response`/`detail`](../api/arcton-app.mdx#routeoptions) y
 [`RouteDetail`](../api/arcton-app.mdx#routedetail).
 

@@ -19,6 +19,7 @@ import { pathnameOf } from '../http/url.ts'
 import { compilePipeline } from '../pipeline/compile.ts'
 import { bodyLimitOf, type RouteRegistry } from '../routes/registry.ts'
 import { isThenable } from '../utils/is-thenable.ts'
+import { unwrap } from '../utils/unwrap.ts'
 import { createErrorHandling, isHandlerFailure } from './error-handling.ts'
 import { shortcutRoutes } from './shortcut-routes.ts'
 
@@ -135,7 +136,7 @@ export function createDispatcher(
     handler: RouteHandler
   ): Response | Promise<Response> {
     try {
-      const body = handler(ctx)
+      const body = unwrap(handler(ctx))
       if (isThenable(body)) return settle(ctx, body)
       const response = toResponse(ctx, body)
       return isThenable(response) ? settle(ctx, response) : response

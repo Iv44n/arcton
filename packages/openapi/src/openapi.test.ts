@@ -256,7 +256,7 @@ test('the document is serialized once, not rebuilt per request', async () => {
 
   app.get('/users', {
     response: z.object({ id: z.string() }),
-    handler: () => ({})
+    handler: () => ({ id: '1' })
   })
   app.use(openapi({ info }))
   app.listen({ adapter })
