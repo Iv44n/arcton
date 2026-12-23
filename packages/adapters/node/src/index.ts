@@ -5,9 +5,9 @@ import type {
   RuntimeServeOptions,
   RuntimeServer
 } from '@arcton/contracts'
-import { toWebRequest } from './request'
-import { sendWebResponse } from './response'
-import { createWebSocketUpgrader } from './websocket'
+import { toWebRequest } from './request.ts'
+import { sendWebResponse } from './response.ts'
+import { createWebSocketUpgrader } from './websocket.ts'
 
 // Node routes Upgrade requests to 'upgrade', never to 'request'.
 const REQUEST_CONTEXT: RuntimeRequestContext = { upgrade: () => false }

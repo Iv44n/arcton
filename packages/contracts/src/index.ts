@@ -7,7 +7,7 @@ export type {
   ReservedKeys,
   RouteAwareMiddleware,
   RouteHandler
-} from './handlers'
+} from './handlers.ts'
 export type {
   BaseContext,
   Body,
@@ -17,9 +17,9 @@ export type {
   QueryParams,
   ResponseContext,
   RouteParams
-} from './http'
-export type { RouteDetail, RouteRecord } from './route-record'
-export type { MatchResult, Router } from './router'
+} from './http.ts'
+export type { RouteDetail, RouteRecord } from './route-record.ts'
+export type { MatchResult, Router } from './router.ts'
 export type {
   RuntimeAdapter,
   RuntimeCapabilities,
@@ -31,5 +31,8 @@ export type {
   RuntimeWebSocket,
   RuntimeWebSocketHandler,
   RuntimeWebSocketRoute
-} from './runtime'
-export type { StandardJSONSchemaV1, StandardSchemaV1 } from './standard-schema'
+} from './runtime.ts'
+export type {
+  StandardJSONSchemaV1,
+  StandardSchemaV1
+} from './standard-schema.ts'

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import type { RuntimeAdapter } from '@arcton/contracts'
-import { runCreate } from './commands/create'
+import { runCreate } from './commands/create.ts'
 
 const [command, ...rest] = process.argv.slice(2)
 

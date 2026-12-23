@@ -1,13 +1,13 @@
 import { bunAdapter } from '@arcton/adapter-bun'
 import type { RuntimeAdapter, RuntimeServer } from '@arcton/contracts'
 import pkg from '../../package.json' with { type: 'json' }
-import { assertBodyLimit, DEFAULT_MAX_BODY_SIZE } from '../http/body-limit'
-import type { RouteRegistry } from '../routes/registry'
-import { createDispatcher } from './dispatch'
+import { assertBodyLimit, DEFAULT_MAX_BODY_SIZE } from '../http/body-limit.ts'
+import type { RouteRegistry } from '../routes/registry.ts'
+import { createDispatcher } from './dispatch.ts'
 import {
   createShutdownCoordinator,
   DEFAULT_SHUTDOWN_TIMEOUT_MS
-} from './shutdown'
+} from './shutdown.ts'
 
 export interface ArctonListenOptions {
   port?: number

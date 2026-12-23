@@ -3,7 +3,7 @@ import {
   formatRequestEnd,
   formatRequestError,
   formatRequestStart
-} from './request-pretty'
+} from './request-pretty.ts'
 
 // Strips ANSI escapes so assertions read the actual text, not raw codes.
 function plain(line: string): string {

@@ -2,10 +2,10 @@ import type {
   RuntimeWebSocket,
   RuntimeWebSocketHandler
 } from '@arcton/contracts'
-import { HttpError } from '../http/errors'
-import { parse } from '../router/parse'
-import type { RouteRegistry } from './registry'
-import { joinPrefix } from './scope'
+import { HttpError } from '../http/errors.ts'
+import { parse } from '../router/parse.ts'
+import type { RouteRegistry } from './registry.ts'
+import { joinPrefix } from './scope.ts'
 
 export interface WebSocketContext {
   readonly request: Request

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createResponseContext, mapResponse } from './response'
+import { createResponseContext, mapResponse } from './response.ts'
 
 // ── lazy headers ─────────────────────────────────────────────────────────
 

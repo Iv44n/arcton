@@ -3,17 +3,17 @@ import {
   DEFAULT_BODY_MEDIA_TYPE,
   normalizeMediaType,
   parseBody
-} from '../http/body-parser'
-import { errorDispatchOf } from '../http/context'
+} from '../http/body-parser.ts'
+import { errorDispatchOf } from '../http/context.ts'
 import {
   defaultErrorResponse,
   isRequestError,
   UnsupportedMediaTypeError,
   ValidationError
-} from '../http/errors'
-import { mapResponse } from '../http/response'
-import { isThenable } from '../utils/is-thenable'
-import type { Run, Step } from './step'
+} from '../http/errors.ts'
+import { mapResponse } from '../http/response.ts'
+import { isThenable } from '../utils/is-thenable.ts'
+import type { Run, Step } from './step.ts'
 
 type ValidateStep = Extract<Step, { kind: 'validate' }>
 type Check = (ctx: Context) => void | Promise<void>

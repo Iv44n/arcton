@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { serializeRecord } from './record'
+import { serializeRecord } from './record.ts'
 
 test('serializes a plain record as JSON', () => {
   const line = serializeRecord({ level: 'info', time: 't', msg: 'hello' })

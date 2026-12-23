@@ -1,16 +1,16 @@
 import type { Middleware } from '@arcton/contracts'
-import type { LevelWithSilent, LogLevel } from './levels'
-import { isEnabled } from './levels'
-import { formatPretty } from './pretty'
-import type { LogRecord } from './record'
-import { serializeRecord } from './record'
+import type { LevelWithSilent, LogLevel } from './levels.ts'
+import { isEnabled } from './levels.ts'
+import { formatPretty } from './pretty.ts'
+import type { LogRecord } from './record.ts'
+import { serializeRecord } from './record.ts'
 import {
   formatRequestEnd,
   formatRequestError,
   formatRequestStart
-} from './request-pretty'
+} from './request-pretty.ts'
 
-export type { LevelWithSilent, LogLevel } from './levels'
+export type { LevelWithSilent, LogLevel } from './levels.ts'
 
 export interface Logger {
   trace(msg: string, data?: Record<string, unknown>): void

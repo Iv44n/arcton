@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Context } from '@arcton/contracts'
-import { makeCtx, runPipeline } from '../test-support/pipeline'
-import type { Step } from './step'
+import { makeCtx, runPipeline } from '../test-support/pipeline.ts'
+import type { Step } from './step.ts'
 
 test('provide → handler: handler sees what was provided', async () => {
   const steps: Step[] = [

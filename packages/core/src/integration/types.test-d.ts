@@ -12,7 +12,7 @@ import {
   type QueryParams,
   type StandardSchemaV1,
   ValidationError
-} from '../index'
+} from '../index.ts'
 
 interface User {
   id: string

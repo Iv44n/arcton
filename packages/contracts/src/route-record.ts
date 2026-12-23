@@ -1,5 +1,5 @@
-import type { HttpMethod } from './http'
-import type { StandardSchemaV1 } from './standard-schema'
+import type { HttpMethod } from './http.ts'
+import type { StandardSchemaV1 } from './standard-schema.ts'
 
 /** Documentation-only metadata carried through to an OpenAPI operation. */
 export interface RouteDetail {

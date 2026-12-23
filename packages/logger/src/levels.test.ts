@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { isEnabled } from './levels'
+import { isEnabled } from './levels.ts'
 
 test('a level is enabled at or above the minimum', () => {
   expect(isEnabled('info', 'info')).toBe(true)

@@ -6,7 +6,7 @@
 // never affects the resulting tree shape.
 
 import type { HttpMethod, RouteHandler } from '@arcton/contracts'
-import type { ParsedRoute, Segment } from './parse'
+import type { ParsedRoute, Segment } from './parse.ts'
 
 export interface RouteNode {
   static: Map<string, RouteNode>

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { RuntimeAdapter } from '@arcton/contracts'
-import { Arcton } from '../index'
-import { call, createTestAdapter } from '../test-support/adapter'
+import { Arcton } from '../index.ts'
+import { call, createTestAdapter } from '../test-support/adapter.ts'
 
 test("mounting a module warns when a parent's scoped middleware covers its routes", () => {
   const warnings: string[] = []

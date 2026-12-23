@@ -1,6 +1,6 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
 import type { RuntimeServer } from '@arcton/contracts'
-import { createShutdownCoordinator } from './shutdown'
+import { createShutdownCoordinator } from './shutdown.ts'
 
 function fakeServer(overrides: Partial<RuntimeServer> = {}): RuntimeServer {
   return {

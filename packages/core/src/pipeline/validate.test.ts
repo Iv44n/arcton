@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test'
 import type { StandardSchemaV1 } from '@arcton/contracts'
-import { ValidationError } from '../http/errors'
+import { ValidationError } from '../http/errors.ts'
 import {
   bindErrorDispatch,
   makeCtx,
   runPipeline
-} from '../test-support/pipeline'
-import { fakeSchema, rejectingSchema } from '../test-support/schema'
-import type { Step } from './step'
+} from '../test-support/pipeline.ts'
+import { fakeSchema, rejectingSchema } from '../test-support/schema.ts'
+import type { Step } from './step.ts'
 
 test('validate: a params schema overwrites ctx.params with its output, never the raw value', async () => {
   const steps: Step[] = [

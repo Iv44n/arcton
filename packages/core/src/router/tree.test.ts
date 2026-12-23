@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { RouteHandler } from '@arcton/contracts'
-import { parse } from './parse'
-import { createRouteNode, graftTree, insert } from './tree'
+import { parse } from './parse.ts'
+import { createRouteNode, graftTree, insert } from './tree.ts'
 
 const noop: RouteHandler = () => {}
 

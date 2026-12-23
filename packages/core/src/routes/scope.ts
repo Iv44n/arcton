@@ -1,4 +1,4 @@
-import { parse } from '../router/parse'
+import { parse } from '../router/parse.ts'
 
 // A scope or prefix must be a static path (reusing parse()'s own
 // leading-slash/no-"//" validation) — dynamic/wildcard segments would turn

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import type { StandardSchemaV1 } from '@arcton/contracts'
-import { Arcton, HttpError } from '../index'
-import { call, createTestAdapter } from '../test-support/adapter'
-import { fakeSchema, rejectingSchema } from '../test-support/schema'
+import { Arcton, HttpError } from '../index.ts'
+import { call, createTestAdapter } from '../test-support/adapter.ts'
+import { fakeSchema, rejectingSchema } from '../test-support/schema.ts'
 
 // ── body content — explicit media types ──────────────────────────────────
 

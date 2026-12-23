@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import type { StandardSchemaV1 } from '@arcton/contracts'
-import { Arcton } from '../index'
-import { call, createTestAdapter } from '../test-support/adapter'
-import { fakeSchema, rejectingSchema } from '../test-support/schema'
+import { Arcton } from '../index.ts'
+import { call, createTestAdapter } from '../test-support/adapter.ts'
+import { fakeSchema, rejectingSchema } from '../test-support/schema.ts'
 
 // ── app.parser() — body parsers ─────────────────────────────────────────────
 

@@ -1,5 +1,5 @@
 import type { BodyParser } from '@arcton/contracts'
-import { PayloadTooLargeError } from './errors'
+import { PayloadTooLargeError } from './errors.ts'
 
 export const NO_PARSERS: ReadonlyMap<string, BodyParser> = new Map()
 

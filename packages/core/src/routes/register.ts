@@ -1,10 +1,10 @@
 import type { HttpMethod, Middleware } from '@arcton/contracts'
-import { assertBodyLimit } from '../http/body-limit'
-import { compilePipeline } from '../pipeline/compile'
-import type { Step } from '../pipeline/step'
-import { type RouteContract, toRouteDefinition } from './options'
-import { type RouteRegistry, setBodyLimit } from './registry'
-import { joinPrefix, matchesScope } from './scope'
+import { assertBodyLimit } from '../http/body-limit.ts'
+import { compilePipeline } from '../pipeline/compile.ts'
+import type { Step } from '../pipeline/step.ts'
+import { type RouteContract, toRouteDefinition } from './options.ts'
+import { type RouteRegistry, setBodyLimit } from './registry.ts'
+import { joinPrefix, matchesScope } from './scope.ts'
 
 // `response`/`detail` only describe the route, so they add no step.
 function validationSteps(contract: RouteContract | undefined): Step[] {

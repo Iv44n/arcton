@@ -1,4 +1,4 @@
-import { isThenable } from '../utils/is-thenable'
+import { isThenable } from '../utils/is-thenable.ts'
 
 const encoder = new TextEncoder()
 

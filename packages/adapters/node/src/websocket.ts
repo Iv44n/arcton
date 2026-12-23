@@ -10,7 +10,7 @@ import {
   WebSocketServer,
   type WebSocket as WsWebSocket
 } from 'ws'
-import { toWebRequest } from './request'
+import { toWebRequest } from './request.ts'
 
 // Bun.serve's default maxPayloadLength; ws would otherwise accept 100 MiB.
 const MAX_WEBSOCKET_PAYLOAD = 16 * 1024 * 1024

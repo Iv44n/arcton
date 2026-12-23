@@ -14,7 +14,7 @@
 // — for both dynamic and wildcard.
 
 import type { HttpMethod, MatchResult, RouteParams } from '@arcton/contracts'
-import type { RouteNode } from './tree'
+import type { RouteNode } from './tree.ts'
 
 // decodeURIComponent throws on malformed percent-escapes (e.g. "%zz"); the
 // raw segment is kept as a fallback instead of propagating the error.

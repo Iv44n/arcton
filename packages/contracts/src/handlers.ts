@@ -4,8 +4,8 @@ import type {
   Context,
   QueryParams,
   RouteParams
-} from './http'
-import type { RouteRecord } from './route-record'
+} from './http.ts'
+import type { RouteRecord } from './route-record.ts'
 
 export type RouteHandler<
   P = RouteParams,

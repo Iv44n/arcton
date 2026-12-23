@@ -1,8 +1,8 @@
 import type { RouteHandler } from '@arcton/contracts'
-import { compilePipeline } from '../pipeline/compile'
-import { graftTree } from '../router/tree'
-import { bodyLimitOf, type RouteRegistry, setBodyLimit } from './registry'
-import { joinPrefix, matchesScope } from './scope'
+import { compilePipeline } from '../pipeline/compile.ts'
+import { graftTree } from '../router/tree.ts'
+import { bodyLimitOf, type RouteRegistry, setBodyLimit } from './registry.ts'
+import { joinPrefix, matchesScope } from './scope.ts'
 
 // A module is grafted whole, with no single path to test a scope against, so
 // the parent's scoped middleware never reaches it. Silent, that would leave

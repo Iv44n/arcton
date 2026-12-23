@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { parseQuery, pathnameOf, queryOf } from './url'
+import { parseQuery, pathnameOf, queryOf } from './url.ts'
 
 const URLS = [
   'http://localhost/',

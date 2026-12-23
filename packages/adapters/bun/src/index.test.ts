@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { bunAdapter } from './index'
+import { bunAdapter } from './index.ts'
 
 test('bunAdapter serves the fetch handler and exposes url/port', async () => {
   const server = bunAdapter.serve({

@@ -1,9 +1,9 @@
 import type { Context } from '@arcton/contracts'
-import type { ErrorDispatch } from '../http/context'
-import { defaultErrorResponse, isRequestError } from '../http/errors'
-import { mapResponse } from '../http/response'
-import { primeIterable } from '../http/stream'
-import type { RouteRegistry } from '../routes/registry'
+import type { ErrorDispatch } from '../http/context.ts'
+import { defaultErrorResponse, isRequestError } from '../http/errors.ts'
+import { mapResponse } from '../http/response.ts'
+import { primeIterable } from '../http/stream.ts'
+import type { RouteRegistry } from '../routes/registry.ts'
 
 // Errors thrown by onError() itself, so they aren't handled a second time.
 const handlerFailures = new WeakMap<Context, { error: unknown }>()

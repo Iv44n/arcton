@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { pathParamNames, toOpenAPIPath } from './path'
+import { pathParamNames, toOpenAPIPath } from './path.ts'
 
 test('a static path is unchanged', () => {
   expect(toOpenAPIPath('/users')).toBe('/users')

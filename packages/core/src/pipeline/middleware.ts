@@ -1,7 +1,7 @@
 import type { Body, Middleware } from '@arcton/contracts'
-import { isThenable } from '../utils/is-thenable'
-import { finalizeBody } from './finalize-body'
-import type { Run } from './step'
+import { isThenable } from '../utils/is-thenable.ts'
+import { finalizeBody } from './finalize-body.ts'
+import type { Run } from './step.ts'
 
 const RESOLVED = Promise.resolve()
 

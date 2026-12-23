@@ -9,10 +9,10 @@ import type {
   RouteParams,
   StandardSchemaV1
 } from '@arcton/contracts'
-import type { ExtractParams, ValidPath, ValidWsPath } from '../router/types'
-import type { BodyOption, RouteOptions } from '../routes/options'
-import type { WebSocketHandler } from '../routes/websocket'
-import type { ArctonListenOptions, ArctonServer } from '../server/listen'
+import type { ExtractParams, ValidPath, ValidWsPath } from '../router/types.ts'
+import type { BodyOption, RouteOptions } from '../routes/options.ts'
+import type { WebSocketHandler } from '../routes/websocket.ts'
+import type { ArctonListenOptions, ArctonServer } from '../server/listen.ts'
 
 export interface ArctonConfig {
   /**

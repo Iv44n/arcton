@@ -1,7 +1,7 @@
 import type { BodyParser, Context, RouteHandler } from '@arcton/contracts'
-import { ERROR_DISPATCH, type ErrorDispatch } from '../http/context'
-import { compilePipeline } from '../pipeline/compile'
-import type { Step } from '../pipeline/step'
+import { ERROR_DISPATCH, type ErrorDispatch } from '../http/context.ts'
+import { compilePipeline } from '../pipeline/compile.ts'
+import type { Step } from '../pipeline/step.ts'
 
 export function runPipeline(
   steps: Step[],

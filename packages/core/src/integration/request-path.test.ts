@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { RuntimeAdapter } from '@arcton/contracts'
-import { Arcton } from '../index'
+import { Arcton } from '../index.ts'
 
 function createAdapter() {
   let fetchHandler: ((r: Request) => Response | Promise<Response>) | undefined

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { makeCtx, runPipeline } from '../test-support/pipeline'
-import type { Step } from './step'
+import { makeCtx, runPipeline } from '../test-support/pipeline.ts'
+import type { Step } from './step.ts'
 
 test('use-only: pre/post order across two middleware', async () => {
   const order: string[] = []

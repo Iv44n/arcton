@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { enforceBodyLimit } from './body-limit'
-import { PayloadTooLargeError } from './errors'
+import { enforceBodyLimit } from './body-limit.ts'
+import { PayloadTooLargeError } from './errors.ts'
 
 test('enforceBodyLimit: a declared Content-Length within the limit skips the stream wrapper', () => {
   const request = new Request('http://localhost/', {

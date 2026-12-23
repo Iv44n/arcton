@@ -12,7 +12,11 @@
 // checked before them because it is itself async-iterable.
 
 import type { Body, ResponseContext } from '@arcton/contracts'
-import { closeIterable, isStreamableIterable, iterableToStream } from './stream'
+import {
+  closeIterable,
+  isStreamableIterable,
+  iterableToStream
+} from './stream.ts'
 
 const NO_BODY_STATUSES = new Set([204, 205, 304])
 

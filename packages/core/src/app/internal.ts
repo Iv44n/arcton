@@ -1,4 +1,4 @@
-import type { RouteRegistry } from '../routes/registry'
+import type { RouteRegistry } from '../routes/registry.ts'
 
 // Non-enumerable and symbol-keyed: off the public ArctonApp surface.
 const INTERNAL = Symbol('arcton.internal')

@@ -1,5 +1,5 @@
-import { levelLabel } from './colors'
-import type { LogRecord } from './record'
+import { levelLabel } from './colors.ts'
+import type { LogRecord } from './record.ts'
 
 function formatValue(value: unknown): string {
   if (value instanceof Error) return `${value.name}: ${value.message}`
