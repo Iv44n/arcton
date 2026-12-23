@@ -75,21 +75,14 @@ function headersOf(responseContext: ResponseContext): Headers | null {
   return lazy === undefined ? responseContext.headers : lazy
 }
 
-function jsonResponse(
-  result: object,
-  { status }: ResponseContext,
-  headers: Headers | null
-): Response {
-  const recorded = headers === null ? undefined : recordedHeaders(headers)
-  if (headers !== null && recorded === undefined) {
-    // They win over the default type, and are copied.
-    return Response.json(result, { status, headers: toNativeHeaders(headers) })
-  }
-  const response =
-    status === undefined
-      ? Response.json(result)
-      : Response.json(result, { status })
-  recorded?.applyTo(response.headers)
+function jsonResponse(result: object, headers: Headers | null): Response {
+  if (headers === null) return Response.json(result)
+  const recorded = recordedHeaders(headers)
+  // They win over the default type, and are copied.
+  if (!recorded)
+    return Response.json(result, { headers: toNativeHeaders(headers) })
+  const response = Response.json(result)
+  recorded.applyTo(response.headers)
   return response
 }
 
@@ -114,6 +107,24 @@ function rejectCollection(result: object): void {
   }
 }
 
+/**
+ * The response to a plain object or array with no status set, the usual one:
+ * nothing in it needs the checks and the priming the rest goes through.
+ */
+export function plainJsonResponse(
+  result: Body | void,
+  responseContext: ResponseContext
+): Response | undefined {
+  if (
+    JSON_IS_TYPED &&
+    responseContext.status === undefined &&
+    isPlainObject(result) &&
+    !isStreamableIterable(result)
+  ) {
+    return jsonResponse(result, headersOf(responseContext))
+  }
+}
+
 export function mapResponse(
   result: Body | void,
   responseContext: ResponseContext
@@ -133,14 +144,6 @@ export function mapResponse(
   }
   const noBody = NO_BODY_STATUSES.has(status)
   const headers = headersOf(responseContext)
-  if (
-    JSON_IS_TYPED &&
-    !noBody &&
-    isPlainObject(result) &&
-    !isStreamableIterable(result)
-  ) {
-    return jsonResponse(result, responseContext, headers)
-  }
 
   let body: Bun.BodyInit | null
   let inferredContentType: string | undefined

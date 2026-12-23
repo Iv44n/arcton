@@ -9,7 +9,11 @@ import type {
 import { enforceBodyLimit } from '../http/body-limit.ts'
 import { RequestContext } from '../http/context.ts'
 import { Http } from '../http/errors.ts'
-import { isUntouched, mapResponse } from '../http/response.ts'
+import {
+  isUntouched,
+  mapResponse,
+  plainJsonResponse
+} from '../http/response.ts'
 import { primeIterable } from '../http/stream.ts'
 import { pathnameOf } from '../http/url.ts'
 import { compilePipeline } from '../pipeline/compile.ts'
@@ -80,6 +84,8 @@ export function createDispatcher(
     ) {
       return new Response(body)
     }
+    const json = plainJsonResponse(body, ctx.response)
+    if (json) return json
     const primed = primeIterable(body)
     if (isThenable(primed)) {
       return Promise.resolve(primed).then(ready =>
