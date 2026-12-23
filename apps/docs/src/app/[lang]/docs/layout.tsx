@@ -41,6 +41,8 @@ export default async function Layout({
       tree={source.getPageTree(lang)}
       sidebar={{ footer: <LlmLinks locale={lang} /> }}
       {...baseOptions(lang)}
+      // The top bar's links lead to where the reader already is.
+      links={[]}
     >
       {children}
     </DocsLayout>

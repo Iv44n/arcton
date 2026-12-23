@@ -157,6 +157,7 @@ bun run dev
 bun scripts/check-examples.ts      # type-checks every ts block against the workspace
 bun scripts/check-links.ts         # resolves every internal link
 bun scripts/check-api-coverage.ts  # diffs public exports against the API reference
+bun scripts/check-home.ts          # the landing page shows real responses and compiler errors
 ```
 
 All three must pass. `check-api-coverage` in particular fails when a public

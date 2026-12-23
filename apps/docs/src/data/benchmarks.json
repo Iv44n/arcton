@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-23",
+  "bun": "1.5.0",
+  "rounds": 7,
+  "versions": {
+    "arcton": "0.0.19",
+    "elysia": "1.4.34",
+    "express": "5.3.0",
+    "fastify": "5.12.10",
+    "h3": "2.1.2",
+    "hono": "5.0.5",
+    "zod": "4.6.7"
+  },
+  "microseconds": {
+    "arcton": {
+      "text": 9.29,
+      "json": 9.86,
+      "param": 10.17,
+      "async": 9.86,
+      "middleware": 10.63,
+      "async-middleware": 10.88,
+      "post": 13.93
+    },
+    "elysia": {
+      "text": 9.18,
+      "json": 9.71,
+      "param": 9.92,
+      "async": 10.25,
+      "middleware": 10.75,
+      "async-middleware": 11.24,
+      "post": 14.49
+    },
+    "hono": {
+      "text": 9.7,
+      "json": 10.73,
+      "param": 10.93,
+      "async": 11.02,
+      "middleware": 13.64,
+      "async-middleware": 13.95,
+      "post": 15.07
+    },
+    "h3": {
+      "text": 12.37,
+      "json": 13.34,
+      "param": 13.78,
+      "async": 14.28,
+      "middleware": 15.42,
+      "async-middleware": 16.28,
+      "post": 19.46
+    },
+    "fastify": {
+      "text": 14.31,
+      "json": 14.93,
+      "param": 15.1,
+      "async": 15.37,
+      "middleware": 15.25,
+      "async-middleware": 16.03,
+      "post": 22.34
+    },
+    "express": {
+      "text": 25.73,
+      "json": 24.04,
+      "param": 24.75,
+      "async": 25.13,
+      "middleware": 29.51,
+      "async-middleware": 31.02,
+      "post": 39.37
+    },
+    "arcton-next": {
+      "middleware": 10.98,
+      "async-middleware": 11.83
+    }
+  }
+}

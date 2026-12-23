@@ -59,3 +59,13 @@ export async function getLLMText(page: (typeof source)["$inferPage"]) {
 
 ${processed}`;
 }
+
+/** The same page in every language it exists in. */
+export function languageUrls(slugs: string[] = []): Record<string, string> {
+  const urls: Record<string, string> = {};
+  for (const lang of i18n.languages) {
+    const page = source.getPage(slugs, lang);
+    if (page) urls[lang] = page.url;
+  }
+  return urls;
+}

@@ -3,6 +3,67 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 
+/* Arcton is named after Arcturus, the orange star of the northern sky: cold
+   paper or polar night, and one warm light. */
+@theme {
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-familjen), var(--font-hanken), sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --color-star: #c93a08;
+  --color-star-fill: #c93a08;
+  --color-star-wash: #fbe3d8;
+  --color-bar: #a9b8c6;
+
+  --color-fd-background: #f3f6f9;
+  --color-fd-foreground: #0d1b2a;
+  --color-fd-muted: #e7edf2;
+  --color-fd-muted-foreground: #4b5d6f;
+  --color-fd-popover: #fbfcfd;
+  --color-fd-popover-foreground: #0d1b2a;
+  --color-fd-card: #fbfcfd;
+  --color-fd-card-foreground: #0d1b2a;
+  --color-fd-border: #d3dde6;
+  --color-fd-primary: #c93a08;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-secondary: #e7edf2;
+  --color-fd-secondary-foreground: #0d1b2a;
+  --color-fd-accent: #dfe8ef;
+  --color-fd-accent-foreground: #0d1b2a;
+  --color-fd-ring: #c93a08;
+}
+
+.dark {
+  --color-star: #ff8a5c;
+  --color-star-fill: #f0622f;
+  --color-star-wash: #38221c;
+  --color-bar: #4a6078;
+
+  --color-fd-background: #0a141f;
+  --color-fd-foreground: #e4ebf2;
+  --color-fd-muted: #14222f;
+  --color-fd-muted-foreground: #9aabbc;
+  --color-fd-popover: #101d2a;
+  --color-fd-popover-foreground: #e4ebf2;
+  --color-fd-card: #0f1b28;
+  --color-fd-card-foreground: #e4ebf2;
+  --color-fd-border: #1f3041;
+  --color-fd-primary: #ff8a5c;
+  --color-fd-primary-foreground: #0a141f;
+  --color-fd-secondary: #14222f;
+  --color-fd-secondary-foreground: #e4ebf2;
+  --color-fd-accent: #1a2b3b;
+  --color-fd-accent-foreground: #e4ebf2;
+  --color-fd-ring: #ff8a5c;
+}
+
+/* The neutral theme sets its own grays here. */
+.dark #nd-sidebar {
+  --color-fd-muted: #14222f;
+  --color-fd-secondary: #14222f;
+  --color-fd-muted-foreground: #9aabbc;
+}
+
 html {
   scrollbar-gutter: stable;
 }
@@ -12,11 +73,36 @@ html > body[data-scroll-locked] {
   --removed-body-scroll-bar-size: 0px !important;
 }
 
-.bg-dot-grid {
-  background-image: radial-gradient(
-    circle,
-    var(--color-fd-foreground) 1px,
-    transparent 1px
-  );
-  background-size: 24px 24px;
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
+code,
+pre {
+  font-variant-ligatures: none;
+}
+
+/* A line of code outside a Fumadocs code block. */
+.code-line {
+  white-space: pre;
+}
+.code-line .line {
+  padding: 0;
+}
+.code-line span {
+  color: var(--shiki-light);
+}
+.dark .code-line span {
+  color: var(--shiki-dark);
+}
+
+/* Not reached by the request: colorless instead of faint, so it stays legible. */
+.code-idle .code-line span {
+  color: var(--color-fd-muted-foreground);
+}
+
+::selection {
+  background: var(--color-star-wash);
 }

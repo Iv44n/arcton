@@ -1,29 +1,33 @@
 import type { Metadata } from "next";
-import { Features } from "@/components/home/features";
+import { Benchmark } from "@/components/home/benchmark";
 import { Hero } from "@/components/home/hero";
-import { i18n } from "@/lib/i18n";
+import { Included } from "@/components/home/included";
+import { Mistakes } from "@/components/home/mistakes";
+import { i18n, toLocale } from "@/lib/i18n";
 import { appName } from "@/lib/shared";
 
 const copy = {
   en: {
-    title: `${appName} — TypeScript backend framework`,
+    title: `${appName} — TypeScript backend framework for Bun and Node.js`,
     description:
-      "Backend framework for TypeScript with priority-based routing, native WebSockets, and a runtime-decoupled core you can extend with adapters.",
+      "A TypeScript backend framework for Bun and Node.js. Routes type themselves, and every request runs in the order you wrote it.",
   },
   es: {
-    title: `${appName} — Framework backend para TypeScript`,
+    title: `${appName} — Framework backend de TypeScript para Bun y Node.js`,
     description:
-      "Framework backend para TypeScript con enrutamiento basado en prioridad, WebSockets nativos y un núcleo desacoplado del runtime que puedes extender con adaptadores.",
+      "Un framework backend de TypeScript para Bun y Node.js. Las rutas se tipan solas y cada request corre en el orden en que lo escribiste.",
   },
 } as const;
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
-  const { lang } = await params;
+  const locale = toLocale((await params).lang);
 
   return (
     <>
-      <Hero locale={lang} />
-      <Features locale={lang} />
+      <Hero locale={locale} />
+      <Mistakes locale={locale} />
+      <Benchmark locale={locale} />
+      <Included locale={locale} />
     </>
   );
 }
@@ -35,11 +39,11 @@ export function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]">): Promise<Metadata> {
-  const { lang } = await params;
-  const t = lang in copy ? copy[lang as keyof typeof copy] : copy.en;
+  const lang = toLocale((await params).lang);
+  const t = copy[lang];
 
   return {
-    title: t.title,
+    title: { absolute: t.title },
     description: t.description,
     alternates: {
       canonical: `/${lang}`,

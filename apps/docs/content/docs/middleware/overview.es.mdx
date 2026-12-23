@@ -32,7 +32,7 @@ Todo lo que está antes de `await next()` corre a la entrada. Todo lo que
 está después corre a la salida, una vez que el handler y cada middleware
 interior terminaron.
 
-## Sin `next`
+## Sin `next` [#without-next]
 
 Un middleware que no tiene nada que hacer a la vuelta puede omitir `next`. No
 retornes nada para continuar, o retorna un valor para responder el request:

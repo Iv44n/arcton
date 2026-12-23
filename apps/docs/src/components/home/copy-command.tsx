@@ -2,9 +2,14 @@
 
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
-import { cn } from "@/lib/cn";
 
-export function CopyCommand({ command }: { command: string }) {
+export function CopyCommand({
+  command,
+  label,
+}: {
+  command: string;
+  label: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function onCopy() {
@@ -13,27 +18,17 @@ export function CopyCommand({ command }: { command: string }) {
     setTimeout(() => setCopied(false), 1500);
   }
 
+  const Icon = copied ? Check : Copy;
+
   return (
     <button
       type="button"
       onClick={onCopy}
-      className={cn(
-        "group inline-flex items-center gap-2.5 rounded-full border border-fd-border",
-        "bg-fd-secondary/50 py-2.5 pr-2.5 pl-4 font-mono text-sm text-fd-foreground",
-        "transition-colors hover:bg-fd-secondary",
-      )}
+      aria-label={`${label}: ${command}`}
+      className="inline-flex h-11 items-center gap-3 rounded-md border border-fd-border bg-fd-card px-4 font-mono text-fd-foreground text-sm transition-colors hover:bg-fd-accent focus-visible:outline-2 focus-visible:outline-fd-ring focus-visible:outline-offset-2"
     >
-      <span aria-hidden className="select-none text-fd-muted-foreground">
-        $
-      </span>
-      <span>{command}</span>
-      <span className="flex size-6 items-center justify-center rounded-full text-fd-muted-foreground transition-colors group-hover:text-fd-foreground">
-        {copied ? (
-          <Check className="size-3.5" />
-        ) : (
-          <Copy className="size-3.5" />
-        )}
-      </span>
+      {command}
+      <Icon className="size-4 text-fd-muted-foreground" aria-hidden />
     </button>
   );
 }
