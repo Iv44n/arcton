@@ -31,7 +31,7 @@ Construir el límite justo en ese acuerdo mantiene el routing, el
 pipeline y el mapeo de respuestas independientes del runtime — lo cual
 significa que se escriben una vez, se testean una vez, y se comportan
 idéntico donde sea que corra la app. El trabajo por runtime se reduce
-a traducción, y cada adapter es un solo archivo.
+a traducción, y cada adapter se mantiene como un paquete pequeño.
 
 También significa que agregar un runtime no toca el core. Cualquier
 cosa que pueda aceptar un `Request` y producir un `Response` puede
@@ -80,17 +80,15 @@ primer intento de upgrade.
 ## Diferencias que siguen siendo visibles
 
 La abstracción cubre comportamiento, no cada detalle de la plataforma
-subyacente. Dos diferencias llegan hasta el usuario:
+subyacente. Una diferencia llega hasta el usuario: `version`
+reporta la propia versión del runtime, así que su formato sigue al
+runtime.
 
-- `stop()` se completa de forma síncrona en Bun y retorna una promesa
-  en Node.js, porque el `close()` de Node es inherentemente asíncrono.
-  Awaitearlo funciona en ambos.
-- `version` reporta la propia versión del runtime, así que su formato
-  sigue al runtime.
-
-Ambas están documentadas en
-[Runtime support](../introduction/runtime-support.mdx), porque fingir
-que son idénticas sería un trade peor que nombrarlas.
+`stop()` retorna una promesa en los dos adapters incluidos. El contrato
+lo tipa como `void | Promise<void>`, así que el adapter de un runtime que
+se detiene de forma síncrona puede no retornar nada; awaitearlo funciona
+en ambos casos. Ver
+[Runtime support](../introduction/runtime-support.mdx).
 
 ## Escribir un adapter
 

@@ -83,11 +83,13 @@ exactamente cómo está construido
 
 ## El núcleo no conoce el runtime
 
-`@arcton/core` nunca importa una API de Bun o de Node.js. Todo lo que el
-framework necesita de un runtime está descripto por la interfaz
+`@arcton/core` nunca llama a una API de servidor de Bun o de Node.js. Todo lo que
+el framework necesita para servir requests está descripto por la interfaz
 `RuntimeAdapter` en `@arcton/contracts`, y un adapter la implementa. Eso
 mantiene el código de routing y middleware idéntico entre runtimes, y hace
-que soportar uno nuevo sea cuestión de escribir un solo archivo.
+que soportar uno nuevo sea cuestión de escribir un adapter. El adapter de Bun
+viene con el core como valor por default de `listen()`; nada más en el core lo
+menciona.
 
 Ver [Runtime abstraction](../architecture/runtime-abstraction.mdx).
 

@@ -100,9 +100,9 @@ Everything else — routes, middleware, providers, validation, response mapping
 | ----------------- | --------------------- | ------------------------------------------- |
 | Package           | `@arcton/adapter-bun` | `@arcton/adapter-node`                      |
 | `adapter.version` | `Bun.version`         | the Node.js version without the leading `v` |
-| `server.stop()`   | returns immediately   | returns a promise to await                  |
 
-`stop()` is the one that shows up in code. On Node.js, await it:
+`stop()` works the same on both: it stops accepting connections and returns a promise that resolves once the
+in-flight requests have finished, so await it:
 
 ```ts
 import { nodeAdapter } from "@arcton/adapter-node";
@@ -114,10 +114,12 @@ app.get("/", () => "ok");
 
 const server = app.listen({ adapter: nodeAdapter });
 
-process.on("SIGTERM", async () => {
-  await server.stop();
-});
+await server.stop();
 ```
+
+You don't need this for `SIGTERM` or `SIGINT`: `listen()` already drains the
+server on those — see
+[Graceful shutdown](../configuration/listen-options.mdx#graceful-shutdown).
 
 ## Choosing a port
 

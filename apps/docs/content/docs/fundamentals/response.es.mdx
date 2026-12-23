@@ -54,8 +54,9 @@ inferido, con una excepción:
 
 ## Status
 
-`ctx.response.status` define el status; por defecto es `200`. Un status fuera de
-`200`–`599` lanza `Invalid response status N: must be between 200 and 599`.
+`ctx.response.status` define el status; por defecto es `200`. Un status que
+no sea un entero entre `200` y `599` lanza
+`Invalid response status N: must be an integer between 200 and 599`.
 
 ```ts
 import { Arcton } from "@arcton/core";

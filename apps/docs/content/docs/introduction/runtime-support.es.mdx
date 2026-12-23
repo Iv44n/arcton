@@ -101,9 +101,9 @@ respuestas — se comporta idéntico. Solo cambia el adapter.
 | ----------------- | --------------------- | ---------------------------------------- |
 | Paquete           | `@arcton/adapter-bun` | `@arcton/adapter-node`                   |
 | `adapter.version` | `Bun.version`         | la versión de Node.js sin la `v` inicial |
-| `server.stop()`   | retorna de inmediato  | retorna una promesa para awaitear        |
 
-`stop()` es el que aparece en el código. En Node.js, úsalo con await:
+`stop()` funciona igual en ambos: deja de aceptar conexiones y retorna una promesa que se
+resuelve cuando terminaron los requests en curso, así que úsalo con await:
 
 ```ts
 import { nodeAdapter } from "@arcton/adapter-node";
@@ -115,10 +115,12 @@ app.get("/", () => "ok");
 
 const server = app.listen({ adapter: nodeAdapter });
 
-process.on("SIGTERM", async () => {
-  await server.stop();
-});
+await server.stop();
 ```
+
+No hace falta para `SIGTERM` ni `SIGINT`: `listen()` ya drena el servidor con
+esas señales — ver
+[Apagado elegante](../configuration/listen-options.mdx#graceful-shutdown).
 
 ## Eligiendo un puerto
 

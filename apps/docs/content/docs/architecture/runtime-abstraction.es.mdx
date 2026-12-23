@@ -4,15 +4,17 @@ description: Por qué los tipos de runtime viven en su propio paquete, y qué le
 ---
 
 `@arcton/contracts` contiene tipos y nada más. Ninguna función, ninguna
-clase, ningún código de runtime. Cada otro paquete depende de él, y él
-no depende de nada.
+clase, ningún código de runtime. El core, los adapters y los paquetes de
+middleware dependen de él, y él no depende de nada.
 
 ```text
 @arcton/core ──┐
                ├──→ @arcton/contracts
 @arcton/adapter-bun ──┤
 @arcton/adapter-node ─┤
-@arcton/cors ─────────┘
+@arcton/cors ─────────┤
+@arcton/logger ───────┤
+@arcton/openapi ──────┘
 ```
 
 ## Por qué un paquete separado
@@ -25,9 +27,13 @@ adapter, es un ciclo esperando a formarse.
 
 Poner el vocabulario en un paquete que no depende de nada rompe el
 ciclo. El core está escrito contra `RuntimeAdapter`, cada adapter
-implementa `RuntimeAdapter`, y ninguno de los dos sabe que el otro
-existe. Eso es lo que hace que el adapter por default se pueda
-reemplazar pasando una sola opción.
+implementa `RuntimeAdapter`, y ningún adapter sabe que el core existe.
+Eso es lo que hace que el adapter se pueda reemplazar pasando una sola
+opción.
+
+Encima hay una comodidad: el core depende de `@arcton/adapter-bun` para
+que `listen()` tenga un valor por default. Solo `listen()` lo menciona —
+el routing, el pipeline y el mapeo de respuestas nunca lo hacen.
 
 Tiene un segundo efecto: como el paquete solo tiene tipos, desaparece
 en tiempo de build. Depender del vocabulario compartido no cuesta nada

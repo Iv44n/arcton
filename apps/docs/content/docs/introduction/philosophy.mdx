@@ -78,11 +78,12 @@ is built.
 
 ## The core does not know the runtime
 
-`@arcton/core` never imports a Bun or Node.js API. Everything the framework
-needs from a runtime is described by the `RuntimeAdapter` interface in
+`@arcton/core` never calls a Bun or Node.js server API. Everything the framework
+needs to serve requests is described by the `RuntimeAdapter` interface in
 `@arcton/contracts`, and an adapter implements it. That keeps the routing and
 middleware code identical across runtimes, and makes supporting a new one a
-matter of writing one file.
+matter of writing an adapter. The Bun adapter ships with the core as the default
+for `listen()`; nothing else in the core refers to it.
 
 See [Runtime abstraction](../architecture/runtime-abstraction.mdx).
 
