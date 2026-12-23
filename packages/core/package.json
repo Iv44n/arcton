@@ -27,7 +27,8 @@
     "dist",
     "!**/*.test.*",
     "!**/*.test-d.*",
-    "!**/__fixtures__"
+    "!**/__fixtures__",
+    "!**/test-support"
   ],
   "publishConfig": {
     "access": "public"

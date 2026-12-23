@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { Arcton } from './index'
+import { Arcton } from '../index'
 
 // Real server, real Content-Length framing — index.test.ts covers the same
 // limits through a fake adapter.

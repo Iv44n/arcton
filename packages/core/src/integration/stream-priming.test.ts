@@ -1,38 +1,7 @@
 import { expect, test } from 'bun:test'
-import type {
-  Context,
-  RuntimeAdapter,
-  RuntimeHandler,
-  RuntimeRequestContext
-} from '@arcton/contracts'
-import { Arcton, Http } from './index'
-
-function createTestAdapter(): {
-  adapter: RuntimeAdapter
-  fetch: RuntimeHandler
-} {
-  let captured: RuntimeHandler | undefined
-  const adapter: RuntimeAdapter = {
-    name: 'test',
-    version: '0.0.0',
-    capabilities: { websocket: true },
-    serve(options) {
-      captured = options.fetch
-      return {
-        port: options.port,
-        url: new URL(`http://localhost:${options.port}`),
-        stop() {}
-      }
-    }
-  }
-  const fetch: RuntimeHandler = (request, context) => {
-    if (!captured) throw new Error('app.listen() was not called')
-    return captured(request, context)
-  }
-  return { adapter, fetch }
-}
-
-const noopContext: RuntimeRequestContext = { upgrade: () => false }
+import type { Context, RuntimeHandler } from '@arcton/contracts'
+import { Arcton, Http } from '../index'
+import { createTestAdapter, noopContext } from '../test-support/adapter'
 
 async function call(handler: RuntimeHandler, path = '/events') {
   const res = await handler(new Request(`http://localhost${path}`), noopContext)

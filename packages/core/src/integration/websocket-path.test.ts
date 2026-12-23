@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { Arcton } from './index'
+import { Arcton } from '../index'
 
 const handler = { message: () => {} }
 
