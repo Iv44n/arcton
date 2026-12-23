@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { RuntimeAdapter } from '@arcton/contracts'
-import { Arcton } from './index'
-import { parseQuery, pathnameOf, queryOf } from './router/match'
+import { Arcton } from '../index'
+import { parseQuery, pathnameOf, queryOf } from '../router/match'
 
 const URLS = [
   'http://localhost/',
@@ -170,7 +170,7 @@ test('await using also untracks the server from the shutdown coordinator', async
   // The coordinator is process-global and latches after one signal, so this
   // runs in a subprocess: after the block a SIGTERM must not stop it again.
   const script = `
-    import { Arcton } from ${JSON.stringify(import.meta.dir + '/index')}
+    import { Arcton } from ${JSON.stringify(import.meta.dir + '/../index')}
     let stops = 0
     const adapter = {
       name: 't', version: '0', capabilities: { websocket: false },

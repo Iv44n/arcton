@@ -1,40 +1,15 @@
 import { expect, test } from 'bun:test'
-import type {
-  Body,
-  RuntimeAdapter,
-  RuntimeHandler,
-  RuntimeRequestContext
-} from '@arcton/contracts'
+import type { Body } from '@arcton/contracts'
 import { Arcton } from '../index'
+import { call, createTestAdapter } from '../test-support/adapter'
 import { createResponseContext, mapResponse } from './serialize'
 
-const noopContext: RuntimeRequestContext = { upgrade: () => false }
-
 function serve(register: (app: ReturnType<typeof Arcton>) => void) {
-  let captured: RuntimeHandler | undefined
-  const adapter: RuntimeAdapter = {
-    name: 'test',
-    version: '0.0.0',
-    capabilities: { websocket: true },
-    serve(options) {
-      captured = options.fetch
-      return {
-        port: options.port,
-        url: new URL(`http://localhost:${options.port}`),
-        stop() {}
-      }
-    }
-  }
+  const { adapter, fetch } = createTestAdapter()
   const app = Arcton()
   register(app)
   app.listen({ port: 0, adapter })
-  return async (path: string) => {
-    const res = await captured!(
-      new Request(`http://localhost${path}`),
-      noopContext
-    )
-    return res as Response
-  }
+  return (path: string) => call(fetch, new Request(`http://localhost${path}`))
 }
 
 async function* chunks(...parts: unknown[]) {

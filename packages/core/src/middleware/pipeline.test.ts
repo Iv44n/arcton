@@ -6,6 +6,7 @@ import type {
   StandardSchemaV1
 } from '@arcton/contracts'
 import { ValidationError } from '../errors'
+import { fakeSchema, rejectingSchema } from '../test-support/schema'
 import { bindErrorDispatch, compilePipeline, type Step } from './pipeline'
 
 function runPipeline(
@@ -24,42 +25,6 @@ function makeCtx(overrides: Partial<Context> = {}): Context {
     query: {},
     response: { headers: new Headers() },
     ...overrides
-  }
-}
-
-function fakeSchema<Input, Output>(
-  fn: (v: Input) => Output
-): StandardSchemaV1<Input, Output> {
-  return {
-    '~standard': {
-      version: 1,
-      vendor: 'fake',
-      validate: (value: unknown) => {
-        try {
-          return { value: fn(value as Input) }
-        } catch (err) {
-          return { issues: [{ message: (err as Error).message }] }
-        }
-      }
-    }
-  }
-}
-
-function fakeSchemaIssues(
-  issues: ReadonlyArray<StandardSchemaV1.Issue>
-): StandardSchemaV1 {
-  return {
-    '~standard': { version: 1, vendor: 'fake', validate: () => ({ issues }) }
-  }
-}
-
-function failingSchema(message: string): StandardSchemaV1 {
-  return {
-    '~standard': {
-      version: 1,
-      vendor: 'fake',
-      validate: () => ({ issues: [{ message }] })
-    }
   }
 }
 
@@ -819,7 +784,10 @@ test('validate: a params schema overwrites ctx.params with its output, never the
 
 test('validate: a failing params schema short-circuits with 400 and the issues, handler does not run', async () => {
   const steps: Step[] = [
-    { kind: 'validate', params: failingSchema('id must be numeric') }
+    {
+      kind: 'validate',
+      params: rejectingSchema([{ message: 'id must be numeric' }])
+    }
   ]
   let handlerCalled = false
 
@@ -842,7 +810,7 @@ test('validate: a failing params schema short-circuits with 400 and the issues, 
 
 test('validate: a bound error dispatch receives the ValidationError, and its Response short-circuits the pipeline', async () => {
   const issues = [{ message: 'id must be numeric' }]
-  const steps: Step[] = [{ kind: 'validate', params: fakeSchemaIssues(issues) }]
+  const steps: Step[] = [{ kind: 'validate', params: rejectingSchema(issues) }]
   const ctx = makeCtx()
   const dispatched: unknown[] = []
   bindErrorDispatch(ctx, async err => {
@@ -871,7 +839,9 @@ test('validate: a failure that is not a request error (a throwing custom parser)
   const steps: Step[] = [
     {
       kind: 'validate',
-      bodyContent: { 'application/vnd.foo': failingSchema('unused') }
+      bodyContent: {
+        'application/vnd.foo': rejectingSchema([{ message: 'unused' }])
+      }
     }
   ]
   const ctx = makeCtx({

@@ -1,11 +1,7 @@
 import { expect, test } from 'bun:test'
-import type {
-  Middleware,
-  RuntimeAdapter,
-  RuntimeHandler,
-  StandardSchemaV1
-} from '@arcton/contracts'
-import { Arcton, routesOf } from './index'
+import type { Middleware, StandardSchemaV1 } from '@arcton/contracts'
+import { Arcton, routesOf } from '../index'
+import { createTestAdapter } from '../test-support/adapter'
 
 function schema(name: string): StandardSchemaV1 {
   return {
@@ -15,31 +11,6 @@ function schema(name: string): StandardSchemaV1 {
       validate: (value: unknown) => ({ value })
     }
   }
-}
-
-function createTestAdapter(): {
-  adapter: RuntimeAdapter
-  fetch: RuntimeHandler
-} {
-  let captured: RuntimeHandler | undefined
-  const adapter: RuntimeAdapter = {
-    name: 'test',
-    version: '0.0.0',
-    capabilities: { websocket: true },
-    serve(options) {
-      captured = options.fetch
-      return {
-        port: options.port,
-        url: new URL(`http://localhost:${options.port}`),
-        stop() {}
-      }
-    }
-  }
-  const fetch: RuntimeHandler = (request, context) => {
-    if (!captured) throw new Error('app.listen() was not called')
-    return captured(request, context)
-  }
-  return { adapter, fetch }
 }
 
 test('routesOf records method and path for a plain handler route', () => {
