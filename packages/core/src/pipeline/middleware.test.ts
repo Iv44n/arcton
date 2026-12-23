@@ -592,3 +592,70 @@ test('sync downstream: properly awaited / returned next() over a sync handler ha
     })
   }
 })
+
+test('next() contract: fire-and-forget next() over an async downstream that never really waits is still reported', async () => {
+  const forgets: Step = {
+    kind: 'use',
+    fn: async (_ctx, next) => {
+      next() // deliberately not awaited/returned
+    }
+  }
+  const awaits: Step = {
+    kind: 'use',
+    fn: async (_ctx, next) => {
+      await next()
+    }
+  }
+  const shortCircuits: Step = { kind: 'use', fn: async () => ({ ok: true }) }
+  const handler = async () => ({ ok: true })
+
+  for (const steps of [
+    [forgets],
+    [forgets, awaits],
+    [forgets, shortCircuits]
+  ]) {
+    await expect(runPipeline(steps, handler, makeCtx())).rejects.toThrow(
+      'did you forget to await it?'
+    )
+  }
+})
+
+test('next() contract: a next() that rejects before it is awaited is still catchable, with no unhandled rejection', async () => {
+  const unhandled: unknown[] = []
+  const onUnhandled = (reason: unknown) => unhandled.push(reason)
+  process.on('unhandledRejection', onUnhandled)
+
+  const failures = [
+    () => {
+      throw new Error('boom')
+    },
+    async () => {
+      throw new Error('boom')
+    }
+  ]
+  try {
+    for (const handler of failures) {
+      const steps: Step[] = [
+        {
+          kind: 'use',
+          fn: async (_ctx, next) => {
+            const pending = next()
+            await new Promise(resolve => setTimeout(resolve, 5))
+            try {
+              await pending
+            } catch (err) {
+              return { caught: (err as Error).message }
+            }
+          }
+        }
+      ]
+      expect(await runPipeline(steps, handler, makeCtx())).toEqual({
+        caught: 'boom'
+      })
+    }
+  } finally {
+    process.off('unhandledRejection', onUnhandled)
+  }
+
+  expect(unhandled).toEqual([])
+})

@@ -4,10 +4,12 @@ import { finalizeBody } from './finalize-body.ts'
 import type { Run } from './step.ts'
 
 const RESOLVED = Promise.resolve()
+const noop = () => {}
 
-// The downstream starts from a microtask so next() is never settled by the time
-// the middleware returns: that is what detects a forgotten `await next()`, even
-// over a synchronous handler.
+// A forgotten `await next()` is detected by microtask order: `nextSettled` is
+// set two ticks after next() at the earliest, while the check on a middleware
+// that didn't wait runs one tick after it. A Run never returns a promise that
+// is already settled, which is what makes that hold for an async downstream.
 export function compileUse(fn: Middleware, run: Run): Run {
   return ctx => {
     let body: Body | void = undefined
@@ -15,45 +17,58 @@ export function compileUse(fn: Middleware, run: Run): Run {
     let nextSettled = false
     let outerChecked = false
 
+    const fulfilled = (value: Body | void): void => {
+      nextSettled = true
+      body = value
+    }
+    const rejected = (err: unknown): void => {
+      nextSettled = true
+      // Only the fire-and-forget path gets here with outerChecked set —
+      // an awaited/returned next() always settles first.
+      if (outerChecked) {
+        console.error(
+          "Arcton: a middleware's next() call rejected after the " +
+            'middleware itself had already returned (fire-and-forget):',
+          err
+        )
+      }
+    }
+
     const next = (): Promise<void> => {
       if (calledNext) {
-        const rejected = Promise.reject(
+        const repeated = Promise.reject(
           new Error('next() was already called by this middleware')
         )
-        rejected.catch(() => {}) // don't let an unobserved 2nd call crash the process too
-        return rejected
+        repeated.catch(noop) // don't let an unobserved 2nd call crash the process too
+        return repeated
       }
       calledNext = true
-      const pending = RESOLVED.then((): void | Promise<void> => {
+
+      let pending: Promise<void>
+      try {
         const result = run(ctx)
         if (isThenable(result)) {
-          return Promise.resolve(result).then(value => {
-            body = value
+          pending = Promise.resolve(result).then(fulfilled, err => {
+            pending.catch(noop) // nor an unobserved failure
+            rejected(err)
+            throw err
           })
+          return pending
         }
         body = result
-      })
-      pending.then(
-        () => {
-          nextSettled = true
-        },
-        err => {
-          nextSettled = true
-          // Only the fire-and-forget path gets here with outerChecked set —
-          // an awaited/returned next() always settles first.
-          if (outerChecked) {
-            console.error(
-              "Arcton: a middleware's next() call rejected after the " +
-                'middleware itself had already returned (fire-and-forget):',
-              err
-            )
-          }
-        }
-      )
+        pending = RESOLVED.then(noop)
+      } catch (err) {
+        pending = RESOLVED.then(() => {
+          throw err
+        })
+      }
+      pending.then(() => {
+        nextSettled = true
+      }, rejected)
       return pending
     }
 
-    return Promise.resolve(fn(ctx, next)).then(result => {
+    const check = (result: Body | void): Body | void | Promise<Body | void> => {
       outerChecked = true
       // Every middleware either calls next() (continue) or returns a body/
       // Response (short-circuit) — neither is always a bug.
@@ -68,6 +83,11 @@ export function compileUse(fn: Middleware, run: Run): Run {
         )
       }
       return result === undefined ? body : finalizeBody(ctx, result)
-    })
+    }
+
+    const result = fn(ctx, next)
+    return isThenable(result)
+      ? Promise.resolve(result).then(check)
+      : check(result)
   }
 }

@@ -144,22 +144,19 @@ export function mapResponse(
     })
   }
 
-  // Explicit-ness is judged against the headers the handler actually set,
-  // before any inferred Content-Type below is merged in on top of the clone.
-  const hadExplicitContentType = responseContext.headers.has('Content-Type')
-  const headers = new Headers(responseContext.headers)
-
+  const { headers } = responseContext
+  if (noBody) body = null
   if (isFormData) {
     // fetch adds its own multipart boundary; an explicit type would break it.
-    headers.delete('Content-Type')
-  } else if (inferredContentType && !headers.has('Content-Type')) {
-    headers.set('Content-Type', inferredContentType)
+    const withoutType = new Headers(headers)
+    withoutType.delete('Content-Type')
+    return new Response(body, { status, headers: withoutType })
   }
 
-  if (noBody) {
-    body = null
-    if (!hadExplicitContentType) headers.delete('Content-Type')
+  // Response copies its init headers, so the handler's own are never mutated.
+  const response = new Response(body, { status, headers })
+  if (inferredContentType && !noBody && !headers.has('Content-Type')) {
+    response.headers.set('Content-Type', inferredContentType)
   }
-
-  return new Response(body, { status, headers })
+  return response
 }

@@ -50,27 +50,40 @@ export function compileValidate(
     checks.push(compileBodyCheck(step, customParsers))
   }
 
-  const validate = async (ctx: Context): Promise<void> => {
-    for (const check of checks) {
-      const pending = check(ctx)
-      if (pending) await pending
+  const validate = (ctx: Context, from: number): void | Promise<void> => {
+    for (let i = from; i < checks.length; i++) {
+      const pending = checks[i]!(ctx)
+      if (!pending) continue
+      return i + 1 === checks.length
+        ? pending
+        : pending.then(() => validate(ctx, i + 1))
     }
   }
 
-  return ctx =>
-    validate(ctx).then(
+  return ctx => {
+    let pending: void | Promise<void>
+    try {
+      pending = validate(ctx, 0)
+    } catch (err) {
+      return answerRequestError(ctx, err)
+    }
+    if (!pending) return run(ctx)
+    return pending.then(
       () => run(ctx),
-      err => {
-        if (!isRequestError(err)) throw err
-        const dispatch = errorDispatchOf(ctx)
-        return Promise.resolve(
-          dispatch ? dispatch(err, ctx) : defaultErrorResponse(err)
-        ).then(response => {
-          ctx.response = mapResponse(response, ctx.response)
-          return response
-        })
-      }
+      err => answerRequestError(ctx, err)
     )
+  }
+}
+
+function answerRequestError(ctx: Context, err: unknown): Promise<Response> {
+  if (!isRequestError(err)) throw err
+  const dispatch = errorDispatchOf(ctx)
+  return Promise.resolve(
+    dispatch ? dispatch(err, ctx) : defaultErrorResponse(err)
+  ).then(response => {
+    ctx.response = mapResponse(response, ctx.response)
+    return response
+  })
 }
 
 function outputOf(result: StandardSchemaV1.Result<unknown>): unknown {
@@ -106,7 +119,7 @@ function compileBodyCheck(
     ).map(([mediaType, schema]) => [mediaType, schema['~standard']])
   )
 
-  return async ctx => {
+  return ctx => {
     const target = ctx as { body?: unknown; contentType?: string }
     if (step.bodyOptional && ctx.request.body === null) {
       target.body = undefined
@@ -120,15 +133,19 @@ function compileBodyCheck(
     const standard = standards.get(mediaType)
     if (!standard) throw new UnsupportedMediaTypeError()
 
-    const parsed = await parseBody(ctx.request, customParsers, mediaType)
-    if (!parsed.ok) {
-      throw parsed.reason === 'invalid-body'
-        ? new ValidationError([{ message: 'Invalid request body' }])
-        : new UnsupportedMediaTypeError()
+    const store = (result: StandardSchemaV1.Result<unknown>): void => {
+      target.body = outputOf(result)
+      if (byMediaType) target.contentType = mediaType
     }
-
-    const result = standard.validate(parsed.value)
-    target.body = outputOf(isThenable(result) ? await result : result)
-    if (byMediaType) target.contentType = mediaType
+    return parseBody(ctx.request, customParsers, mediaType).then(parsed => {
+      if (!parsed.ok) {
+        throw parsed.reason === 'invalid-body'
+          ? new ValidationError([{ message: 'Invalid request body' }])
+          : new UnsupportedMediaTypeError()
+      }
+      const result = standard.validate(parsed.value)
+      if (isThenable(result)) return Promise.resolve(result).then(store)
+      store(result)
+    })
   }
 }

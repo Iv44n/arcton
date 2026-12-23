@@ -1,5 +1,18 @@
 // Slices the pathname out of an absolute URL to skip a second URL parse.
 export function pathnameOf(url: string): string {
+  const authority = url.startsWith('http://')
+    ? 7
+    : url.startsWith('https://')
+      ? 8
+      : -1
+  if (authority !== -1) {
+    const start = url.indexOf('/', authority)
+    const query = url.indexOf('?', authority)
+    const hash = url.indexOf('#', authority)
+    let end = query === -1 ? url.length : query
+    if (hash !== -1 && hash < end) end = hash
+    return start === -1 || start > end ? '/' : url.slice(start, end)
+  }
   const schemeEnd = url.indexOf('://')
   if (schemeEnd > 0 && !/[/?#]/.test(url.slice(0, schemeEnd))) {
     let start = schemeEnd + 3
