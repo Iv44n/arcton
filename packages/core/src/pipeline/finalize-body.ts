@@ -3,10 +3,8 @@ import { mapResponse } from '../http/response.ts'
 import { primeIterable } from '../http/stream.ts'
 import { isThenable } from '../utils/is-thenable.ts'
 
-// A streamable iterable is advanced to its first result first (see
-// primeIterable), so what runs before its first `yield` can still set
-// ctx.response, and a throw there fails like a throwing handler. Anything
-// else materializes right away, synchronously.
+// Turns ctx.response into the real Response before the next layer out runs, so
+// post-next() code can still mutate its headers.
 export function finalizeBody(
   ctx: Context,
   result: Body | void

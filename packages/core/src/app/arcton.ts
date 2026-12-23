@@ -67,10 +67,7 @@ function use(registry: RouteRegistry, args: unknown[]): void {
 export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
   const registry = createRegistry(config.prefix)
 
-  // The tree stores plain handlers, oblivious to each route's own params and
-  // provided context. The casts are sound because a handler only ever gets
-  // the params of the path it was inserted under; types.test-d.ts checks the
-  // public signatures.
+  // The casts are sound: a handler only gets the params of its own path.
   const route =
     (method: HttpMethod | readonly HttpMethod[]) =>
     (path: string, ...args: unknown[]) => {

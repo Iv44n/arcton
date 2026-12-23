@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { Arcton } from '../index.ts'
 
-// Real server, real Content-Length framing — index.test.ts covers the same
+// Real server, real Content-Length framing — body-limit.test.ts covers the same
 // limits through a fake adapter.
 test('end to end on the default adapter: a route limit above the global one is honored, and the rest stay capped', async () => {
   const app = Arcton()

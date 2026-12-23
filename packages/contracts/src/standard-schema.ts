@@ -1,8 +1,5 @@
-// Standard Schema (https://standardschema.dev/) — a vendor-neutral interface
-// that validation libraries (Zod 3.24+, Valibot, ArkType, ...) implement, so
-// route()'s params/query/body accept any of them without Arcton depending on
-// one specifically. `types` is a phantom field — never populated at runtime,
-// read only through `InferOutput` for type inference at zero runtime cost.
+// https://standardschema.dev/ — declared here to avoid the dependency.
+// `types` never exists at runtime.
 export interface StandardSchemaV1<Input = unknown, Output = Input> {
   readonly '~standard': StandardSchemaV1.Props<Input, Output>
 }
@@ -40,13 +37,8 @@ export namespace StandardSchemaV1 {
   >['output']
 }
 
-// Standard JSON Schema (https://standardschema.dev/json-schema) — a sibling
-// spec sharing the same `~standard` key, so a schema that supports it is
-// detected by feature, not by vendor: `'jsonSchema' in schema['~standard']`.
-// Declared here rather than depending on @standard-schema/spec, same as
-// StandardSchemaV1 above. Nothing in the framework reads this; it exists so
-// packages built on Arcton (see routesOf in @arcton/core) can derive documentation
-// from the very schemas already used for validation.
+// https://standardschema.dev/json-schema — detected by feature:
+// `'jsonSchema' in schema['~standard']`.
 export interface StandardJSONSchemaV1 {
   readonly '~standard': StandardJSONSchemaV1.Props
 }
@@ -55,9 +47,7 @@ export namespace StandardJSONSchemaV1 {
   export interface Props {
     readonly jsonSchema: Converter
   }
-  // `input` and `output` differ for any schema with a transform — the value
-  // accepted by a request is not the value a handler produces. Both may throw
-  // when a schema has no JSON Schema representation (e.g. Zod's `z.date()`).
+  // Both may throw when a schema has no JSON Schema representation.
   export interface Converter {
     readonly input: (options: Options) => Record<string, unknown>
     readonly output: (options: Options) => Record<string, unknown>

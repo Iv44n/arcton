@@ -4,9 +4,8 @@ import { PayloadTooLargeError } from './errors.ts'
 // request body with no limit at all.
 export const DEFAULT_MAX_BODY_SIZE = 128 * 1024 * 1024
 
-// null means the declared body is over the limit: rejected without reading
-// any of it. The HTTP parser frames a body by its Content-Length, so one
-// within the limit can't deliver more and needs no further check.
+// `null`: the declared length is over the limit. One within it needs no further
+// check, since the HTTP parser frames the body by it.
 export function enforceBodyLimit(
   request: Request,
   maxBytes: number

@@ -18,7 +18,7 @@ export interface ArctonConfig {
   /**
    * Where this instance's routes live within a mounting app's tree, e.g.
    * `/api`. Applied once, to every route/ws route registered directly on
-   * this instance (see `insertRoute`/`ws`) — a `use(scope, mw)` scope still
+   * this instance — a `use(scope, mw)` scope still
    * compares against the path as written to `.get()`/etc., not against the
    * prefixed one (see `matchesScope`). Must be a static path, same
    * constraint as a `use()` scope. `'/'` is equivalent to no prefix.
@@ -26,20 +26,7 @@ export interface ArctonConfig {
   prefix?: string
 }
 
-// `Route` infers as the literal passed for `path`, so `ctx.params` comes
-// back typed via `ExtractParams<Route>` (e.g. `{ id: string }`). `TProvided`
-// flows through so route-level middleware and the handler see whatever's
-// been provided so far, flat on `ctx` (no `ctx.state` namespace).
-//
-// Two call shapes, disambiguated by the second argument's runtime type
-// (see isRouteOptions below): a function starts the middleware+handler
-// variadic tuple (trailing handler makes middleware optional); a plain
-// object is a RouteOptions — params/query/body schemas (a Standard Schema,
-// https://standardschema.dev/) plus middleware/handler, for request
-// validation beyond what `ExtractParams<Route>` gives for free.
-//
-// Shared by all seven HTTP-method shorthands (`get`/`post`/...) — they're
-// identical other than the method name itself.
+// Two call shapes: `(...middleware, handler)` or a RouteOptions object.
 export interface RouteMethod<TProvided> {
   <Route extends string>(
     path: ValidPath<Route>,

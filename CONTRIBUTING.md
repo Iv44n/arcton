@@ -14,29 +14,46 @@ packages/
 ├── contracts/       @arcton/contracts — shared types, no runtime code
 ├── adapters/
 │   ├── bun/         @arcton/adapter-bun
-│   └── node/        @arcton/adapter-node
+│   ├── node/        @arcton/adapter-node
+│   └── contract-tests/  the behavior both adapters must share
 ├── cors/            @arcton/cors
+├── logger/          @arcton/logger
+├── openapi/         @arcton/openapi
 ├── cli/             arcton — the CLI; scaffolding lives in src/commands/create.ts + template/
 └── create-arcton/   thin wrapper so `npm create arcton` works
 apps/
 └── docs/            the documentation site (Next.js + Fumadocs)
 examples/
 └── basic/           an app exercising most of the framework
-docs/                internal design notes
 ```
 
 ### Where things live in `core`
 
-| Path                         | Responsibility                                        |
-| ---------------------------- | ----------------------------------------------------- |
-| `src/index.ts`               | `Arcton()`, the app surface, registration, `listen()` |
-| `src/router/parse.ts`        | route string → validated segments                     |
-| `src/router/tree.ts`         | the route tree, insertion, grafting for modules       |
-| `src/router/match.ts`        | matching, priority and backtracking                   |
-| `src/router/serialize.ts`    | returned value → `Response`                           |
-| `src/router/types.ts`        | `ExtractParams`, the type-level route parser          |
-| `src/middleware/pipeline.ts` | the step sequence and its execution                   |
-| `src/middleware/body.ts`     | body parsing by `Content-Type`                        |
+`src/index.ts` only lists the public exports. Each folder is a layer, and may
+import only from the ones below it:
+
+| Folder          | Responsibility                                                      |
+| --------------- | ------------------------------------------------------------------- |
+| `app/`          | `Arcton()`, its public types, `routesOf()`                          |
+| `server/`       | `listen()`, request dispatch, `onError()`, graceful shutdown        |
+| `routes/`       | registration, mounting, scopes and prefixes, `RouteOptions`, `ws()` |
+| `pipeline/`     | composing `provide()`, `use()` and validation around a handler      |
+| `router/`       | path parsing, the route tree, matching, `ExtractParams`             |
+| `http/`         | request context, body parsing and limits, value → `Response`, errors |
+| `utils/`        | helpers with no knowledge of the framework                          |
+
+`pipeline/` and `router/` are siblings and don't import each other.
+`src/architecture.test.ts` enforces all of this.
+
+`RouteRegistry` (`routes/registry.ts`) holds everything one `Arcton()` instance
+has collected. Registration and mounting write to it; the server reads it.
+
+Conventions:
+
+- Relative imports carry their `.ts` extension. Without it, the published types
+  don't resolve under `moduleResolution: NodeNext`.
+- No `index.ts` per folder: import the module that defines the symbol.
+- Name a file after what it does, and keep it to one concern.
 
 ## Development setup
 
@@ -64,7 +81,10 @@ bun run dev
 
 ## Testing
 
-Tests use `bun test` and live beside the code they cover.
+Tests use `bun test`. A unit test lives beside the module it covers; a test that
+goes through `Arcton()` lives in `packages/core/src/integration`, one file per
+topic. Shared helpers (a socketless adapter, fake schemas) are in
+`src/test-support`.
 
 - `*.test.ts` — behavior. These are the specification: when the docs and the
   implementation disagree, the tests decide.
@@ -172,9 +192,3 @@ way.
 ```bash
 bun scripts/publish.ts --dry-run   # what CI would publish, without publishing
 ```
-
-## Internal design notes
-
-`docs/` holds working notes that are not user documentation — open design
-questions and backlog. They are not a source of truth about what exists: the
-code and the tests are.

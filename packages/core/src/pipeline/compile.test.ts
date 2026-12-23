@@ -74,7 +74,7 @@ test('concurrent requests through the same steps array do not cross-contaminate'
 
 test('route-level middleware appended to a global-steps snapshot sees what was already provided', async () => {
   // Mirrors how Arcton's route() actually builds a route's composed
-  // handler (packages/core/src/index.ts): route-level middleware is
+  // handler (routes/register.ts): route-level middleware is
   // appended as 'use' steps to a *snapshot* of the global steps taken at
   // registration time — one flat runPipeline call, not a nested compose().
   // Snapshotting (not reading the live global `steps` array) is what gives

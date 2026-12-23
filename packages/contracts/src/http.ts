@@ -16,17 +16,7 @@ export interface BaseContext<P = RouteParams, Q = QueryParams> {
   response: ResponseContext
 }
 
-// TBody accumulates flat onto Context via intersection, same as TProvided —
-// {} (no `body` key at all) unless a route declares a body schema (see
-// ArctonApp.route() in packages/core/src/index.ts). TProvided accumulates
-// the same way, grown exclusively through ArctonApp.provide() (see
-// Middleware types below); consumed by destructuring, e.g.
-// `({ user }) => user.id`.
-//
-// P/Q have no `extends RouteParams`/`extends QueryParams` bound (only a
-// default) — a schema with coercion (e.g. Zod's `z.coerce.number()`) can
-// produce a params/query shape with non-string values, which wouldn't
-// satisfy that bound.
+// P/Q are unbounded because a coercing schema can output non-string values.
 export type Context<
   P = RouteParams,
   Q = QueryParams,

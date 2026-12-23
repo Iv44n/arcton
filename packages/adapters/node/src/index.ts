@@ -52,12 +52,7 @@ export const nodeAdapter: RuntimeAdapter = {
     server.on('upgrade', webSockets.upgrade)
     server.listen(options.port, options.hostname)
 
-    // Memoized on the first call — `server.close()` rejects with
-    // ERR_SERVER_NOT_RUNNING if the server is already closed, and an
-    // unhandled rejection from a second, uncaught `stop()` call crashes the
-    // whole Node process (default `--unhandled-rejections=throw` since
-    // Node 15). Returning the same settled promise to every caller makes a
-    // repeated `stop()` a safe no-op instead, matching the Bun adapter.
+    // Memoized: a second server.close() rejects with ERR_SERVER_NOT_RUNNING.
     let stopped: Promise<void> | undefined
 
     return {
@@ -73,9 +68,7 @@ export const nodeAdapter: RuntimeAdapter = {
           typeof address === 'object' && address ? address.port : options.port
         return new URL(`http://${options.hostname ?? 'localhost'}:${port}/`)
       },
-      // Forcing is not memoized: a graceful stop() that is still draining
-      // must be escalable, or the shutdown timeout's forced stop(true) would
-      // return the pending promise without closing anything.
+      // Forcing isn't memoized, so a stop() still draining can be escalated.
       stop(closeActiveConnections) {
         if (closeActiveConnections) {
           webSockets.terminateAll()
