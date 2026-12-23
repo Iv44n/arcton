@@ -6,8 +6,8 @@ import type {
   RouteRecord,
   StandardSchemaV1
 } from '@arcton/contracts'
-import { normalizeMediaType } from '../http/body-parser'
-import type { ExtractParams } from '../router/types'
+import { normalizeMediaType } from '../http/body-parser.ts'
+import type { ExtractParams } from '../router/types.ts'
 
 // params/query fall back to the defaults (ExtractParams<Route>, QueryParams)
 // when no schema is given; with one, the schema's Output wins — coerced/

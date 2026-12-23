@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { Context } from '@arcton/contracts'
-import { cors } from './cors'
+import { cors } from './cors.ts'
 
 function makeCtx(request: Request): Context {
   return {

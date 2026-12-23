@@ -4,8 +4,8 @@
 // The level label and its color come from `./colors`, the same as
 // `formatPretty` uses, so a level reads identically in either format.
 
-import { CYAN, GRAY, GREEN, levelLabel, RED, RESET, YELLOW } from './colors'
-import type { LogLevel } from './levels'
+import { CYAN, GRAY, GREEN, levelLabel, RED, RESET, YELLOW } from './colors.ts'
+import type { LogLevel } from './levels.ts'
 
 function statusColor(status: number): string {
   if (status >= 500) return RED

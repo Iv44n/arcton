@@ -4,7 +4,7 @@
 
 import { expect, test } from 'bun:test'
 import type { MatchResult, RouteHandler } from '@arcton/contracts'
-import { createRouter } from './router'
+import { createRouter } from './router.ts'
 
 const noop: RouteHandler = () => {}
 

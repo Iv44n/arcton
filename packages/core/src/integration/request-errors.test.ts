@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import type { StandardSchemaV1 } from '@arcton/contracts'
-import { Arcton, HttpError, ValidationError } from '../index'
-import { call, createTestAdapter } from '../test-support/adapter'
-import { rejectingSchema } from '../test-support/schema'
+import { Arcton, HttpError, ValidationError } from '../index.ts'
+import { call, createTestAdapter } from '../test-support/adapter.ts'
+import { rejectingSchema } from '../test-support/schema.ts'
 
 // ── unified error lifecycle — request errors go through onError() ────────
 

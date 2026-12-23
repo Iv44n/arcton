@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import type { Context } from '@arcton/contracts'
-import { makeCtx, runPipeline } from '../test-support/pipeline'
-import { fakeSchema } from '../test-support/schema'
-import type { Step } from './step'
+import { makeCtx, runPipeline } from '../test-support/pipeline.ts'
+import { fakeSchema } from '../test-support/schema.ts'
+import type { Step } from './step.ts'
 
 test('empty pipeline uses the fast path: same shape as calling the handler directly', () => {
   const cachedPromise = Promise.resolve<{ ok: true }>({ ok: true })

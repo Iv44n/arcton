@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { Arcton } from '../index'
-import { call, createTestAdapter } from '../test-support/adapter'
+import { Arcton } from '../index.ts'
+import { call, createTestAdapter } from '../test-support/adapter.ts'
 
 test("use(scope, mw): does NOT run on 404/405 — there's no matched route to belong to", async () => {
   const { adapter, fetch: handler } = createTestAdapter()

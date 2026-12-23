@@ -1,6 +1,6 @@
 import type { RouteRecord } from '@arcton/contracts'
-import { registryOf } from './internal'
-import type { ArctonApp } from './types'
+import { registryOf } from './internal.ts'
+import type { ArctonApp } from './types.ts'
 
 /**
  * Every route registered on `app`, in registration order, with the schemas

@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test'
-import { Arcton, Http } from '../index'
-import { toRuntimeWebSocketHandler, type WebSocketHandler } from './websocket'
+import { Arcton, Http } from '../index.ts'
+import {
+  toRuntimeWebSocketHandler,
+  type WebSocketHandler
+} from './websocket.ts'
 
 const noop = () => {}
 

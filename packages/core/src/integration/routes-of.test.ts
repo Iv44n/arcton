@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Middleware, StandardSchemaV1 } from '@arcton/contracts'
-import { Arcton, routesOf } from '../index'
-import { createTestAdapter } from '../test-support/adapter'
+import { Arcton, routesOf } from '../index.ts'
+import { createTestAdapter } from '../test-support/adapter.ts'
 
 function schema(name: string): StandardSchemaV1 {
   return {

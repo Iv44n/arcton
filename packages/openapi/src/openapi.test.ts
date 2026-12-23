@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test'
 import type { RuntimeAdapter, RuntimeHandler } from '@arcton/contracts'
 import { Arcton } from '@arcton/core'
 import * as z from 'zod'
-import { openapi } from './openapi'
-import { DEFAULT_SCALAR_VERSION } from './scalar'
+import { openapi } from './openapi.ts'
+import { DEFAULT_SCALAR_VERSION } from './scalar.ts'
 
 function createTestAdapter(): {
   adapter: RuntimeAdapter

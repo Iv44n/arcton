@@ -5,10 +5,10 @@ import type {
   RouteRecord,
   RuntimeWebSocketRoute
 } from '@arcton/contracts'
-import type { Step } from '../pipeline/step'
-import { parse, type Segment } from '../router/parse'
-import { createRouter } from '../router/router'
-import { normalizePrefix } from './scope'
+import type { Step } from '../pipeline/step.ts'
+import { parse, type Segment } from '../router/parse.ts'
+import { createRouter } from '../router/router.ts'
+import { normalizePrefix } from './scope.ts'
 
 /** Everything one `Arcton()` instance has collected so far. */
 export interface RouteRegistry {

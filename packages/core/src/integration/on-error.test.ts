@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Body } from '@arcton/contracts'
-import { Arcton, Http, HttpError } from '../index'
-import { call, createTestAdapter } from '../test-support/adapter'
+import { Arcton, Http, HttpError } from '../index.ts'
+import { call, createTestAdapter } from '../test-support/adapter.ts'
 
 test('error path: a synchronously throwing handler propagates uncaught', async () => {
   const { adapter, fetch: handler } = createTestAdapter()

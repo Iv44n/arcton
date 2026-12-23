@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { BodyParser } from '@arcton/contracts'
-import { parseBody } from './body-parser'
+import { parseBody } from './body-parser.ts'
 
 test('application/json is parsed', async () => {
   const request = new Request('http://localhost/', {

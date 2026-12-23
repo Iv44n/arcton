@@ -1,6 +1,6 @@
 import type { Context, QueryParams, RouteParams } from '@arcton/contracts'
-import { createResponseContext } from './response'
-import { parseQuery } from './url'
+import { createResponseContext } from './response.ts'
+import { parseQuery } from './url.ts'
 
 export type ErrorDispatch = (err: unknown, ctx: Context) => Promise<Response>
 

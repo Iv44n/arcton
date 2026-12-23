@@ -3,7 +3,7 @@
 // `tsc --noEmit`; a stray `@ts-expect-error` on a line that compiles is
 // itself an error, which is what makes each case a real assertion.
 
-import { Arcton } from '../index'
+import { Arcton } from '../index.ts'
 
 const app = Arcton()
 const handler = () => {}

@@ -5,15 +5,18 @@ import type {
   Middleware,
   RouteAwareMiddleware
 } from '@arcton/contracts'
-import { normalizeMediaType } from '../http/body-parser'
-import { mountRegistry } from '../routes/mount'
-import { registerRoute } from '../routes/register'
-import { createRegistry, type RouteRegistry } from '../routes/registry'
-import { assertStaticPath } from '../routes/scope'
-import { registerWebSocket, type WebSocketHandler } from '../routes/websocket'
-import { listen } from '../server/listen'
-import { attachRegistry, registryOf } from './internal'
-import type { ArctonApp, ArctonConfig } from './types'
+import { normalizeMediaType } from '../http/body-parser.ts'
+import { mountRegistry } from '../routes/mount.ts'
+import { registerRoute } from '../routes/register.ts'
+import { createRegistry, type RouteRegistry } from '../routes/registry.ts'
+import { assertStaticPath } from '../routes/scope.ts'
+import {
+  registerWebSocket,
+  type WebSocketHandler
+} from '../routes/websocket.ts'
+import { listen } from '../server/listen.ts'
+import { attachRegistry, registryOf } from './internal.ts'
+import type { ArctonApp, ArctonConfig } from './types.ts'
 
 const ALL_METHODS: readonly HttpMethod[] = [
   'GET',

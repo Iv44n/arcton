@@ -1,11 +1,11 @@
 import type { BodyParser, RouteHandler } from '@arcton/contracts'
-import { NO_PARSERS } from '../http/body-parser'
-import { isThenable } from '../utils/is-thenable'
-import { finalizeBody } from './finalize-body'
-import { compileUse } from './middleware'
-import { compileProvide } from './provide'
-import type { Run, Step } from './step'
-import { compileValidate } from './validate'
+import { NO_PARSERS } from '../http/body-parser.ts'
+import { isThenable } from '../utils/is-thenable.ts'
+import { finalizeBody } from './finalize-body.ts'
+import { compileUse } from './middleware.ts'
+import { compileProvide } from './provide.ts'
+import type { Run, Step } from './step.ts'
+import { compileValidate } from './validate.ts'
 
 // provide()/use()/route validation share one registration-order sequence.
 // - A 'provide' step is transparent: merges its result into the same ctx

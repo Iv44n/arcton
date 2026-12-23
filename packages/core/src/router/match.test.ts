@@ -6,9 +6,9 @@
 
 import { expect, test } from 'bun:test'
 import type { RouteHandler } from '@arcton/contracts'
-import { match } from './match'
-import { parse } from './parse'
-import { createRouteNode, insert } from './tree'
+import { match } from './match.ts'
+import { parse } from './parse.ts'
+import { createRouteNode, insert } from './tree.ts'
 
 const noop: RouteHandler = () => {}
 

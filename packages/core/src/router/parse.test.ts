@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { parse } from './parse'
+import { parse } from './parse.ts'
 
 test('/users/:id/posts/:postId → 4 segments', () => {
   const { segments } = parse('/users/:id/posts/:postId')

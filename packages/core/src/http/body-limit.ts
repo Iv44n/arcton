@@ -1,4 +1,4 @@
-import { PayloadTooLargeError } from './errors'
+import { PayloadTooLargeError } from './errors.ts'
 
 // Matches Bun.serve's own default — the Node adapter otherwise buffers a
 // request body with no limit at all.

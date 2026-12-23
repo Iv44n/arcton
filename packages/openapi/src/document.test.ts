@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { RouteRecord, StandardSchemaV1 } from '@arcton/contracts'
 import * as z from 'zod'
-import { buildDocument } from './document'
+import { buildDocument } from './document.ts'
 
 const info = { title: 'Test API', version: '1.0.0' }
 

@@ -1,7 +1,7 @@
 import type { Body, Context } from '@arcton/contracts'
-import { mapResponse } from '../http/response'
-import { primeIterable } from '../http/stream'
-import { isThenable } from '../utils/is-thenable'
+import { mapResponse } from '../http/response.ts'
+import { primeIterable } from '../http/stream.ts'
+import { isThenable } from '../utils/is-thenable.ts'
 
 // A streamable iterable is advanced to its first result first (see
 // primeIterable), so what runs before its first `yield` can still set

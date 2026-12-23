@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { Arcton } from '../index'
-import { call, createTestAdapter } from '../test-support/adapter'
+import { Arcton } from '../index.ts'
+import { call, createTestAdapter } from '../test-support/adapter.ts'
 
 test('Arcton returns an app with listen()', () => {
   const app = Arcton()

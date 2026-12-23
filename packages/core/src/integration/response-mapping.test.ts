@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Body } from '@arcton/contracts'
-import { Arcton } from '../index'
-import { call, createTestAdapter } from '../test-support/adapter'
+import { Arcton } from '../index.ts'
+import { call, createTestAdapter } from '../test-support/adapter.ts'
 
 test('mapResponse: null/undefined/void → empty body, status 200', async () => {
   const { adapter, fetch: handler } = createTestAdapter()

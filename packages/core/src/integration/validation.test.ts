@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import { Arcton } from '../index'
-import { call, createTestAdapter } from '../test-support/adapter'
-import { fakeSchema } from '../test-support/schema'
+import { Arcton } from '../index.ts'
+import { call, createTestAdapter } from '../test-support/adapter.ts'
+import { fakeSchema } from '../test-support/schema.ts'
 
 // ── get/post(path, options) — validation ──────────────────────────────────
 

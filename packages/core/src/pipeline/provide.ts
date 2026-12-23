@@ -1,6 +1,6 @@
 import type { Context } from '@arcton/contracts'
-import { isThenable } from '../utils/is-thenable'
-import type { Run } from './step'
+import { isThenable } from '../utils/is-thenable.ts'
+import type { Run } from './step.ts'
 
 export function compileProvide(
   fn: (ctx: Context) => unknown | Promise<unknown>,

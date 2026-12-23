@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { Http, HttpError, ValidationError } from './errors'
+import { Http, HttpError, ValidationError } from './errors.ts'
 
 test('HttpError carries status, code, message and an optional body', () => {
   const err = new HttpError(418, 'TEAPOT', "I'm a Teapot", {

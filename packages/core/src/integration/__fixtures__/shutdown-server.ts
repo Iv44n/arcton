@@ -1,5 +1,5 @@
 // Spawned as a real subprocess by shutdown.e2e.test.ts.
-import { Arcton } from '../../index'
+import { Arcton } from '../../index.ts'
 
 const app = Arcton()
 

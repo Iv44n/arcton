@@ -7,9 +7,13 @@ import type {
   RouteHandler,
   Router
 } from '@arcton/contracts'
-import { match as matchRoute } from './match'
-import { parse } from './parse'
-import { createRouteNode, insert as insertRoute, type RouteNode } from './tree'
+import { match as matchRoute } from './match.ts'
+import { parse } from './parse.ts'
+import {
+  createRouteNode,
+  insert as insertRoute,
+  type RouteNode
+} from './tree.ts'
 
 export function createRouter(): Router & {
   insert(

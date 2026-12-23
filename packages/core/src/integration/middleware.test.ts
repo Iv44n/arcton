@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { Arcton, Http } from '../index'
-import { call, createTestAdapter } from '../test-support/adapter'
+import { Arcton, Http } from '../index.ts'
+import { call, createTestAdapter } from '../test-support/adapter.ts'
 
 test('app.use: a global middleware setting a header on the way out reaches the Response', async () => {
   const { adapter, fetch: handler } = createTestAdapter()

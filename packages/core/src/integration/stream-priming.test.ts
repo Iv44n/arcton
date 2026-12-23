@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Context, RuntimeHandler } from '@arcton/contracts'
-import { Arcton, Http } from '../index'
-import { createTestAdapter, noopContext } from '../test-support/adapter'
+import { Arcton, Http } from '../index.ts'
+import { createTestAdapter, noopContext } from '../test-support/adapter.ts'
 
 async function call(handler: RuntimeHandler, path = '/events') {
   const res = await handler(new Request(`http://localhost${path}`), noopContext)
