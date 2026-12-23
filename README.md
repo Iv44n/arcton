@@ -6,7 +6,7 @@
 
 Priority-based routing · typed context · runtime-decoupled core
 
-[Documentation](apps/docs/content/docs) · [Getting started](#getting-started) · pre-1.0
+[Documentation](https://arcton-web.vercel.app) · [Getting started](#getting-started) · pre-1.0
 
 </div>
 
@@ -41,10 +41,11 @@ generic argument, no cast.
   with backtracking, independent of registration order.
 - **Validation without a lock-in.** Params, query and body accept any
   [Standard Schema](https://standardschema.dev/) — Zod, Valibot, ArkType.
-- **Runtime-decoupled.** The core imports neither Bun nor Node.js; the runtime
-  is an argument to `listen()`.
+- **Runtime-decoupled.** Routing and the request pipeline only use web-standard
+  `Request` and `Response`. The runtime is an adapter passed to `listen()`: Bun
+  by default, Node.js with one option.
 - **Modules that really merge.** Mounting grafts a module's routes into the
-  parent tree at registration, so nesting costs nothing per request.
+  parent tree at registration, so there is no nested router to walk per request.
 
 ## Getting started
 
@@ -52,8 +53,8 @@ generic argument, no cast.
 bun create arcton
 ```
 
-The scaffold asks for a runtime (Bun or Node.js) and a package manager, then
-writes a project you can run immediately:
+The scaffold asks for a name, a runtime (Bun or Node.js) and a package manager,
+offers to install the dependencies, and leaves a project ready to run:
 
 ```bash
 cd my-arcton-app
@@ -67,6 +68,9 @@ bun add @arcton/core
 ```
 
 ## Your first server
+
+Any Standard Schema library works for validation; this one uses Valibot
+(`bun add valibot`):
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -84,19 +88,87 @@ app.post("/echo", {
 app.listen({ port: 3000 });
 ```
 
-Running on Node.js is one option away:
+An invalid body is answered with a `400` listing the issues, before the handler
+runs.
+
+To run on Node.js, add `@arcton/adapter-node` and pass it to `listen()`:
 
 ```ts
 import { nodeAdapter } from "@arcton/adapter-node";
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+app.get("/", () => "Hello from Node.js");
 
 app.listen({ adapter: nodeAdapter });
 ```
 
+## Building an application
+
+Split an application into modules. Each one is an `Arcton()` instance with its
+own prefix, middleware and typed context:
+
+```ts
+import { Arcton, Http, HttpError } from "@arcton/core";
+
+const sessions = new Map([["Bearer demo-token", "ana"]]);
+
+const users = Arcton({ prefix: "/users" })
+  .provide((ctx) => {
+    const token = ctx.request.headers.get("authorization") ?? "";
+    const userId = sessions.get(token);
+    if (!userId) throw Http.Unauthorized();
+    return { userId };
+  })
+  .get("/me", (ctx) => ({ id: ctx.userId }));
+
+const app = Arcton({ prefix: "/api" })
+  .use(async (ctx, next) => {
+    await next();
+    ctx.response.headers.set("X-Powered-By", "Arcton");
+  })
+  .use(users)
+  .onError((err, ctx) => {
+    if (!(err instanceof HttpError)) return;
+    ctx.response.status = err.status;
+    return { code: err.code, message: err.message };
+  });
+
+app.listen({ port: 3000 }); // GET /api/users/me
+```
+
+Generators are streamed, and WebSocket routes sit next to the HTTP ones:
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+app.get("/events", async function* (ctx) {
+  ctx.response.headers.set("Content-Type", "text/event-stream");
+  for (let i = 0; i < 3; i++) yield `data: ${i}\n\n`;
+});
+
+app.ws("/chat", {
+  upgrade: ({ request }) => ({
+    name: new URL(request.url).searchParams.get("name") ?? "anonymous",
+  }),
+  message: (ws, message) => ws.send(`${ws.data.name}: ${message}`),
+});
+
+app.listen({ port: 3000 });
+```
+
+[`examples/basic`](examples/basic) is a runnable app that puts most of the
+framework together.
+
 ## Documentation
 
-Full documentation lives in [`apps/docs`](apps/docs) and covers routing,
-middleware, validation, providers, modules, testing, architecture and the
-complete API reference.
+The [documentation](https://arcton-web.vercel.app), in English and Spanish,
+covers routing, middleware, validation, providers, errors, testing, architecture
+and the complete API reference. Its source is in [`apps/docs`](apps/docs); to
+read it locally:
 
 ```bash
 cd apps/docs
@@ -124,5 +196,6 @@ releases; pin your dependencies.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the repository layout, development
-setup, testing conventions and release process.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the repository layout, how the core is
+organized into layers, development setup, testing conventions and the release
+process. Pull requests go against `dev`.
