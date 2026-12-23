@@ -443,3 +443,103 @@ Arcton().ws<{ room: string }>('/room', {
 Arcton().get('/internal', { detail: { hide: true }, handler: () => 'ok' })
 // @ts-expect-error hide takes a boolean
 Arcton().get('/internal', { detail: { hide: 'yes' }, handler: () => 'ok' })
+
+// ── response: the handler has to return what is declared ────────────────────
+
+const userResponse = fakeSchema((v: unknown) => v as { id: string })
+const missing = fakeSchema((v: unknown) => v as { message: string })
+const empty = fakeSchema((v: unknown) => v as undefined)
+
+Arcton().get('/user', { response: userResponse, handler: () => ({ id: 'a' }) })
+Arcton().get('/user', {
+  response: userResponse,
+  handler: async () => ({ id: 'a' })
+})
+// @ts-expect-error - id is a string
+Arcton().get('/user', {
+  response: userResponse,
+  handler: () => ({ id: 1 })
+})
+// @ts-expect-error - id is a string
+Arcton().get('/user', {
+  response: userResponse,
+  handler: async () => ({ id: 1 })
+})
+// @ts-expect-error - forgot to return
+Arcton().get('/user', {
+  response: userResponse,
+  handler: () => {}
+})
+
+// Any of the declared statuses, and what no schema describes.
+Arcton().get('/user/:id', {
+  response: { 200: userResponse, 404: missing },
+  handler: ({ params, response }) => {
+    if (params.id === '0') {
+      response.status = 404
+      return { message: 'no such user' }
+    }
+    if (params.id === '1') return new Response('raw')
+    return { id: params.id }
+  }
+})
+// @ts-expect-error - neither of the two
+Arcton().get('/user/:id', {
+  response: { 200: userResponse, 404: missing },
+  handler: () => ({ error: 'x' })
+})
+Arcton().delete('/user/:id', {
+  response: { 200: userResponse, 204: empty },
+  handler: ({ params, response }) => {
+    if (params.id === '0') return { id: '0' }
+    response.status = 204
+  }
+})
+
+// Only an error is declared: the usual response is still anything.
+Arcton().get('/user/:id', {
+  response: { 404: missing },
+  handler: () => ({ anything: true })
+})
+
+// The other schemas are still inferred next to it, provided context included.
+withAuth.post('/users/:id', {
+  params: idParams,
+  body: createUserBody,
+  response: userResponse,
+  handler: ({ params, body, user }) => {
+    params.id satisfies number
+    body.name satisfies string
+    return { id: user.id }
+  }
+})
+
+// ── params: the schema has to fit the path ─────────────────────────────────
+
+const uidParams = fakeSchema((v: { uid: string }) => ({ uid: Number(v.uid) }))
+const optionalParams = fakeSchema((v: { id: string; tab?: string }) => v)
+
+Arcton().get('/users/:uid', {
+  params: uidParams,
+  handler: ({ params }) => {
+    params.uid satisfies number
+  }
+})
+Arcton().get('/users/:id', { params: optionalParams, handler: () => 'ok' })
+Arcton().get('/users/:id', {
+  // @ts-expect-error - the path has no ":uid" param
+  params: uidParams,
+  handler: () => 'ok'
+})
+
+declare const widePath: string
+Arcton().get(widePath, { params: uidParams, handler: () => 'ok' })
+
+// ── use(): without `next`, returning nothing continues ─────────────────────
+
+withAuth.use(({ user, response }) => {
+  response.headers.set('x-user', user.id)
+})
+withAuth.use('/admin', async ({ user }) => {
+  if (user.id !== 'root') return new Response(null, { status: 403 })
+})

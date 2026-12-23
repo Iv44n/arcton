@@ -1,9 +1,9 @@
 ---
-title: Query Parameters
-description: Leer el query string desde el context, cómo se comportan las keys repetidas, y cómo validar el input del query.
+title: Parámetros de query
+description: Cómo leer el query string desde el contexto, cómo se comportan las claves repetidas y cómo validar los datos de la query.
 ---
 
-Los query parameters llegan en `ctx.query`:
+Los parámetros de query llegan en `ctx.query`:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -18,12 +18,12 @@ app.get("/search", (ctx) => ({
 app.listen();
 ```
 
-`GET /search?q=arcton&page=2` retorna `{"term":"arcton","page":"2"}`.
+`GET /search?q=arcton&page=2` devuelve `{"term":"arcton","page":"2"}`.
 
-## Los valores son strings, y pueden faltar
+## Los valores son strings y pueden faltar
 
-`ctx.query` es un `Record<string, string>`. Una key que no se envió es
-`undefined`, así que maneja la ausencia explícitamente:
+`ctx.query` es un `Record<string, string>`. Una clave que no se envió es
+`undefined`, así que contempla su ausencia de forma explícita:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -40,19 +40,19 @@ app.get("/search", (ctx) => {
 app.listen();
 ```
 
-Dos detalles que vale la pena conocer:
+Dos detalles que conviene conocer:
 
-- Una key enviada sin valor es un string vacío: `?debug` da
+- Una clave enviada sin valor es un string vacío: `?debug` da
   `ctx.query.debug === ''`.
-- Una key enviada más de una vez conserva el último valor: `?tag=a&tag=b`
+- Una clave enviada más de una vez conserva el último valor: `?tag=a&tag=b`
   da `ctx.query.tag === 'b'`.
 
-El query string se parsea la primera vez que algo lee `ctx.query`, así
-que un handler que nunca lo toca no paga nada por eso.
+El query string se analiza la primera vez que algo lee `ctx.query`, así
+que un handler que nunca lo usa no paga ningún coste.
 
 ## Validar y convertir
 
-Convertir a mano se vuelve repetitivo apenas una ruta toma más de un
+Convertir a mano se vuelve repetitivo en cuanto una ruta recibe más de un
 parámetro. Un schema de `query` hace la conversión y el tipado en un solo
 lugar:
 
@@ -73,15 +73,15 @@ app.get("/search", {
 app.listen();
 ```
 
-`ctx.query.page` aquí es un `number`, y un request al que le falta `q` se
-responde con `400` antes de que el handler corra. Ver
-[Params and query](../validation/params-and-query.mdx) y
-[Validation errors](../validation/validation-errors.mdx).
+Aquí `ctx.query.page` es un `number`, y una request a la que le falta `q`
+recibe un `400` antes de que se ejecute el handler. Consulta
+[Params y query](../validation/params-and-query.mdx) y
+[Errores de validación](../validation/validation-errors.mdx).
 
-## Leer el query string crudo
+## Leer el query string sin procesar
 
-`ctx.request.url` siempre está disponible cuando necesitas la URL en sí
-— para keys repetidas que quieres conservar, por ejemplo:
+`ctx.request.url` siempre está disponible cuando necesitas la URL en sí,
+por ejemplo, para conservar claves repetidas:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -98,10 +98,10 @@ app.get("/filter", (ctx) => {
 app.listen();
 ```
 
-`GET /filter?tag=a&tag=b` retorna `{"tags":["a","b"]}`.
+`GET /filter?tag=a&tag=b` devuelve `{"tags":["a","b"]}`.
 
 <Callout>
-  Los query parameters no son parte del matching de rutas. `/search` y
+  Los parámetros de query no intervienen en la búsqueda de la ruta. `/search` y
   `/search?q=x` llegan a la misma ruta, y dos rutas no pueden distinguirse por
   su query string.
 </Callout>

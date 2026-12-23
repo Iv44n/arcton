@@ -2,12 +2,14 @@ import type { BodyParser, Context, StandardSchemaV1 } from '@arcton/contracts'
 import {
   DEFAULT_BODY_MEDIA_TYPE,
   normalizeMediaType,
+  type ParsedBody,
   parseBody
 } from '../http/body-parser.ts'
 import { errorDispatchOf } from '../http/context.ts'
 import {
   defaultErrorResponse,
   isRequestError,
+  PayloadTooLargeError,
   UnsupportedMediaTypeError,
   ValidationError
 } from '../http/errors.ts'
@@ -46,31 +48,49 @@ export function compileValidate(
       )
     )
   }
-  if (step.body || step.bodyContent) {
-    checks.push(compileBodyCheck(step, customParsers))
-  }
+  const body =
+    step.body || step.bodyContent
+      ? compileBody(step, customParsers, run)
+      : undefined
+  // The body comes last, and goes on to `run` by itself.
+  const proceed = body ?? run
 
-  const validate = async (ctx: Context): Promise<void> => {
-    for (const check of checks) {
-      const pending = check(ctx)
-      if (pending) await pending
+  const validate = (ctx: Context, from: number): void | Promise<void> => {
+    for (let i = from; i < checks.length; i++) {
+      const pending = checks[i]!(ctx)
+      if (!pending) continue
+      return i + 1 === checks.length
+        ? pending
+        : pending.then(() => validate(ctx, i + 1))
     }
   }
 
-  return ctx =>
-    validate(ctx).then(
-      () => run(ctx),
-      err => {
-        if (!isRequestError(err)) throw err
-        const dispatch = errorDispatchOf(ctx)
-        return Promise.resolve(
-          dispatch ? dispatch(err, ctx) : defaultErrorResponse(err)
-        ).then(response => {
-          ctx.response = mapResponse(response, ctx.response)
-          return response
-        })
-      }
+  if (checks.length === 0) return proceed
+
+  return ctx => {
+    let pending: void | Promise<void>
+    try {
+      pending = validate(ctx, 0)
+    } catch (err) {
+      return answerRequestError(ctx, err)
+    }
+    if (!pending) return proceed(ctx)
+    return pending.then(
+      () => proceed(ctx),
+      err => answerRequestError(ctx, err)
     )
+  }
+}
+
+function answerRequestError(ctx: Context, err: unknown): Promise<Response> {
+  if (!isRequestError(err)) throw err
+  const dispatch = errorDispatchOf(ctx)
+  return Promise.resolve(
+    dispatch ? dispatch(err, ctx) : defaultErrorResponse(err)
+  ).then(response => {
+    ctx.response = mapResponse(response, ctx.response)
+    return response
+  })
 }
 
 function outputOf(result: StandardSchemaV1.Result<unknown>): unknown {
@@ -95,40 +115,108 @@ function compileCheck(
   }
 }
 
-function compileBodyCheck(
+type StandardProps = StandardSchemaV1['~standard']
+
+function compileBody(
   step: ValidateStep,
-  customParsers: ReadonlyMap<string, BodyParser>
-): Check {
+  customParsers: ReadonlyMap<string, BodyParser>,
+  run: Run
+): Run {
   const byMediaType = step.bodyContent !== undefined
-  const standards = new Map(
+  const standards = new Map<string, StandardProps>(
     Object.entries(
       step.bodyContent ?? { [DEFAULT_BODY_MEDIA_TYPE]: step.body! }
     ).map(([mediaType, schema]) => [mediaType, schema['~standard']])
   )
+  const jsonStandard = standards.get(DEFAULT_BODY_MEDIA_TYPE)
 
-  return async ctx => {
+  function store(
+    ctx: Context,
+    mediaType: string,
+    result: StandardSchemaV1.Result<unknown>
+  ): void {
     const target = ctx as { body?: unknown; contentType?: string }
-    if (step.bodyOptional && ctx.request.body === null) {
-      target.body = undefined
-      if (byMediaType) target.contentType = undefined
-      return
-    }
-
-    const mediaType = normalizeMediaType(
-      ctx.request.headers.get('content-type') ?? ''
-    )
-    const standard = standards.get(mediaType)
-    if (!standard) throw new UnsupportedMediaTypeError()
-
-    const parsed = await parseBody(ctx.request, customParsers, mediaType)
-    if (!parsed.ok) {
-      throw parsed.reason === 'invalid-body'
-        ? new ValidationError([{ message: 'Invalid request body' }])
-        : new UnsupportedMediaTypeError()
-    }
-
-    const result = standard.validate(parsed.value)
-    target.body = outputOf(isThenable(result) ? await result : result)
+    target.body = outputOf(result)
     if (byMediaType) target.contentType = mediaType
   }
+
+  // One callback from the parsed value to the handler: a promise per stage
+  // would cost more than the stages.
+  function accept(
+    ctx: Context,
+    mediaType: string,
+    standard: StandardProps,
+    value: unknown
+  ): ReturnType<Run> {
+    try {
+      const result = standard.validate(value)
+      if (isThenable(result)) {
+        return Promise.resolve(result)
+          .then(settled => store(ctx, mediaType, settled))
+          .then(
+            () => run(ctx),
+            err => answerRequestError(ctx, err)
+          )
+      }
+      store(ctx, mediaType, result)
+    } catch (err) {
+      return answerRequestError(ctx, err)
+    }
+    return run(ctx)
+  }
+
+  function acceptParsed(
+    ctx: Context,
+    mediaType: string,
+    standard: StandardProps,
+    parsed: ParsedBody
+  ): ReturnType<Run> {
+    if (parsed.ok) return accept(ctx, mediaType, standard, parsed.value)
+    return answerRequestError(
+      ctx,
+      parsed.reason === 'invalid-body'
+        ? invalidBody()
+        : new UnsupportedMediaTypeError()
+    )
+  }
+
+  return ctx => {
+    const { request } = ctx
+    if (step.bodyOptional && request.body === null) {
+      const target = ctx as { body?: unknown; contentType?: string }
+      target.body = undefined
+      if (byMediaType) target.contentType = undefined
+      return run(ctx)
+    }
+
+    const contentType = request.headers.get('content-type') ?? ''
+    if (
+      contentType === DEFAULT_BODY_MEDIA_TYPE &&
+      jsonStandard !== undefined &&
+      customParsers.size === 0
+    ) {
+      return request.json().then(
+        value => accept(ctx, contentType, jsonStandard, value),
+        err =>
+          answerRequestError(
+            ctx,
+            err instanceof PayloadTooLargeError ? err : invalidBody()
+          )
+      )
+    }
+
+    const mediaType = normalizeMediaType(contentType)
+    const standard = standards.get(mediaType)
+    if (!standard) {
+      return answerRequestError(ctx, new UnsupportedMediaTypeError())
+    }
+    return parseBody(request, customParsers, mediaType).then(
+      parsed => acceptParsed(ctx, mediaType, standard, parsed),
+      err => answerRequestError(ctx, err)
+    )
+  }
+}
+
+function invalidBody(): ValidationError {
+  return new ValidationError([{ message: 'Invalid request body' }])
 }

@@ -131,11 +131,11 @@ test('sync: a sync handler returning nothing completes synchronously with undefi
   expect(result).toBeUndefined()
 })
 
-test('sync: an async provide() still works and makes the result a Promise', async () => {
+test('sync: a provide() that waits still works and makes the result a Promise', async () => {
   const ctx = makeCtx()
   const steps: Step[] = [
     { kind: 'provide', fn: () => ({ first: 1 }) },
-    { kind: 'provide', fn: async () => ({ second: 2 }) },
+    { kind: 'provide', fn: () => Bun.sleep(0).then(() => ({ second: 2 })) },
     { kind: 'provide', fn: () => ({ third: 3 }) }
   ]
 
@@ -163,12 +163,12 @@ test('sync: a thenable (non-Promise) provide() result is awaited like await woul
   expect((ctx as unknown as { viaThenable: unknown }).viaThenable).toBe(true)
 })
 
-test('sync: an async handler after sync provide() → Promise, body still materialized', async () => {
+test('sync: a handler that waits after sync provide() → Promise, body still materialized', async () => {
   const ctx = makeCtx()
 
   const result = runPipeline(
     [{ kind: 'provide', fn: () => ({ a: 1 }) }],
-    async () => ({ fromAsync: true }),
+    () => Bun.sleep(0).then(() => ({ fromAsync: true })),
     ctx
   )
 
@@ -271,13 +271,12 @@ test('sync: post-next() header mutation sticks with a sync handler and sync prov
   expect(await (ctx.response as Response).json()).toEqual({ ok: true })
 })
 
-test('sync: a validate step stays async even with sync schemas and handler', async () => {
+test('sync: a validate step with sync schemas stays synchronous', () => {
   const steps: Step[] = [
     { kind: 'validate', query: fakeSchema((q: unknown) => q) }
   ]
 
   const result = runPipeline(steps, () => ({ ok: true }), makeCtx())
 
-  expect(result).toBeInstanceOf(Promise)
-  expect(await result).toEqual({ ok: true })
+  expect(result).toEqual({ ok: true })
 })

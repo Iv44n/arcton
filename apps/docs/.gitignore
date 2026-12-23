@@ -26,3 +26,5 @@ yarn-error.log*
 next-env.d.ts
 # docs example type-check scratch
 /.docs-check
+# landing page check scratch
+/.home-check

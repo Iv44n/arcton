@@ -38,16 +38,14 @@ the types and the runtime read the same list, in the same order. See
 
 ## Where the boundaries are
 
-```text
-   @arcton/adapter-bun            @arcton/adapter-node
-              └───────────┬───────────────┘
-                          │  implements RuntimeAdapter
-                  @arcton/contracts          ← the shared vocabulary
-                          │  types only, no runtime code
-                    @arcton/core             ← routing, pipeline, mapping
-                          │
-                     your application
-```
+<Depends
+  from={[
+    { name: "@arcton/adapter-bun", note: "implements RuntimeAdapter" },
+    { name: "@arcton/adapter-node", note: "implements RuntimeAdapter" },
+    { name: "@arcton/core", note: "routing, pipeline and mapping: what your app imports" },
+  ]}
+  to={{ name: "@arcton/contracts", note: "the shared vocabulary: types only" }}
+/>
 
 `@arcton/contracts` holds no logic. It exists so the core and the adapters can
 depend on a shared description of a runtime without depending on each other,

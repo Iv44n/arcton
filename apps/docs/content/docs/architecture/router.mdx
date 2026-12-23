@@ -58,6 +58,17 @@ segments and then dead-end. Given `/a/:b/c` and `/a/*rest`, the request
 Parameters captured on the abandoned path are removed on the way back, so a
 handler never sees a parameter from a branch that did not match.
 
+<Flow
+  enter="GET /a/x/y"
+  leave="/a/*rest"
+  steps={[
+    { name: "'a'", note: "static child: descend" },
+    { name: "'x' → :b", note: "captures b = 'x', descend" },
+    { name: "'y' = 'c'?", note: "dead end: back out and discard b", miss: true },
+    { name: "*rest", note: "captures rest = 'x/y'" },
+  ]}
+/>
+
 ## Why a method mismatch does not backtrack
 
 When matching reaches a node that has handlers but none for this method, it

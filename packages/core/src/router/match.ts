@@ -16,73 +16,76 @@ function decode(segment: string): string {
   }
 }
 
-function matchNode(
+// Empty segments are skipped: "/a//b/" matches "/a/b".
+function segmentStart(pathname: string, from: number): number {
+  while (pathname.charCodeAt(from) === 47) from++ // "/"
+  return from
+}
+
+function segmentEnd(pathname: string, start: number): number {
+  const slash = pathname.indexOf('/', start)
+  return slash === -1 ? pathname.length : slash
+}
+
+function decodeRest(pathname: string, start: number): string {
+  const segments: string[] = []
+  while (start < pathname.length) {
+    const end = segmentEnd(pathname, start)
+    segments.push(decode(pathname.slice(start, end)))
+    start = segmentStart(pathname, end)
+  }
+  return segments.join('/')
+}
+
+function resolveHandler(
   node: RouteNode,
-  segments: string[],
-  idx: number,
   method: HttpMethod,
   params: RouteParams
 ): MatchResult | null {
-  if (idx === segments.length) {
-    const handler = node.handlers.get(method)
-    if (handler) {
-      return { matched: true, handler, params }
-    }
-    if (node.handlers.size > 0) {
-      return { methodNotAllowed: true, allowed: [...node.handlers.keys()] }
-    }
-    return null
+  const handler = node.handlers.get(method)
+  if (handler) return { matched: true, handler, params }
+  if (node.handlers.size > 0) {
+    return { methodNotAllowed: true, allowed: [...node.handlers.keys()] }
   }
+  return null
+}
 
-  // idx < segments.length is guaranteed by the check above; the guard below
-  // only satisfies noUncheckedIndexedAccess.
-  const seg = segments[idx]
-  if (seg === undefined) return null
+function matchNode(
+  node: RouteNode,
+  pathname: string,
+  from: number,
+  method: HttpMethod,
+  params: RouteParams
+): MatchResult | null {
+  const start = segmentStart(pathname, from)
+  if (start === pathname.length) return resolveHandler(node, method, params)
 
-  const staticNode = node.static.get(seg)
+  const end = segmentEnd(pathname, start)
+  const segment = pathname.slice(start, end)
+
+  const staticNode = node.static.get(segment)
   if (staticNode) {
-    const result = matchNode(staticNode, segments, idx + 1, method, params)
+    const result = matchNode(staticNode, pathname, end, method, params)
     if (result !== null) return result
   }
 
   if (node.dynamic) {
     const { node: dynamicNode, name } = node.dynamic
-    params[name] = decode(seg)
-    const result = matchNode(dynamicNode, segments, idx + 1, method, params)
+    params[name] = decode(segment)
+    const result = matchNode(dynamicNode, pathname, end, method, params)
     if (result !== null) return result
     delete params[name]
   }
 
   if (node.wildcard) {
     const { node: wildcardNode, name } = node.wildcard
-    params[name] = segments.slice(idx).map(decode).join('/')
-    const handler = wildcardNode.handlers.get(method)
-    if (handler) {
-      return { matched: true, handler, params }
-    }
-    if (wildcardNode.handlers.size > 0) {
-      return {
-        methodNotAllowed: true,
-        allowed: [...wildcardNode.handlers.keys()]
-      }
-    }
+    params[name] = decodeRest(pathname, start)
+    const result = resolveHandler(wildcardNode, method, params)
+    if (result !== null) return result
     delete params[name]
   }
 
   return null
-}
-
-// Empty segments are dropped: "/a//b/" matches "/a/b".
-function segmentPathname(pathname: string): string[] {
-  const segments: string[] = []
-  let start = 0
-  while (start < pathname.length) {
-    let end = pathname.indexOf('/', start)
-    if (end === -1) end = pathname.length
-    if (end > start) segments.push(pathname.slice(start, end))
-    start = end + 1
-  }
-  return segments
 }
 
 export function match(
@@ -90,7 +93,5 @@ export function match(
   pathname: string,
   method: HttpMethod
 ): MatchResult {
-  const segments = segmentPathname(pathname)
-  const result = matchNode(root, segments, 0, method, {})
-  return result ?? { notFound: true }
+  return matchNode(root, pathname, 0, method, {}) ?? { notFound: true }
 }

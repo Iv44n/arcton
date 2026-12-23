@@ -1,11 +1,11 @@
 ---
 title: ¿Qué es Arcton?
-description: Un framework backend para TypeScript construido alrededor de contexto tipado, un pipeline de middleware explícito, y un árbol de rutas donde se fusionan los módulos.
+description: Un framework backend para TypeScript construido alrededor de un contexto tipado, un pipeline de middleware explícito y un árbol de rutas en el que se fusionan los módulos.
 ---
 
 Arcton es un framework para construir APIs HTTP en TypeScript. Una
-aplicación es una instancia de `Arcton()`: registras rutas sobre ella,
-compones comportamiento alrededor de ellas, y la inicias con `listen()`.
+aplicación es una instancia de `Arcton()`: registras rutas en ella,
+compones comportamiento alrededor de esas rutas y la inicias con `listen()`.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -17,14 +17,13 @@ app.get("/health", () => ({ status: "ok" }));
 app.listen({ port: 3000 });
 ```
 
-Eso es un archivo completo y ejecutable. `bun src/index.ts` lo sirve.
+Ese es un archivo completo y ejecutable. `bun src/index.ts` lo sirve.
 
-## Los handlers retornan valores
+## Los handlers devuelven valores
 
-Un handler retorna lo que sea que deba contener la respuesta. Arcton mapea
-el valor retornado a una respuesta HTTP: un objeto se convierte en JSON, un
-string se convierte en `text/plain`, un `Uint8Array` se convierte en un
-cuerpo binario.
+Un handler devuelve lo que deba contener la respuesta. Arcton convierte el
+valor devuelto en una respuesta HTTP: un objeto se convierte en JSON, un
+string en `text/plain` y un `Uint8Array` en un body binario.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -38,8 +37,9 @@ app.get("/empty", () => {});
 app.listen();
 ```
 
-Cuando necesitas control total, retorna un `Response` y Arcton lo pasa sin
-tocarlo. El mapeo completo está en [Response](../fundamentals/response.mdx).
+Cuando necesites control total, devuelve un `Response` y Arcton lo pasará sin
+modificarlo. El mapeo completo está en
+[Respuesta](../fundamentals/response.mdx).
 
 ## El literal de la ruta tipa el contexto
 
@@ -81,12 +81,12 @@ app.listen();
 ```
 
 `ctx.requestId` está tipado en el handler porque el provider se registró
-antes que la ruta. Ver [Providers](../providers/overview.mdx).
+antes que la ruta. Consulta [Providers](../providers/overview.mdx).
 
-## Las aplicaciones se construyen a partir de módulos
+## Las aplicaciones se construyen con módulos
 
-Un módulo es una instancia de `Arcton()` con su propio prefix. Montar uno
-fusiona sus rutas en el árbol de rutas del padre:
+Un módulo es una instancia de `Arcton()` con su propio prefijo. Al montarlo,
+sus rutas se fusionan en el árbol de rutas del padre:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -103,13 +103,13 @@ app.use(users);
 app.listen();
 ```
 
-Esto sirve `GET /api/users` y `GET /api/users/:id`. Ver
-[Modules](../routing/modules.mdx).
+Esto sirve `GET /api/users` y `GET /api/users/:id`. Consulta
+[Módulos](../routing/modules.mdx).
 
 ## Runtimes
 
-El núcleo no depende de ningún runtime específico. Bun y Node.js están
-soportados a través de adapters, elegidos en `listen()`:
+El núcleo no depende de ningún runtime específico. Bun y Node.js son
+compatibles mediante adaptadores, que se eligen en `listen()`:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -122,20 +122,20 @@ app.get("/", () => "Hello from Node.js");
 app.listen({ adapter: nodeAdapter });
 ```
 
-Ver [Runtime support](./runtime-support.mdx).
+Consulta [Runtimes compatibles](./runtime-support.mdx).
 
 ## Qué incluye Arcton
 
-- Un árbol de rutas con segmentos estáticos, dinámicos y wildcard, con
+- Un árbol de rutas con segmentos estáticos, dinámicos y wildcard, y una
   [precedencia](../routing/precedence.mdx) definida.
-- [Middleware](../middleware/overview.mdx) global, con scope de path, o
-  atado a una sola ruta.
-- [Validación](../validation/overview.mdx) por ruta de params, query y body
-  a través de [Standard Schema](https://standardschema.dev/), así que Zod,
-  Valibot y ArkType funcionan todos.
-- [Body parsing](../validation/body-parsers.mdx) por `Content-Type`,
-  extensible con tus propios parsers.
+- [Middleware](../middleware/overview.mdx) global, con scope de path o
+  asociado a una sola ruta.
+- [Validación](../validation/overview.mdx) de params, query y body en cada ruta
+  mediante [Standard Schema](https://standardschema.dev/), así que puedes usar
+  Zod, Valibot o ArkType.
+- [Análisis del body](../validation/body-parsers.mdx) según el `Content-Type`,
+  ampliable con tus propios parsers.
 - [Rutas WebSocket](../routing/websockets.mdx).
-- [CORS](../middleware/cors.mdx) como paquete separado.
-- Adapters de [Bun y Node.js](../api/adapters.mdx), y la interfaz
-  `RuntimeAdapter` detrás de ellos.
+- [CORS](../middleware/cors.mdx) como paquete independiente.
+- [Adaptadores](../api/adapters.mdx) para Bun y Node.js, y la interfaz
+  `RuntimeAdapter` en la que se basan.

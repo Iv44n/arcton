@@ -1,10 +1,10 @@
 ---
 title: Errores de validación
-description: La response exacta que envía Arcton cuando falla la validación de params, query o body.
+description: La respuesta exacta que envía Arcton cuando falla la validación de params, query o body.
 ---
 
-Cuando falla un esquema de `params`, `query` o `body`, Arcton responde `400` con un
-body `application/json` que trae los issues que reportó el esquema:
+Cuando falla un schema de `params`, `query` o `body`, Arcton responde `400` con un
+body `application/json` que contiene los issues que reportó el schema:
 
 ```json
 {
@@ -17,13 +17,13 @@ body `application/json` que trae los issues que reportó el esquema:
 }
 ```
 
-El array `issues` es exactamente lo que tu librería de esquemas devolvió en su propia
-llamada de validación — Arcton no lo reestructura ni lo filtra. Todo issue tiene un
-`message`, y cada librería agrega sus propios campos al lado.
+El array `issues` es exactamente lo que devolvió tu librería de schemas en su propia
+llamada de validación: Arcton no lo reestructura ni lo filtra. Todos los issues tienen
+un `message`, y cada librería agrega además sus propios campos.
 
-Valibot, por ejemplo, devuelve issues que traen `kind`, `type`, `input`, `expected`,
-`received` y `requirement`, con un `path` de objetos de segmento en lugar de keys
-planas:
+Valibot, por ejemplo, devuelve issues con `kind`, `type`, `input`, `expected`,
+`received` y `requirement`, y con un `path` formado por objetos de segmento en lugar
+de claves simples:
 
 ```json
 {
@@ -42,9 +42,10 @@ planas:
 }
 ```
 
-Zod y ArkType reportan sus propias formas. Lee `message` cuando necesites algo
-estable entre librerías, y trata el resto como específico de la que elegiste — si un
-cliente depende de los campos exactos, fija la librería de esquemas que los produce.
+Zod y ArkType usan sus propios formatos. Lee `message` cuando necesites algo
+estable entre librerías, y trata el resto como específico de la que elegiste. Si un
+cliente depende de los campos exactos, fija la versión de la librería de schemas que
+los produce.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -62,33 +63,34 @@ app.post("/users", {
 app.listen();
 ```
 
-Un `POST /users` con un body cuyo campo `email` falla `v.email()` recibe el `400` de
-arriba; una request cuyo `email` pasa llega al handler con `ctx.body.email` ya
+Un `POST /users` con un body cuyo campo `email` no pasa `v.email()` recibe el `400`
+anterior; una request cuyo `email` es válido llega al handler con `ctx.body.email` ya
 validado.
 
-## Manejar tú mismo los fallos de validación
+## Gestionar tú mismo los fallos de validación
 
 Ese `400` es el comportamiento por defecto. Un fallo de validación es un error
 como cualquier otro, así que llega a
 [`app.onError()`](../errors/global-error-handler.mdx#validation-errors-go-through-it-too)
-como un `ValidationError` con los mismos `issues`: devuelve un valor o una
-`Response` ahí para reemplazar la respuesta, o no devuelvas nada para conservar
+como un `ValidationError` con los mismos `issues`: devuelve ahí un valor o una
+`Response` para reemplazar la respuesta, o no devuelvas nada para conservar
 esta.
 
 ## Qué corta la cadena y qué no
 
-La validación corre **params → query → body**, y el primer esquema que falla detiene
-la request justo ahí — nada más en ese orden corre después, y tampoco corre ningún
-route middleware ni el handler. Ver [Descripción general de validación](./overview.mdx).
+La validación se ejecuta en el orden **params → query → body**, y el primer schema que
+falla detiene la request en ese punto: no se ejecuta nada de lo que sigue en ese orden,
+ni tampoco el middleware de ruta ni el handler. Consulta
+[Visión general de la validación](./overview.mdx).
 
-Dos fallas relacionadas pasan por fuera de la validación del esquema en sí, antes de
-que tu esquema llegue a ver un valor:
+Hay dos fallos relacionados que ocurren fuera de la validación del schema en sí, antes
+de que tu schema llegue a ver un valor:
 
-- Un `Content-Type` de request no soportado para una ruta con un esquema de `body`
-  responde `415`, antes de intentar cualquier parseo o validación.
-- Un parser integrado que no puede interpretar el body en absoluto (JSON malformado,
+- Una request con un `Content-Type` no admitido, en una ruta con un schema de `body`,
+  recibe un `415` antes de que se intente analizar o validar nada.
+- Un parser integrado que no puede interpretar el body en absoluto (JSON mal formado,
   por ejemplo) responde `400` con un
-  `{"issues":[{"message":"Invalid request body"}]}` fijo — este mensaje no viene de
-  tu esquema, porque el esquema nunca llegó a recibir un valor para validar.
+  `{"issues":[{"message":"Invalid request body"}]}` fijo. Este mensaje no viene de
+  tu schema, porque el schema nunca llegó a recibir un valor que validar.
 
-Ambas están cubiertas en detalle en [Parsers de Body](./body-parsers.mdx).
+Ambos se explican en detalle en [Parsers del body](./body-parsers.mdx).

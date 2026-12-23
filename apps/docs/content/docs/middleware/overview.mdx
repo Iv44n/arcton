@@ -31,21 +31,50 @@ app.listen();
 Everything before `await next()` runs on the way in. Everything after runs on
 the way out, once the handler and every inner middleware have finished.
 
+## Without `next`
+
+A middleware that has nothing to do on the way out can leave `next` out. Return
+nothing to continue, or a value to answer the request:
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+app.use((ctx) => {
+  if (!ctx.request.headers.has("authorization")) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  ctx.response.headers.set("X-Request-Id", crypto.randomUUID());
+});
+
+app.get("/private", () => ({ secret: true }));
+
+app.listen();
+```
+
+It is also the fastest form, because nothing has to wait for the handler to
+finish. `async` works the same way.
+
+<Callout>
+  It has to declare exactly one parameter, `ctx`. One that also declares `next`
+  must call it or return a value — finishing without either is an error, so a
+  forgotten `next()` never lets a request through. A function with no declared
+  parameters, like `() => {}` or `(...args) => other(...args)`, follows that
+  same strict rule.
+</Callout>
+
 ## The onion
 
 Middleware nests. With two registered, the flow through a request is:
 
-```text
-   ┌── middleware A ─────────────────────────┐
-   │   ┌── middleware B ──────────────────┐  │
-   │   │   ┌── handler ───────────────┐   │  │
-   │   │   │  returns a value         │   │  │
-   │   │   └──────────────────────────┘   │  │
-   │   │   code after await next()        │  │
-   │   └──────────────────────────────────┘  │
-   │   code after await next()               │
-   └─────────────────────────────────────────┘
-```
+<Flow
+  steps={[
+    { name: "middleware A", note: "code before await next()", after: "code after await next()" },
+    { name: "middleware B", note: "code before await next()", after: "code after await next()" },
+    { name: "handler", note: "returns a value" },
+  ]}
+/>
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -111,7 +140,7 @@ Each form has its own page: [Global](./global.mdx), [Scoped](./scoped.mdx) and
 ## Short-circuiting
 
 A middleware that returns a value without calling `next()` answers the request
-on its own. The handler and everything inside never run:
+on its own, whether or not it declares `next`. The handler and everything inside never run:
 
 ```ts
 import { Arcton } from "@arcton/core";

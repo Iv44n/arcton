@@ -3,6 +3,78 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 
+/* Color is only ever light. A request enters gold, like Arcturus, and comes out
+   aqua after going through your code. Ember is light that was stopped.
+   Everything else is black, white or gray. */
+@theme {
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-wide), var(--font-body), sans-serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
+
+  --color-gold: #b06a12;
+  --color-pearl: #7f9a86;
+  --color-aqua: #0b7466;
+  --color-ember: #c22a1f;
+
+  --color-fd-background: #ffffff;
+  --color-fd-foreground: #0b0b0d;
+  --color-fd-muted: #f3f3f5;
+  --color-fd-muted-foreground: #5c5d66;
+  --color-fd-popover: #ffffff;
+  --color-fd-popover-foreground: #0b0b0d;
+  --color-fd-card: #f8f8f9;
+  --color-fd-card-foreground: #0b0b0d;
+  --color-fd-border: #e4e4e8;
+  --color-fd-primary: #0b7466;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-secondary: #f3f3f5;
+  --color-fd-secondary-foreground: #0b0b0d;
+  --color-fd-accent: #ececef;
+  --color-fd-accent-foreground: #0b0b0d;
+  --color-fd-ring: #0b7466;
+}
+
+.dark {
+  --color-gold: #ffc27a;
+  --color-pearl: #fff8ee;
+  --color-aqua: #74e0cd;
+  --color-ember: #ff5a4d;
+
+  --color-fd-background: #050506;
+  --color-fd-foreground: #f2f3f5;
+  --color-fd-muted: #121214;
+  --color-fd-muted-foreground: #92949e;
+  --color-fd-popover: #0e0e10;
+  --color-fd-popover-foreground: #f2f3f5;
+  --color-fd-card: #0c0c0e;
+  --color-fd-card-foreground: #f2f3f5;
+  --color-fd-border: #212126;
+  --color-fd-primary: #74e0cd;
+  --color-fd-primary-foreground: #050506;
+  --color-fd-secondary: #121214;
+  --color-fd-secondary-foreground: #f2f3f5;
+  --color-fd-accent: #1b1b1f;
+  --color-fd-accent-foreground: #f2f3f5;
+  --color-fd-ring: #74e0cd;
+}
+
+/* The neutral theme sets its own grays here. */
+.dark #nd-sidebar {
+  --color-fd-muted: #121214;
+  --color-fd-secondary: #121214;
+  --color-fd-muted-foreground: #92949e;
+}
+
+/* The landing page is a dark room in both themes. */
+html:has(.landing) {
+  background: #050506;
+  color-scheme: dark;
+}
+
+.landing #nd-nav > :first-child {
+  border-color: transparent;
+}
+
 html {
   scrollbar-gutter: stable;
 }
@@ -12,11 +84,119 @@ html > body[data-scroll-locked] {
   --removed-body-scroll-bar-size: 0px !important;
 }
 
-.bg-dot-grid {
-  background-image: radial-gradient(
-    circle,
-    var(--color-fd-foreground) 1px,
-    transparent 1px
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
+code,
+pre {
+  font-variant-ligatures: none;
+}
+
+.code-line {
+  white-space: pre;
+}
+
+/* Code the light hasn't reached. */
+@utility code-idle {
+  & .code-line span {
+    color: var(--color-fd-muted-foreground) !important;
+  }
+}
+.code-line span {
+  transition: color 0.3s;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-aqua) 35%, transparent);
+}
+
+/* A request's light, from where it enters to where it leaves. */
+@utility beam-x {
+  background: linear-gradient(
+    90deg,
+    var(--color-gold),
+    var(--color-pearl) 55%,
+    var(--color-aqua)
   );
-  background-size: 24px 24px;
+}
+@utility beam-y {
+  background: linear-gradient(
+    180deg,
+    var(--color-gold),
+    var(--color-pearl) 55%,
+    var(--color-aqua)
+  );
+}
+
+.depends-light {
+  stroke-dasharray: 100;
+  animation: depends 1.6s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+@keyframes depends {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+/* Tied to the scroll itself, so nothing moves unless the reader does. Browsers
+   without scroll timelines get the finished page. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 24%;
+    }
+    .grow-x {
+      transform-origin: left;
+      animation: grow-x cubic-bezier(0.2, 0.6, 0.2, 1) both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 34%;
+    }
+    .grow-y {
+      transform-origin: top;
+      animation: grow-y linear both;
+      animation-timeline: view();
+      animation-range: cover 30% cover 72%;
+    }
+    .brighten {
+      animation: brighten linear both;
+      animation-timeline: view();
+      animation-range: cover 14% cover 34%;
+    }
+    .depends-light {
+      animation-timeline: view();
+      animation-range: entry 20% cover 36%;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .depends-light {
+    animation: none;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 3rem;
+  }
+}
+@keyframes grow-x {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes grow-y {
+  from {
+    scale: 1 0;
+  }
+}
+@keyframes brighten {
+  from {
+    color: #5b5d66;
+  }
 }

@@ -115,9 +115,14 @@ from the schema.
 
 Route middleware is the innermost layer, closest to the handler:
 
-```text
-global middleware → validation → route middleware → handler
-```
+<Flow
+  steps={[
+    { name: "global middleware", after: "after next()" },
+    { name: "validation" },
+    { name: "route middleware", after: "after next()" },
+    { name: "handler" },
+  ]}
+/>
 
 So a global middleware wraps a route middleware, which wraps the handler. See
 [Execution order](./execution-order.mdx).

@@ -1,29 +1,28 @@
 ---
-title: Router Internals
-description: Por qué Arcton guarda las rutas en un árbol con tres slots por nodo, y cómo el matching y el backtracking se derivan de esa forma.
+title: El router por dentro
+description: Por qué Arcton guarda las rutas en un árbol con tres huecos por nodo, y cómo la búsqueda y el retroceso se derivan de esa forma.
 ---
 
-El router responde una sola pregunta: dado un método y un pathname,
-¿qué handler corre y cuáles son sus parámetros?
+El router responde una sola pregunta: dado un método y un pathname, ¿qué
+handler se ejecuta y cuáles son sus parámetros?
 
 ## Por qué un árbol
 
-La implementación obvia es una lista de patrones probados en orden. Es
-simple, pero el costo de un request crece con la cantidad de rutas, y
-la respuesta depende del orden de registro — lo que significa que
-agregar una ruta puede cambiar silenciosamente qué handler alcanza un
-request existente.
+La implementación obvia es una lista de patrones que se prueban en orden.
+Es simple, pero el costo de una request crece con la cantidad de rutas, y
+la respuesta depende del orden de registro, lo que significa que agregar
+una ruta puede cambiar silenciosamente a qué handler llega una request
+existente.
 
-Arcton guarda las rutas en un árbol en su lugar, un nodo por segmento
-de path. El matching recorre los segmentos del request y desciende. El
-costo sigue la _profundidad_ del path, no la _cantidad_ de rutas, y la
-forma del árbol es la misma sin importar en qué orden se registraron
+Arcton, en cambio, guarda las rutas en un árbol, con un nodo por segmento
+del path. La búsqueda recorre los segmentos de la request y desciende. El
+costo depende de la _profundidad_ del path, no de la _cantidad_ de rutas,
+y la forma del árbol es la misma sin importar en qué orden se registraron
 las rutas.
 
-## Tres slots por nodo
+## Tres huecos por nodo
 
-Cada nodo tiene exactamente tres cosas por las que se puede alcanzar
-un hijo:
+Cada nodo tiene exactamente tres vías para llegar a un hijo:
 
 ```text
 node
@@ -32,87 +31,97 @@ node
 └── wildcard: { name, node }        "*path"
 ```
 
-Un `Map` para los hijos static hace que el caso común sea una búsqueda
-por hash en vez de un escaneo. Los slots dynamic y wildcard son
-únicos porque un nodo solo puede tener uno de cada uno: dos rutas que
-usan nombres de parámetro distintos en la misma posición harían que
-`ctx.params` fuera ambiguo, así que ese conflicto se rechaza al
-registrarse en vez de resolverse arbitrariamente en tiempo de
-matching.
+Un `Map` para los hijos estáticos convierte el caso común en una búsqueda
+por hash en vez de un recorrido. Los huecos dinámico y wildcard son únicos
+porque un nodo solo puede tener uno de cada uno: dos rutas que usan
+nombres de parámetro distintos en la misma posición harían ambiguo
+`ctx.params`, así que ese conflicto se rechaza en el registro en vez de
+resolverse de forma arbitraria durante la búsqueda.
 
-Tener los tres tipos como slots separados también significa que la
-prioridad no necesita ningún paso de ordenamiento. Static, después
-dynamic, después wildcard es simplemente el orden en que están
-escritas las tres verificaciones — la estructura de datos codifica la
-regla de precedencia.
+Tener los tres tipos en huecos separados también significa que la
+prioridad no necesita ningún ordenamiento. Estático, después dinámico,
+después wildcard es simplemente el orden en que están escritas las tres
+comprobaciones: la estructura de datos codifica la regla de precedencia.
 
-## Matching y backtracking
+## Búsqueda y retroceso
 
-El matching desciende de forma greedy y retrocede cuando una rama
+La búsqueda desciende de forma voraz y da marcha atrás cuando una rama
 falla:
 
 ```text
-  1. ¿hay un hijo static con ese texto exacto?   → desciende; si falla, continúa
-  2. ¿hay un slot dynamic?                       → captura, desciende; si falla,
+  1. ¿hay un hijo estático con ese texto exacto? → desciende; si falla, continúa
+  2. ¿hay un hueco dinámico?                     → captura, desciende; si falla,
                                                  descarta la captura y continúa
-  3. ¿hay un slot wildcard?                      → captura el resto, decide aquí
+  3. ¿hay un hueco wildcard?                     → captura el resto, decide aquí
   si no                                          → falla, deja que retroceda quien llamó
 ```
 
-El backtracking importa porque una rama más específica puede matchear
-durante varios segmentos y después llegar a un callejón sin salida.
-Dado `/a/:b/c` y `/a/*rest`, el request `/a/x/y` sigue `:b`, falla en
-`c`, retrocede, y termina en el wildcard. Los parámetros capturados en
-el path abandonado se eliminan al retroceder, así que un handler nunca
-ve un parámetro de una rama que no matcheó.
+El retroceso (backtracking) importa porque una rama más específica puede
+coincidir durante varios segmentos y después llegar a un callejón sin
+salida. Dados `/a/:b/c` y `/a/*rest`, la request `/a/x/y` sigue `:b`,
+falla en `c`, retrocede y termina en el wildcard. Los parámetros
+capturados en el camino abandonado se eliminan al retroceder, así que un
+handler nunca ve un parámetro de una rama que no coincidió.
 
-## Por qué un método que no coincide no hace backtracking
+<Flow
+  enter="GET /a/x/y"
+  leave="/a/*rest"
+  steps={[
+    { name: "'a'", note: "hijo estático: desciende" },
+    { name: "'x' → :b", note: "captura b = 'x' y desciende" },
+    { name: "'y' = 'c'?", note: "callejón sin salida: retrocede y descarta b", miss: true },
+    { name: "*rest", note: "captura rest = 'x/y'" },
+  ]}
+/>
 
-Cuando el matching llega a un nodo que tiene handlers pero ninguno
-para este método, se detiene y reporta `405` con los métodos de ese
-nodo. No sigue buscando otro patrón que aceptara el método.
+## Por qué un método que no coincide no provoca un retroceso
 
-La alternativa — seguir buscando hasta que algún patrón acepte el
-método — significaría que `POST /users/me` podría ser servido por
-`/users/:id` mientras que `GET /users/me` es servido por `/users/me`.
-Un mismo path resolvería a rutas distintas según el verbo, lo cual es
-más difícil de razonar que un `405`. La regla que eligió Arcton es que
-el path matcheado más específico es dueño de la URL, para cada método.
-[Precedence](../routing/precedence.mdx) muestra cómo se ve eso desde
-afuera.
+Cuando la búsqueda llega a un nodo que tiene handlers, pero ninguno para
+este método, se detiene e informa un `405` con los métodos de ese nodo. No
+sigue buscando otro patrón que acepte el método.
+
+La alternativa, continuar hasta que algún patrón acepte el método,
+significaría que `/users/:id` podría atender `POST /users/me` mientras que
+`/users/me` atiende `GET /users/me`. Un mismo path llevaría a rutas
+distintas según el verbo, lo cual es más difícil de entender que un `405`.
+La regla que eligió Arcton es que el path más específico que coincide se
+queda con la URL, para todos los métodos.
+[Precedencia de rutas](../routing/precedence.mdx) muestra cómo se ve eso
+desde fuera.
 
 ## Normalización y decodificación
 
-Los segmentos vacíos se descartan antes de matchear, así que
-`/users`, `/users/` y `/users//` son el mismo path. Eso elimina la
-configuración de slash final como concepto.
+Los segmentos vacíos se descartan antes de la búsqueda, así que `/users`,
+`/users/` y `/users//` son el mismo path. Eso hace innecesaria cualquier
+configuración de la barra final.
 
-Solo los valores de parámetro capturados se decodean con
-percent-decoding, y solo después de que el path ya matcheó. Decodear
-primero le permitiría a un `%2F` codificado inventar un límite de
-segmento que el cliente nunca envió. Un valor cuya secuencia de escape
-es inválida se pasa crudo en vez de fallar el request, ya que un
-escape inválido en un parámetro no es motivo para rechazar una ruta
-que por lo demás matcheó.
+El texto codificado con porcentaje solo se decodifica en los valores de
+parámetro capturados, y solo después de que el path ya coincidió.
+Decodificar antes permitiría que un `%2F` codificado inventara un límite
+de segmento que el cliente nunca envió. Un valor cuya secuencia de escape
+es inválida se pasa en crudo en vez de hacer fallar la request, ya que un
+escape inválido en un parámetro no es motivo para rechazar una ruta que
+por lo demás coincidió.
 
-## Validation al registrarse
+## Validación en el registro
 
-Los paths de las rutas se parsean y verifican cuando se registran: el
-slash inicial, la ausencia de `//`, el nombrado de parámetros, que un
-wildcard sea el último, nombres de parámetro duplicados, segmentos
-static que sobreviven un round trip por `URL`, y pares de método y
-path duplicados.
+Los paths de las rutas se analizan y comprueban cuando se registran: la
+barra inicial, la ausencia de `//`, los nombres de los parámetros, que un
+wildcard sea el último segmento, los nombres de parámetro duplicados, que
+los segmentos estáticos se conserven intactos al pasar por `URL`, y los
+pares de método y path duplicados.
 
-Hacer esto al registrarse hace que el proceso falle al arrancar con un
+Hacerlo en el registro significa que el proceso falla al arrancar con un
 mensaje que nombra la ruta, en vez de servir una ruta que nunca puede
-matchear. Ver [Registration errors](../errors/registration-errors.mdx).
+coincidir. Consulta
+[Errores de registro](../errors/registration-errors.mdx).
 
 ## Lo que el router no sabe
 
-El router guarda un handler por método por nodo, y nada más. Nunca
-escuchó hablar de middleware, scopes, providers o validation: para
-cuando un handler llega al árbol, toda su cadena ya está incorporada
-en él. Eso es lo que mantiene el matching como un recorrido y una
-búsqueda, y es por qué un scope puede existir como un concepto de
-tiempo de registro sin que el matcher gane un segundo lenguaje de
-patrones. Ver [Pipeline](./pipeline.mdx).
+El router guarda un handler por método y por nodo, y nada más. No sabe que
+existen el middleware, los scopes, los providers ni la validación: cuando
+un handler llega al árbol, ya lleva incorporada toda su cadena. Eso es lo
+que reduce la búsqueda a un recorrido y una consulta, y es la razón por la
+que un scope puede existir como un concepto del registro sin que el router
+necesite un segundo lenguaje de patrones. Consulta
+[Pipeline](./pipeline.mdx).

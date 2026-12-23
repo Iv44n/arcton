@@ -1,10 +1,10 @@
 ---
 title: Body
-description: Valida el body de una request con un esquema y accede al resultado parseado y validado como `ctx.body`.
+description: Valida el body de una request con un schema y accede al resultado analizado y validado en `ctx.body`.
 ---
 
-Declarar un esquema de `body` en las opciones de una ruta te da `ctx.body` — el body
-de la request, parseado según su `Content-Type` y validado contra tu esquema:
+Declarar un schema de `body` en las opciones de una ruta te da `ctx.body`: el body
+de la request, analizado según su `Content-Type` y validado con tu schema:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -23,17 +23,17 @@ app.post("/users", {
 app.listen();
 ```
 
-`ctx.body` solo aparece — y solo pasa el type-check — en una ruta que declaró un
-esquema de `body` de esta forma. Una ruta sin uno directamente no tiene `ctx.body`.
+`ctx.body` solo existe, también para TypeScript, en una ruta que haya declarado un
+schema de `body` de esta forma. Una ruta sin él no tiene `ctx.body` en absoluto.
 
-## Body no es solo JSON
+## El body no es solo JSON
 
-Una ruta acepta `application/json` y nada más por defecto. Cualquier otro media
-type — `text/plain`, un body de formulario, incluso un subtipo `+json` como
-`application/vnd.api+json` — responde `415` antes de parsear nada, a menos que la
-ruta lo declare explícitamente con
-[`content`](#aceptar-media-types-específicos). El esquema valida contra el valor al
-que ese media type parsee, así que una ruta puede recibir texto plano:
+Por defecto, una ruta acepta `application/json` y nada más. Cualquier otro media
+type (`text/plain`, un body de formulario, incluso un subtipo `+json` como
+`application/vnd.api+json`) recibe un `415` antes de que se analice nada, a menos
+que la ruta lo declare explícitamente con
+[`content`](#accepting-specific-media-types). Tu schema valida el valor que resulte
+de analizar ese media type, así que una ruta puede recibir texto plano:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -65,15 +65,15 @@ app.post("/upload", {
 app.listen();
 ```
 
-Qué valores de `Content-Type` parsean a qué valor de JavaScript — y qué pasa cuando
-el `Content-Type` de la request no es uno que Arcton sepa parsear — está cubierto en
-[Parsers de Body](./body-parsers.mdx).
+En [Parsers del body](./body-parsers.mdx) se explica qué valor de JavaScript produce
+cada `Content-Type`, y qué pasa cuando el `Content-Type` de la request no es uno que
+Arcton sepa interpretar.
 
-## Bodies opcionales
+## Bodies opcionales [#optional-bodies]
 
 Un `body` es obligatorio por defecto: una request sin body se rechaza antes de
-que corra tu schema. Para aceptarla también, pasa `{ schema, optional: true }`
-en lugar de un schema pelado:
+que se ejecute tu schema. Para aceptarla también, pasa `{ schema, optional: true }`
+en lugar del schema directamente:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -92,21 +92,22 @@ app.post("/reviews/:id/dismiss", {
 app.listen();
 ```
 
-Una request que no trae body se salta el parseo y la validación, y `ctx.body`
-es `undefined` — no se convierte en `{}`, y el schema nunca lo ve. El tipo lo
+Una request que no trae body se salta el análisis y la validación, y `ctx.body`
+es `undefined`: no se convierte en `{}`, y el schema nunca lo ve. El tipo lo
 refleja: `ctx.body` es la salida del schema o `undefined`. Una request que sí
 trae body se trata exactamente igual que antes: `{}` pasa por el schema, un JSON
-malformado sigue siendo `400`, un `Content-Type` no soportado sigue siendo `415`.
+mal formado sigue siendo un `400` y un `Content-Type` no admitido sigue siendo un
+`415`.
 
-"Sin body" significa que la request no trae ninguno — un header `Content-Type`
+"Sin body" significa que la request no trae ninguno; un header `Content-Type`
 por sí solo no cuenta como body.
 
-## Aceptar media types específicos
+## Aceptar media types específicos [#accepting-specific-media-types]
 
-Un `schema` pelado acepta únicamente `application/json`. Para aceptar otros media
-types, o varios, cada uno con su propio schema, usa `content` en lugar de `schema`.
-`content` reemplaza ese valor por defecto, así que lista también `application/json`
-si la ruta debe seguir aceptándolo:
+Un `schema` por sí solo acepta únicamente `application/json`. Para aceptar otros
+media types, o varios, cada uno con su propio schema, usa `content` en lugar de
+`schema`. `content` reemplaza ese valor por defecto, así que incluye también
+`application/json` si la ruta debe seguir aceptándolo:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -127,28 +128,29 @@ app.post("/webhook", {
 app.listen();
 ```
 
-Una request cuyo `Content-Type` no está listado responde `415` antes de parsear
-nada. La comparación ignora mayúsculas y parámetros como `; charset=`, y por lo
-demás es exacta: `application/vnd.api+json` no coincide con `application/json`.
-El media type que coincidió es `ctx.contentType`, y `ctx.body` es la salida del
-schema de ese media type — por eso su tipo es la unión de las salidas. Acotar
-`ctx.body` a partir de `ctx.contentType` todavía no se verifica en tipos.
+Una request cuyo `Content-Type` no está en la lista recibe un `415` antes de que se
+analice nada. La comparación ignora las mayúsculas y los parámetros como
+`; charset=`, y por lo demás es exacta: `application/vnd.api+json` no coincide con
+`application/json`. El media type que coincidió es `ctx.contentType`, y `ctx.body` es
+la salida del schema de ese media type, por lo que su tipo es la unión de las
+salidas. TypeScript todavía no acota el tipo de `ctx.body` a partir de
+`ctx.contentType`.
 
 `content` solo decide qué media types acepta la ruta; no le enseña a Arcton a
-leer nuevos. Un media type sin parser integrado, como `text/csv`, sigue
+leer otros nuevos. Un media type sin parser integrado, como `text/csv`, sigue
 necesitando un
-[`app.parser()`](./body-parsers.mdx#registering-your-own-parser) — sin uno
-responde `415`; registrar uno nunca cambia lo que acepta un `schema` pelado.
-`optional: true` funciona igual que con `schema`: una request sin
+[`app.parser()`](./body-parsers.mdx#registering-your-own-parser): sin él, la
+respuesta es `415`. Registrar uno nunca cambia lo que acepta un `schema` por sí
+solo. `optional: true` funciona igual que con `schema`: una request sin
 body deja `ctx.body` y `ctx.contentType` en `undefined`. Usa `schema` o
 `content`, nunca ambos. [OpenAPI](../integrations/openapi.mdx) documenta cada
-media type listado con su schema.
+media type de la lista con su schema.
 
-## Limitar el tamaño del body
+## Limitar el tamaño del body [#limiting-the-body-size]
 
 Cada ruta acepta bodies de hasta `listen({ maxBodySize })`, que por defecto es
-128 MiB. Es generoso para una subida de archivos y demasiado para un endpoint
-JSON: un body se lee a memoria antes de validarse. Baja el límite global, y
+128 MiB. Es un límite generoso para una subida de archivos y excesivo para un
+endpoint JSON: el body se lee en memoria antes de validarse. Baja el límite global y
 súbelo solo donde haga falta con el `maxBodySize` propio de la ruta:
 
 ```ts
@@ -169,14 +171,14 @@ app.post("/notes", async (ctx) => ctx.request.json());
 app.listen({ maxBodySize: 1024 * 1024 });
 ```
 
-El límite de una ruta reemplaza al global en cualquier dirección. Un body que
-lo excede se responde con `413`: antes de que corra el handler cuando declara
-un `Content-Length`, y apenas se cruza el límite cuando es chunked. El límite
-aplica igual en Bun y en Node.js.
+El límite de una ruta reemplaza al global, tanto para subirlo como para bajarlo. Un
+body que lo supera recibe un `413`: antes de que se ejecute el handler si declara
+un `Content-Length`, y en cuanto se supera el límite si se envía por fragmentos
+(chunked). El límite se aplica igual en Bun y en Node.js.
 
 ## Orden
 
-`body` se valida al final, después de `params` y `query` — ver
-[Descripción general de validación](./overview.mdx). Un esquema de body que falla
-responde con `400` de la misma forma que las fallas de params o query — ver
+`body` se valida al final, después de `params` y `query`; consulta
+[Visión general de la validación](./overview.mdx). Un schema de body que falla
+responde con `400`, igual que los fallos de params o query; consulta
 [Errores de validación](./validation-errors.mdx).

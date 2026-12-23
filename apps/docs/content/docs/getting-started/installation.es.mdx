@@ -1,9 +1,9 @@
 ---
 title: Instalación
-description: Genera un nuevo proyecto de Arcton con el CLI y elige un runtime y un package manager.
+description: Genera un nuevo proyecto de Arcton con el CLI y elige un runtime y un gestor de paquetes.
 ---
 
-La forma más rápida de empezar un proyecto de Arcton es el scaffold interactivo. Elige el comando que corresponda al package manager que ya tengas:
+La forma más rápida de empezar un proyecto de Arcton es el generador de proyectos interactivo. Elige el comando que corresponda al gestor de paquetes que ya tengas:
 
 ```bash
 bun create arcton
@@ -17,27 +17,27 @@ npm create arcton
 pnpm create arcton
 ```
 
-También puedes ejecutarlo directamente a través del CLI de `arcton`:
+También puedes ejecutarlo directamente con el CLI de `arcton`:
 
 ```bash
 bunx arcton create my-arcton-app
 ```
 
-Pasar un nombre (`my-arcton-app` arriba) te salta el prompt de nombre de proyecto.
+Si pasas un nombre (`my-arcton-app` en el ejemplo anterior), se omite la pregunta del nombre del proyecto.
 
-## Qué pregunta el scaffold
+## Qué pregunta el generador
 
-El CLI recorre un pequeño conjunto de prompts:
+El CLI hace unas pocas preguntas:
 
-- **Nombre del proyecto** — se usa para la carpeta y para el `package.json` generado.
-- **Runtime** — Bun o Node.js. Esto determina qué template se copia y si `@arcton/adapter-node` se agrega como dependencia.
-- **Package manager** — bun, pnpm o npm, usado solo para elegir el comando de instalación que te ofrece ejecutar.
-- **¿Instalar dependencias ahora?** — opcional; siempre puedes instalar más tarde.
+- **Nombre del proyecto**: se usa para la carpeta y para el `package.json` generado.
+- **Runtime**: Bun o Node.js. Determina qué plantilla se copia y si `@arcton/adapter-node` se agrega como dependencia.
+- **Gestor de paquetes**: bun, pnpm o npm. Solo se usa para elegir el comando de instalación que te ofrece ejecutar.
+- **¿Instalar las dependencias ahora?**: opcional; siempre puedes instalarlas más tarde.
 
-Cuando termina, imprime los próximos comandos a ejecutar (`cd` al proyecto, instalar si te saltaste ese paso, y luego el script de dev).
+Cuando termina, imprime los siguientes comandos que debes ejecutar (`cd` al proyecto, la instalación si te saltaste ese paso y luego el script `dev`).
 
 ## Próximos pasos
 
-Ver [Estructura del proyecto](./project-structure.mdx) para ver qué se generó,
-[Tu primer servidor](./first-server.mdx) para ver el código que ya está ahí,
+Consulta [Estructura del proyecto](./project-structure.mdx) para ver qué se generó,
+[Tu primer servidor](./first-server.mdx) para ver el código que ya está ahí
 y [Desarrollo](./development.mdx) para ejecutarlo.

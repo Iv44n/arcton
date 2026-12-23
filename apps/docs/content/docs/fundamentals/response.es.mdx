@@ -1,9 +1,9 @@
 ---
-title: Response
-description: Cómo el valor de retorno de un handler se convierte en una response HTTP, y cómo darle forma al status, los headers y las cookies.
+title: Respuesta
+description: Cómo el valor que devuelve un handler se convierte en una respuesta HTTP, y cómo definir el status, los headers y las cookies.
 ---
 
-Un handler devuelve lo que sea que deba contener la response, y Arcton lo mapea a un
+Un handler devuelve lo que deba contener la respuesta, y Arcton lo convierte en un
 `Response`:
 
 ```ts
@@ -21,25 +21,25 @@ app.listen();
 
 ## El mapeo completo
 
-| Devuelto                                                                                          | Body                                                 | `Content-Type` inferido                                                                                            |
-| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `Response`                                                                                        | pasa tal cual; `ctx.response` se ignora por completo | —                                                                                                                  |
-| `string`                                                                                          | el string                                            | `text/plain; charset=UTF-8`                                                                                        |
-| objeto plano o array                                                                              | `JSON.stringify(...)`                                | `application/json; charset=UTF-8`                                                                                  |
-| `Blob`                                                                                            | el blob                                              | `blob.type`, o `application/octet-stream` cuando está vacío                                                        |
-| `FormData`                                                                                        | el form data                                         | ninguno — se elimina un `Content-Type` explícito para que el runtime pueda generar su propio boundary de multipart |
-| `URLSearchParams`                                                                                 | los params                                           | ninguno inferido (el runtime define `application/x-www-form-urlencoded;charset=UTF-8`)                             |
-| `ArrayBuffer`, o cualquier view de uno (`Uint8Array`, `Int32Array`, `DataView`, `Buffer` de Node) | los bytes                                            | `application/octet-stream`                                                                                         |
-| `ReadableStream`                                                                                  | en streaming                                         | `application/octet-stream`                                                                                         |
-| iterable asíncrono u objeto generador (generador asíncrono, `Readable` de Node, …)                | en streaming, ver [Streaming](#streaming)            | `application/octet-stream`                                                                                         |
-| `null`, `undefined`, o sin retorno                                                                | vacío                                                | ninguno                                                                                                            |
+| Valor devuelto                                                                                     | Body                                                 | `Content-Type` inferido                                                                                             |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `Response`                                                                                         | pasa tal cual; `ctx.response` se ignora por completo | —                                                                                                                   |
+| `string`                                                                                           | el string                                            | `text/plain;charset=utf-8`                                                                                         |
+| objeto plano o array                                                                               | `JSON.stringify(...)`                                | `application/json;charset=utf-8`                                                                                   |
+| `Blob`                                                                                             | el blob                                              | `blob.type`, o `application/octet-stream` cuando está vacío                                                         |
+| `FormData`                                                                                         | los datos del formulario                             | ninguno: se elimina un `Content-Type` explícito para que el runtime pueda generar su propio boundary de multipart   |
+| `URLSearchParams`                                                                                  | los parámetros                                       | ninguno inferido (el runtime establece `application/x-www-form-urlencoded;charset=UTF-8`)                           |
+| `ArrayBuffer`, o cualquier vista de uno (`Uint8Array`, `Int32Array`, `DataView`, `Buffer` de Node) | los bytes                                            | `application/octet-stream`                                                                                          |
+| `ReadableStream`                                                                                   | en streaming                                         | `application/octet-stream`                                                                                          |
+| iterable asíncrono u objeto generador (generador asíncrono, `Readable` de Node, …)                 | en streaming, consulta [Streaming](#streaming)       | `application/octet-stream`                                                                                          |
+| `null`, `undefined` o sin valor devuelto                                                           | vacío                                                | ninguno                                                                                                             |
 
-Un `ctx.response.headers.set('Content-Type', ...)` explícito siempre gana sobre el
+Un `ctx.response.headers.set('Content-Type', ...)` explícito siempre prevalece sobre el
 inferido, con una excepción:
 
 <Callout type="warn">
   Devolver `FormData` descarta cualquier `Content-Type` que hayas definido tú
-  mismo — Arcton lo elimina para que el runtime pueda generar su propio header
+  mismo: Arcton lo elimina para que el runtime pueda generar su propio header
   `multipart/form-data; boundary=...`. Puedes definir otros headers libremente;
   el boundary tiene que venir del runtime.
 </Callout>
@@ -47,7 +47,7 @@ inferido, con una excepción:
 <Callout type="warn">
   `Map`, `Set`, `WeakMap` y `WeakSet` no se pueden serializar: devolver uno
   lanza un error en lugar de responder `200` con `{}`. El mensaje del error te
-  indica convertirlo antes — devuelve `Object.fromEntries(myMap)` o
+  indica que lo conviertas antes: devuelve `Object.fromEntries(myMap)` o
   `[...mySet]`. Los arrays, los objetos planos y los valores con `toJSON()` (un
   `Date`, por ejemplo) se serializan a JSON como siempre.
 </Callout>
@@ -55,7 +55,7 @@ inferido, con una excepción:
 ## Status
 
 `ctx.response.status` define el status; por defecto es `200`. Un status que
-no sea un entero entre `200` y `599` lanza
+no sea un entero entre `200` y `599` lanza el error
 `Invalid response status N: must be an integer between 200 and 599`.
 
 ```ts
@@ -73,17 +73,17 @@ app.listen();
 ```
 
 <Callout type="warn">
-  Define `ctx.response.status` antes de que la response se materialice — en el
-  handler, o antes de llamar a `await next()` en el middleware. Definirlo
-  después lanza un error, porque para ese momento ya es parte de un `Response`
+  Define `ctx.response.status` antes de que la respuesta se materialice, ya sea en
+  el handler o antes de llamar a `await next()` en el middleware. Definirlo
+  después lanza un error, porque en ese momento ya forma parte de un `Response`
   real, cuyo `status` no se puede reasignar.
 </Callout>
 
-`204`, `205` y `304` fuerzan un body vacío: se descarta un `Content-Type` inferido,
-pero un `Content-Type` que hayas definido explícitamente sobrevive. Un iterable
-en streaming devuelto con uno de estos status igual se avanza hasta su primer
-`yield` — que es donde pudo haber definido ese status — y luego se cierra con
-`return()`, así que su `finally` se ejecuta y no se envía ningún body.
+`204`, `205` y `304` fuerzan un body vacío: se descarta el `Content-Type` inferido,
+pero se conserva el que hayas definido explícitamente. Aunque devuelvas un iterable
+en streaming con uno de estos status, Arcton lo avanza hasta su primer `yield`, que es
+donde pudo haber definido ese status, y luego lo cierra con `return()`, así que su
+`finally` se ejecuta y no se envía ningún body.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -99,9 +99,9 @@ app.listen();
 
 ## Streaming
 
-Un handler puede devolver un iterable asíncrono — un generador asíncrono, un
-`Readable` de Node, cualquier cosa con `Symbol.asyncIterator` — o un objeto
-generador, y Arcton lo envía en streaming como body de la response. Cada chunk
+Un handler puede devolver un iterable asíncrono (un generador asíncrono, un
+`Readable` de Node, cualquier cosa con `Symbol.asyncIterator`) o un objeto
+generador, y Arcton lo envía en streaming como body de la respuesta. Cada chunk
 debe ser un `string` (se envía como UTF-8), cualquier `ArrayBufferView` o un
 `ArrayBuffer`. Cualquier otro tipo de chunk hace fallar el stream con un
 `TypeError`.
@@ -133,33 +133,33 @@ app.get("/events", async function* (ctx) {
 app.listen();
 ```
 
-Algunas cosas a tener en cuenta:
+Algunas cosas que debes tener en cuenta:
 
 - **Backpressure.** Arcton pide un chunk al iterable por cada chunk que lee el
   cliente, así que un cliente lento frena al generador en lugar de acumular
   datos en memoria sin límite.
-- **Desconexiones.** Cuando el cliente se va, Arcton llama al `return()` del
+- **Desconexiones.** Cuando el cliente se desconecta, Arcton llama al `return()` del
   iterador, de modo que se ejecuta el bloque `finally` del generador. Pon ahí la
-  limpieza — cerrar una suscripción, limpiar un timer.
-- **Status y headers van antes del primer `yield`.** Arcton avanza el iterable
-  hasta su primer valor antes de construir la response. El código previo al primer
+  limpieza, como cerrar una suscripción o cancelar un temporizador.
+- **El status y los headers van antes del primer `yield`.** Arcton avanza el iterable
+  hasta su primer valor antes de construir la respuesta. El código previo al primer
   `yield` puede definir `ctx.response.status` y `ctx.response.headers`, y un
-  error lanzado ahí se trata como cualquier otro error de handler: lo ve el
+  error lanzado ahí se trata como cualquier otro error de un handler: lo recibe el
   `try`/`catch` de un middleware, luego
-  [`onError()`](../errors/global-error-handler.mdx) y por último un `500`. Una
-  vez enviado el primer chunk, el status y los headers quedan fijos, y un error
-  aborta el stream. Esto vale para el resultado de un handler, para un
-  middleware que corta el pipeline o reemplaza el body, y para un body devuelto
+  [`onError()`](../errors/global-error-handler.mdx) y por último se responde un
+  `500`. Una vez enviado el primer chunk, el status y los headers quedan fijos, y un
+  error aborta el stream. Esto se aplica al resultado de un handler, a un
+  middleware que corta la cadena o reemplaza el body, y a un body devuelto
   por `onError()`.
 - **Igual en Bun y Node.js.** Los chunks se normalizan a bytes, así que un chunk
   `string` se comporta igual en ambos runtimes.
 
-## Definiendo cookies
+## Definir cookies
 
-`ctx.response.headers` es un objeto `Headers` real — `.append('Set-Cookie', ...)`
-agrega una cookie sin pisar las que ya estén definidas, así que varias cookies
-funcionan llamándolo más de una vez. Esto funciona tanto si lo haces en el handler
-como en middleware después de `await next()`:
+`ctx.response.headers` es un objeto `Headers` real: `.append('Set-Cookie', ...)`
+agrega una cookie sin sobrescribir las que ya estén definidas, así que para definir
+varias basta con llamarlo más de una vez. Funciona tanto en el handler como en un
+middleware después de `await next()`:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -177,8 +177,9 @@ app.get("/", () => ({ ok: true }));
 app.listen();
 ```
 
-Que la mutación de headers después de `await next()` llegue al cliente de esta forma
-— y que el status solo se pueda definir antes de ese punto — viene de cómo
-`ctx.response` se materializa en una response real a medida que el pipeline se
-desenrolla. Ver [Ciclo de vida de la request](./request-lifecycle.mdx) y
-[Modificando responses](../middleware/modifying-responses.mdx) para ese mecanismo.
+Que los cambios en los headers posteriores a `await next()` lleguen así al cliente, y
+que el status solo se pueda definir antes de ese punto, se debe a cómo
+`ctx.response` se materializa en una respuesta real mientras el pipeline se recorre de
+vuelta. Consulta [Ciclo de vida de una request](./request-lifecycle.mdx) y
+[Modificar respuestas](../middleware/modifying-responses.mdx) para conocer ese
+mecanismo.

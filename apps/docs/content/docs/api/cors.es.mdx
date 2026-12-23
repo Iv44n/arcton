@@ -1,11 +1,11 @@
 ---
 title: CORS
-description: La factory de middleware cors() y sus opciones, de @arcton/cors.
+description: La función cors(), que crea el middleware de CORS, y sus opciones, de @arcton/cors.
 ---
 
 ## Resumen
 
-Agrega headers de CORS y maneja preflight requests con un solo middleware global:
+Agrega los headers de CORS y responde a las requests de preflight con un solo middleware global:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -25,11 +25,11 @@ app.get("/", () => ({ hello: "world" }));
 app.listen();
 ```
 
-Como `cors()` retorna middleware global sin scope, también cubre las respuestas `404`/`405` (ver [Global middleware](../middleware/global.mdx)).
+Como `cors()` devuelve un middleware global sin scope, también cubre las respuestas `404`/`405` (ver [Middleware global](../middleware/global.mdx)).
 
 ## `cors()`
 
-**Propósito** — construye un middleware de CORS a partir de un conjunto de opciones.
+**Propósito** — crea un middleware de CORS a partir de un conjunto de opciones.
 
 **Firma**
 
@@ -39,29 +39,29 @@ function cors(options?: CorsOptions): Middleware;
 
 **Parámetros**
 
-| Parámetro | Tipo          | Descripción                                        |
-| --------- | ------------- | -------------------------------------------------- |
-| `options` | `CorsOptions` | Opcional. Ver más abajo los campos y sus defaults. |
+| Parámetro | Tipo          | Descripción                                                            |
+| --------- | ------------- | ---------------------------------------------------------------------- |
+| `options` | `CorsOptions` | Opcional. Los campos y sus valores por defecto se describen más abajo. |
 
-**Tipo de retorno** — un [`Middleware`](./middleware-types.mdx), pensado para pasarse a `app.use()`.
+**Tipo de retorno** — un [`Middleware`](./middleware-types.mdx), pensado para pasarlo a `app.use()`.
 
-**Errores** — lanza un `TypeError` en el momento de configuración — no por request — cuando `origin` es `'*'` (su default) y `credentials` es `true`:
+**Errores** — lanza un `TypeError` al configurarlo — no en cada request — cuando `origin` es `'*'` (su valor por defecto) y `credentials` es `true`:
 
 ```
 CORS: credentials cannot be enabled when origin is "*"
 ```
 
-Una respuesta con credenciales no puede usar el origin wildcard; el navegador la rechaza.
+Una respuesta con credenciales no puede usar `*` como origen; el navegador la rechaza.
 
 **Comportamiento**
 
-- Un request sin header `Origin` pasa directo — no es un request de CORS.
-- Un origin permitido no-wildcard se devuelve tal cual en `Access-Control-Allow-Origin`, y se agrega `Vary: Origin`.
-- Un origin no permitido: el request continúa normalmente y no se agrega ningún header de CORS — Arcton no lo bloquea del lado del servidor; el navegador aplica la política de CORS del lado del cliente.
-- Un preflight real (un request `OPTIONS` que trae `Access-Control-Request-Method`) corta la cadena con `204` y los headers de CORS calculados. Si se omiten `methods`/`allowedHeaders`, la respuesta repite el propio `Access-Control-Request-Method` / `Access-Control-Request-Headers` del request.
-- `preflight: false` desactiva el corte automático con `204` — un preflight real entonces llega a `next()` como cualquier otro request — pero los headers de CORS igual se agregan a lo que la ruta termine devolviendo.
+- Una request sin header `Origin` pasa sin cambios — no es una request de CORS.
+- Un origen permitido de forma explícita (no mediante `*`) se devuelve tal cual en `Access-Control-Allow-Origin`, y se agrega `Vary: Origin`.
+- Con un origen no permitido, la request continúa normalmente y no se agrega ningún header de CORS — Arcton no la bloquea en el servidor; es el navegador el que aplica la política de CORS en el cliente.
+- Un preflight real (una request `OPTIONS` con `Access-Control-Request-Method`) corta la cadena con un `204` y los headers de CORS calculados. Si se omiten `methods`/`allowedHeaders`, la respuesta repite el `Access-Control-Request-Method` / `Access-Control-Request-Headers` de la propia request.
+- `preflight: false` desactiva la respuesta automática con `204` — un preflight real llega entonces a `next()` como cualquier otra request — pero los headers de CORS se siguen agregando a lo que devuelva la ruta.
 - `credentials: true` agrega `Access-Control-Allow-Credentials: true`.
-- Un `exposedHeaders` no vacío setea `Access-Control-Expose-Headers`, unido con `, `.
+- Un `exposedHeaders` no vacío establece `Access-Control-Expose-Headers`, con los valores unidos por `, `.
 
 ## `CorsOptions`
 
@@ -83,15 +83,15 @@ interface CorsOptions {
 
 **Campos**
 
-| Campo            | Tipo         | Default | Descripción                                                                                                                                            |
-| ---------------- | ------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `origin`         | `CorsOrigin` | `'*'`   | Qué origins están permitidos. Ver `CorsOrigin` más abajo.                                                                                              |
-| `methods`        | `string[]`   | —       | Se envía como `Access-Control-Allow-Methods` en un preflight. Si se omite, el preflight repite el propio `Access-Control-Request-Method` del request.  |
-| `allowedHeaders` | `string[]`   | —       | Se envía como `Access-Control-Allow-Headers` en un preflight. Si se omite, el preflight repite el propio `Access-Control-Request-Headers` del request. |
-| `exposedHeaders` | `string[]`   | —       | Se envía como `Access-Control-Expose-Headers` en la respuesta real.                                                                                    |
-| `credentials`    | `boolean`    | `false` | Agrega `Access-Control-Allow-Credentials: true`. No se puede combinar con `origin: '*'`.                                                               |
-| `maxAge`         | `number`     | —       | Se envía como `Access-Control-Max-Age` en un preflight.                                                                                                |
-| `preflight`      | `boolean`    | `true`  | Si un preflight real se responde automáticamente con `204`.                                                                                            |
+| Campo            | Tipo         | Por defecto | Descripción                                                                                                                                              |
+| ---------------- | ------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin`         | `CorsOrigin` | `'*'`       | Qué orígenes están permitidos. Ver `CorsOrigin` más abajo.                                                                                               |
+| `methods`        | `string[]`   | —           | Se envía como `Access-Control-Allow-Methods` en un preflight. Si se omite, el preflight repite el `Access-Control-Request-Method` de la propia request.  |
+| `allowedHeaders` | `string[]`   | —           | Se envía como `Access-Control-Allow-Headers` en un preflight. Si se omite, el preflight repite el `Access-Control-Request-Headers` de la propia request. |
+| `exposedHeaders` | `string[]`   | —           | Se envía como `Access-Control-Expose-Headers` en la respuesta real.                                                                                      |
+| `credentials`    | `boolean`    | `false`     | Agrega `Access-Control-Allow-Credentials: true`. No se puede combinar con `origin: '*'`.                                                                 |
+| `maxAge`         | `number`     | —           | Se envía como `Access-Control-Max-Age` en un preflight.                                                                                                  |
+| `preflight`      | `boolean`    | `true`      | Indica si un preflight real se responde automáticamente con `204`.                                                                                       |
 
 ## `CorsOrigin`
 
@@ -104,7 +104,7 @@ type CorsOrigin =
   "*" | string | string[] | ((origin: string, request: Request) => boolean);
 ```
 
-**Comportamiento** — `'*'` permite cualquier origin (y no se puede combinar con `credentials: true`). Un `string` permite exactamente ese origin. Un `string[]` permite cualquier origin de la lista. Una función recibe el valor del header `Origin` del request y el `Request` mismo, y retorna si está permitido — evaluada por cada request.
+**Comportamiento** — `'*'` permite cualquier origen (y no se puede combinar con `credentials: true`). Un `string` permite exactamente ese origen. Un `string[]` permite cualquier origen de la lista. Una función recibe el valor del header `Origin` de la request y el propio `Request`, y devuelve si está permitido — se evalúa en cada request.
 
 **Ejemplo**
 

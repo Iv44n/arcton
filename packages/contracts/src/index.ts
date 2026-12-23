@@ -25,6 +25,7 @@ export type {
   RuntimeCapabilities,
   RuntimeHandler,
   RuntimeRequestContext,
+  RuntimeRoute,
   RuntimeServeOptions,
   RuntimeServer,
   RuntimeUpgradeOptions,

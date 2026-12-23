@@ -47,7 +47,7 @@ type Middleware<
 ) => Promise<Body | void> | Body | void;
 ```
 
-**Behavior:** the generic parameter order — `P, Q, TBody, TProvided` — is load-bearing: it matches [`Context`](./context.mdx)'s own order. Code before `await next()` runs on the way in; code after runs on the way out. Returning a value without calling `next()` short-circuits the pipeline — nothing downstream runs. See [Execution order](../middleware/execution-order.mdx).
+**Behavior:** the generic parameter order — `P, Q, TBody, TProvided` — is load-bearing: it matches [`Context`](./context.mdx)'s own order. Code before `await next()` runs on the way in; code after runs on the way out. Returning a value without calling `next()` short-circuits the pipeline — nothing downstream runs. A middleware declaring only `ctx` continues when it returns nothing; one declaring `next` has to call it or return a value. See [Execution order](../middleware/execution-order.mdx).
 
 ## NextFunction
 

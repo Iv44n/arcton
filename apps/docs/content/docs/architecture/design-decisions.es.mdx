@@ -1,203 +1,201 @@
 ---
-title: Design Decisions
-description: Un índice de las decisiones que le dan forma a la API de Arcton, cada una con el razonamiento detrás.
+title: Decisiones de diseño
+description: Un índice de las decisiones que dan forma a la API de Arcton, cada una con el razonamiento que la sustenta.
 ---
 
-Cada entrada aquí es una decisión que razonablemente podría haber ido
-de otra manera. Esta página dice qué se eligió y por qué; la página
+Cada entrada de esta página es una decisión que razonablemente podría
+haber sido otra. Aquí se indica qué se eligió y por qué; la página
 enlazada tiene el detalle.
 
 ## El orden de registro decide el pipeline de una ruta
 
-Una ruta corre el middleware y los providers registrados antes que
-ella, capturados como un snapshot cuando se crea la ruta.
+Una ruta ejecuta el middleware y los providers registrados antes que
+ella, guardados en una copia fija cuando se crea la ruta.
 
-La alternativa — aplicar cada `use()` a cada ruta sin importar la
-posición — era el comportamiento original, y se volvió inconsistente
-apenas `provide()` introdujo contexto tipado, porque el tipo de `ctx`
+La alternativa, aplicar cada `use()` a todas las rutas sin importar la
+posición, era el comportamiento original, y se volvió inconsistente en
+cuanto `provide()` introdujo el contexto tipado, porque el tipo de `ctx`
 depende necesariamente de lo que vino antes. En vez de mantener dos
 reglas de orden distintas, una para los tipos y otra para el runtime,
-ambas se convirtieron en la misma regla.
+ambas se unificaron en la misma regla.
 
-→ [Execution order](../middleware/execution-order.mdx)
+→ [Orden de ejecución](../middleware/execution-order.mdx)
 
-## El middleware global sigue corriendo en 404 y 405
+## El middleware global también corre en 404 y 405
 
-La regla del snapshot es relativa a una ruta, y esas respuestas no
-tienen ninguna ruta. Como las cosas que viven en el middleware global
-— CORS, logging, request ids — solo son correctas si cubren cada
-respuesta, el middleware sin scope aplica ahí sin importar dónde se
-registró.
+La regla de la copia fija es relativa a una ruta, y esas respuestas no
+tienen ninguna. Como las tareas propias del middleware global (CORS,
+logs, ids de request) solo son correctas si cubren todas las respuestas,
+el middleware sin scope se aplica ahí sin importar dónde se registró.
 
-→ [Global middleware](../middleware/global.mdx)
+→ [Middleware global](../middleware/global.mdx)
 
-## El path más específico es dueño de la URL, para cada método
+## El path más específico se queda con la URL, para todos los métodos
 
-Cuando el matching llega a un nodo con handlers pero ninguno para el
-método del request, responde `405` en vez de seguir buscando otro
-patrón que lo aceptara. De lo contrario, una misma URL podría resolver
-a rutas distintas según el verbo.
+Cuando la búsqueda de la ruta llega a un nodo con handlers, pero ninguno
+para el método de la request, responde `405` en vez de seguir buscando
+otro patrón que lo acepte. De lo contrario, una misma URL podría llevar a
+rutas distintas según el verbo.
 
-→ [Precedence](../routing/precedence.mdx)
+→ [Precedencia de rutas](../routing/precedence.mdx)
 
-## Las rutas viven en un árbol con tres slots fijos
+## Las rutas viven en un árbol con tres huecos fijos
 
-Hijos static en un map, un slot dynamic, un slot wildcard. La
-prioridad está codificada en la estructura en vez de en un
-ordenamiento, las búsquedas no escalan con la cantidad de rutas, y el
-resultado nunca depende del orden de registro.
+Los hijos estáticos en un mapa, un hueco dinámico y un hueco wildcard. La
+prioridad está codificada en la estructura y no en un ordenamiento, el
+costo de las búsquedas no crece con la cantidad de rutas y el resultado
+nunca depende del orden de registro.
 
-→ [Router](./router.mdx)
+→ [El router por dentro](./router.mdx)
 
-## Montar fusiona árboles al registrarse
+## Montar fusiona los árboles en el registro
 
-Un router anidado cuesta una pasada de matching por nivel en cada
+Un router anidado cuesta una pasada de búsqueda por nivel en cada
 request. Fusionar cuesta un solo injerto al arrancar y nada después, y
 hace que los conflictos salgan a la luz de inmediato.
 
-→ [Module composition](./module-composition.mdx)
+→ [Composición de módulos](./module-composition.mdx)
 
 ## Un módulo es una aplicación
 
-En vez de un tipo `Router` separado, un módulo es una instancia de
-`Arcton()` con un prefix. Una sola API que aprender, y un módulo se
-puede correr de forma independiente durante el desarrollo.
+En vez de un tipo `Router` aparte, un módulo es una instancia de
+`Arcton()` con un prefijo. Hay una sola API que aprender, y un módulo se
+puede ejecutar de forma independiente durante el desarrollo.
 
-→ [Modules](../routing/modules.mdx)
+→ [Módulos](../routing/modules.mdx)
 
-## Middleware, providers y validation comparten una secuencia
+## Middleware, providers y validación comparten una secuencia
 
-Una sola lista ordenada en vez de fases por cada cosa, así que el
-orden en que escribes algo es el orden en que corre, y no hay ninguna
-tabla de precedencia entre tipos de step.
+Hay una sola lista ordenada en vez de una fase por cada tarea, así que el
+orden en que escribes es el orden en que se ejecuta, y no existe una
+tabla de precedencia entre tipos de paso.
 
 → [Pipeline](./pipeline.mdx)
 
 ## Los providers no tienen `next`
 
-Un provider calcula un valor y continúa. Decidir si el resto de la
-cadena corre es trabajo de un middleware, y mantener las dos cosas
-separadas hace que un provider no pueda convertirse accidentalmente en
-control de flujo.
+Un provider calcula un valor y continúa. Decidir si se ejecuta el resto
+de la cadena es trabajo de un middleware, y mantener ambas cosas
+separadas impide que un provider se convierta por accidente en control de
+flujo.
 
-→ [Providers vs middleware](../providers/providers-vs-middleware.mdx)
+→ [Providers o middleware](../providers/providers-vs-middleware.mdx)
 
-## Los valores provistos quedan planos sobre el context
+## Los valores de los providers quedan directamente en el contexto
 
-Los valores de un provider caen directamente sobre el context, así que
+Los valores de un provider se agregan directamente al contexto, así que
 un handler lee `ctx.user`. Agruparlos bajo un namespace agregaría un
-nivel de anidamiento a cada acceso a cambio de evitar colisiones — y
-las colisiones ya se previenen en tiempo de compilación, ya que
-volver a proveer una key existente o uno de los campos base del
-context no pasa el chequeo de tipos.
+nivel de anidamiento a cada acceso a cambio de evitar colisiones, y las
+colisiones ya se previenen al compilar, porque volver a proveer una clave
+existente o uno de los campos base del contexto produce un error de
+tipos.
 
-→ [Typed context](../providers/typed-context.mdx)
+→ [Contexto tipado](../providers/typed-context.mdx)
 
-## Los handlers retornan valores
+## Los handlers devuelven valores
 
-Un valor retornado se mapea a un `Response`, así que un handler se
-mantiene como una función ordinaria que retorna datos: fácil de
-testear, imposible de enviar dos veces. Retornar un `Response` sigue
-disponible para tener control total.
+El valor devuelto se convierte en un `Response`, así que un handler sigue
+siendo una función normal que devuelve datos: fácil de probar e imposible
+de enviar dos veces. Devolver un `Response` sigue siendo posible cuando
+se necesita control total.
 
-→ [Response](../fundamentals/response.mdx)
+→ [Respuesta](../fundamentals/response.mdx)
 
-## `ctx.response` es mutable hasta que el body se finaliza
+## `ctx.response` es mutable hasta que se finaliza el body
 
-El middleware necesita asignar headers después de que el handler ya
-corrió, y un `Response` real no se puede mutar de esa forma. El
-pipeline mantiene un objeto mutable de staging y lo materializa apenas
-un body existe en cualquier capa, que es lo que hace que los cambios
-de headers post-`next()` se mantengan.
+El middleware necesita asignar headers después de que se haya ejecutado
+el handler, y un `Response` real no se puede mutar de esa forma. El
+pipeline mantiene un objeto intermedio mutable y lo materializa en cuanto
+existe un body en cualquier capa, que es lo que hace que se conserven los
+cambios de headers posteriores a `next()`.
 
-El costo aceptado es que el status queda fijo desde ese punto en
-adelante, ya que un `Response` real lo expone como solo lectura.
+El costo aceptado es que el status queda fijo a partir de ese punto, ya
+que un `Response` real lo expone como solo lectura.
 
-→ [Modifying responses](../middleware/modifying-responses.mdx)
+→ [Modificar respuestas](../middleware/modifying-responses.mdx)
 
-## Un `Response` crudo gana sin condiciones
+## Un `Response` en crudo siempre prevalece
 
-Cuando un handler o un middleware retorna un `Response`, se usa tal
-cual — sin fusionar los headers o el status acumulados. Fusionar
-haría que el resultado dependiera de capas que el autor de ese
-`Response` no puede ver; pasarlo directo mantiene predecible la
-válvula de escape.
+Cuando un handler o un middleware devuelve un `Response`, se usa tal
+cual, sin fusionar los headers ni el status acumulados. Fusionarlos haría
+que el resultado dependiera de capas que el autor de ese `Response` no
+puede ver; dejarlo pasar intacto mantiene predecible esa vía de escape.
 
-→ [Response](../fundamentals/response.mdx)
+→ [Respuesta](../fundamentals/response.mdx)
 
-## La validation habla Standard Schema
+## La validación usa Standard Schema
 
 Aceptar cualquier librería que implemente
-[Standard Schema](https://standardschema.dev/) significa que Arcton
-nunca depende de un validador ni impone uno, mientras que el tipo de
-salida del schema igual fluye hacia el handler.
+[Standard Schema](https://standardschema.dev/) significa que Arcton nunca
+depende de un validador ni impone uno, mientras que el tipo de salida del
+schema llega igualmente al handler.
 
-→ [Validación](../validation/overview.mdx)
+→ [Visión general de la validación](../validation/overview.mdx)
 
-## El body parsing está separado de la validation
+## El análisis del body está separado de la validación
 
-Un schema valida un valor que ya está en memoria y no sabe nada de
-HTTP. Convertir bytes en ese valor, según el `Content-Type`, es una
-cosa separada con su propio punto de extensión en `app.parser()`.
+Un schema valida un valor que ya está en memoria y no sabe nada de HTTP.
+Convertir bytes en ese valor, según el `Content-Type`, es una tarea
+aparte con su propio punto de extensión en `app.parser()`.
 
-→ [Body parsers](../validation/body-parsers.mdx)
+→ [Parsers del body](../validation/body-parsers.mdx)
 
-## Los parsers son una tabla plana, no steps del pipeline
+## Los parsers son una tabla plana, no pasos del pipeline
 
-`app.parser()` mapea un media type a un parser. Registrar el mismo
-tipo de nuevo lo reemplaza. Los parsers no tienen semántica de orden
-ni de snapshot porque no hay ninguna composición que expresar:
-exactamente un parser maneja un `Content-Type` dado.
+`app.parser()` asocia un media type con un parser. Registrar de nuevo el
+mismo tipo lo reemplaza. Los parsers no tienen semántica de orden ni de
+copia fija porque no hay ninguna composición que expresar: exactamente un
+parser maneja cada `Content-Type`.
 
-→ [Body parsers](../validation/body-parsers.mdx)
+→ [Parsers del body](../validation/body-parsers.mdx)
 
-## Los scopes de path deben ser static
+## Los scopes de path deben ser estáticos
 
-Un scope se compara contra el path de una ruta como una relación
-simple entre dos paths. Permitir segmentos `:param` convertiría al
-matching de scopes en un segundo sistema de pattern-matching corriendo
-al lado del router.
+Un scope se compara con el path de una ruta como una simple relación
+entre dos paths. Permitir segmentos `:param` convertiría la comparación
+de scopes en un segundo sistema de coincidencia de patrones que correría
+junto al router.
 
-→ [Scoped middleware](../middleware/scoped.mdx)
+→ [Middleware con scope](../middleware/scoped.mdx)
 
-## Los prefixes también deben ser static
+## Los prefijos también deben ser estáticos
 
-Un prefix dinámico haría que los parámetros de un módulo dependieran
-de dónde se lo montó, rompiendo la inferencia de `ctx.params` a partir
+Un prefijo dinámico haría que los parámetros de un módulo dependieran de
+dónde se montó, lo que rompería la inferencia de `ctx.params` a partir
 del literal de la ruta.
 
-→ [Modules](../routing/modules.mdx)
+→ [Módulos](../routing/modules.mdx)
 
-## El soporte de runtime es una interfaz, no un target de build
+## El soporte de runtimes es una interfaz, no un target de build
 
-`RuntimeAdapter` es una interfaz pública en un paquete solo-tipos, así
-que el core se escribe una vez y cada runtime es una capa de
-traducción delgada elegida en `listen()`.
+`RuntimeAdapter` es una interfaz pública en un paquete que solo contiene
+tipos, así que el núcleo se escribe una vez y cada runtime es una delgada
+capa de traducción que se elige en `listen()`.
 
-→ [Adapters](./adapters.mdx)
+→ [Adaptadores](./adapters.mdx)
 
-## Las capabilities se verifican en `listen()`
+## Las capacidades se comprueban en `listen()`
 
-Un módulo montado después de una llamada a `ws()` todavía puede
-agregar rutas WebSocket, así que `listen()` es el primer punto donde
-se conoce el conjunto final — y arrancar es donde un desajuste
-debería salir a la luz.
+Un módulo montado después de una llamada a `ws()` todavía puede agregar
+rutas WebSocket, así que `listen()` es el primer punto donde se conoce el
+conjunto final, y el arranque es donde una incompatibilidad debería salir
+a la luz.
 
 → [WebSockets](../routing/websockets.mdx)
 
-## Los conflictos tiran un error al registrarse
+## Los conflictos lanzan un error en el registro
 
-Rutas duplicadas, nombres de parámetro en conflicto, paths inválidos,
-scopes y prefixes no static, todos tiran un error al registrarse.
-Arrancar es el lugar más barato posible para encontrarlos, y el
+Las rutas duplicadas, los nombres de parámetro en conflicto, los paths
+inválidos y los scopes y prefijos no estáticos lanzan un error al
+registrarse. El arranque es el momento más barato para encontrarlos, y el
 mensaje puede nombrar la ruta.
 
-→ [Registration errors](../errors/registration-errors.mdx)
+→ [Errores de registro](../errors/registration-errors.mdx)
 
-## El trabajo pasa al registrarse, no por request
+## El trabajo se hace en el registro, no en cada request
 
-El hilo conductor de casi todo lo anterior. Un request matchea un
-path, corre una cadena ya preparada, y mapea un valor — todo lo demás
-ya se decidió cuando se construyó la aplicación.
+Es el hilo conductor de casi todo lo anterior. Una request encaja en un
+path, ejecuta una cadena ya preparada y convierte un valor en respuesta;
+todo lo demás se decidió cuando se construyó la aplicación.
 
-→ [Overview](./overview.mdx)
+→ [Visión general de la arquitectura](./overview.mdx)

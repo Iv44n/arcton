@@ -34,10 +34,13 @@ test('fetch returns a Response synchronously for a synchronous handler', () => {
   )
 })
 
-test('fetch returns a promise for an async handler, and a thrown error rejects', async () => {
+test('fetch returns a promise for a handler that waits, and a thrown error rejects', async () => {
   const { adapter, fetch } = createAdapter()
   const app = Arcton()
-  app.get('/async', async () => ({ ok: true }))
+  app.get('/async', async () => {
+    await Bun.sleep(0)
+    return { ok: true }
+  })
   app.get('/boom', () => {
     throw new Error('boom')
   })

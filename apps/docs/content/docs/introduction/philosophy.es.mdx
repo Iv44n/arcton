@@ -1,16 +1,16 @@
 ---
-title: Philosophy
-description: Los principios detrás de la API de Arcton — orden de registro explícito, tipos derivados de lo que escribiste, y un núcleo que no sabe nada del runtime.
+title: Filosofía
+description: Los principios detrás de la API de Arcton, con un orden de registro explícito, tipos derivados de lo que escribes y un núcleo que no sabe nada del runtime.
 ---
 
-Arcton toma un puñado de decisiones con carácter propio. Conocerlas hace que
+Arcton toma unas cuantas decisiones con criterio propio. Conocerlas hace que
 el resto de la API sea predecible.
 
-## El orden de registro es la semántica
+## El orden de registro define el comportamiento
 
 La mayoría de los frameworks tratan el orden de las llamadas a `use()` como
-una sugerencia. En Arcton es la regla, aplicada consistentemente: una ruta
-corre el middleware y los providers que se registraron **antes que ella**, y
+una sugerencia. En Arcton es la regla y se aplica de forma consistente: una ruta
+ejecuta el middleware y los providers que se registraron **antes que ella**, y
 nada más.
 
 ```ts
@@ -32,16 +32,16 @@ app.listen();
 ```
 
 `/first` y `/second` tienen pipelines distintos, y el archivo se lee de
-arriba hacia abajo exactamente como se comporta. La misma regla gobierna
-`provide()`, el middleware con scope de path, y montar un módulo — una sola
-idea en vez de cuatro.
+arriba abajo exactamente como se comporta. La misma regla gobierna
+`provide()`, el middleware con scope de path y el montaje de módulos: una sola
+idea en lugar de cuatro.
 
-[Execution order](../middleware/execution-order.mdx) cubre esto en
+[Orden de ejecución](../middleware/execution-order.mdx) trata este tema en
 profundidad.
 
-## Los tipos vienen de lo que escribiste
+## Los tipos salen de lo que escribes
 
-Arcton deriva los tipos del código que ya escribiste en vez de pedirte que
+Arcton deriva los tipos del código que ya escribiste en lugar de pedirte que
 los declares dos veces. El literal de la ruta produce `ctx.params`. Un
 schema produce la forma validada de `ctx.body`. Un provider amplía el
 contexto para todo lo que viene después.
@@ -61,52 +61,52 @@ app
 app.listen();
 ```
 
-Nada de lo anterior nombra un tipo, y todo en él está tipado.
+En este código no se nombra ningún tipo y, aun así, todo está tipado.
 
 ## Valores, no objetos de respuesta
 
-Un handler retorna un valor. Arcton lo mapea a un `Response`. No hay ningún
-`res.send()` que se te pueda olvidar, ni un doble envío que debuggear, y un
-handler se mantiene como una función ordinaria que retorna datos — lo cual
-es justo lo que lo hace fácil de testear.
+Un handler devuelve un valor y Arcton lo convierte en un `Response`. No hay
+ningún `res.send()` que olvidar ni dobles envíos que depurar, y el handler sigue
+siendo una función normal que devuelve datos, que es justo lo que lo hace fácil
+de probar.
 
-Cuando una ruta necesita headers, un status code, o un stream, tanto
-`ctx.response` como retornar un `Response` están disponibles.
+Cuando una ruta necesita headers, un código de estado o un stream, puedes usar
+`ctx.response` o devolver un `Response`.
 
-## Composición sobre configuración
+## Composición antes que configuración
 
 El comportamiento surge de componer piezas pequeñas: un middleware, un
-provider, un módulo. No hay un registro de plugins que aprender — una
-funcionalidad reusable es una función que retorna un middleware, que es
-exactamente cómo está construido
+provider, un módulo. No hay un registro de plugins que aprender: una
+funcionalidad reutilizable es una función que devuelve un middleware, y así es
+exactamente como está construido
 [`@arcton/cors`](../middleware/cors.mdx).
 
 ## El núcleo no conoce el runtime
 
-`@arcton/core` nunca llama a una API de servidor de Bun o de Node.js. Todo lo que
-el framework necesita para servir requests está descripto por la interfaz
-`RuntimeAdapter` en `@arcton/contracts`, y un adapter la implementa. Eso
-mantiene el código de routing y middleware idéntico entre runtimes, y hace
-que soportar uno nuevo sea cuestión de escribir un adapter. El adapter de Bun
-viene con el core como valor por default de `listen()`; nada más en el core lo
-menciona.
+`@arcton/core` nunca llama a una API de servidor de Bun o de Node.js. Todo lo
+que el framework necesita para servir requests está descrito en la interfaz
+`RuntimeAdapter` de `@arcton/contracts`, y un adaptador la implementa. Así, el
+código de enrutamiento y middleware es idéntico en todos los runtimes, y dar
+soporte a uno nuevo consiste en escribir un adaptador. El adaptador de Bun se
+incluye con el núcleo como valor por defecto de `listen()`; nada más en el
+núcleo hace referencia a él.
 
-Ver [Runtime abstraction](../architecture/runtime-abstraction.mdx).
+Consulta [Abstracción del runtime](../architecture/runtime-abstraction.mdx).
 
-## El trabajo se hace en tiempo de registro
+## El trabajo se hace durante el registro
 
-Arcton prefiere hacer el trabajo una sola vez, cuando las rutas se
-registran, en vez de en cada request. Cada ruta guarda su propio pipeline
-ya resuelto. Montar un módulo fusiona su árbol de rutas en el del padre en
-vez de encadenar routers. `ctx.query` se parsea solo si algo lo lee.
+Arcton prefiere hacer el trabajo una sola vez, cuando se registran las rutas,
+en lugar de repetirlo en cada request. Cada ruta guarda su propio pipeline ya
+resuelto. Montar un módulo fusiona su árbol de rutas con el del padre en lugar
+de encadenar routers. `ctx.query` solo se analiza si algo lo lee.
 
-El resultado es que un request hace lo mínimo: matchear un path, correr una
-cadena ya preparada, mapear un valor.
+El resultado es que cada request hace lo mínimo: encontrar la ruta que coincide,
+ejecutar una cadena ya preparada y convertir un valor en respuesta.
 
-## Explícito por sobre implícito
+## Explícito antes que implícito
 
-Arcton evita la magia que es cómoda una vez y confusa después. No hay un
-namespace donde se escondan los valores del framework — los valores
-provistos quedan directamente sobre el contexto. Un scope es un path
-estático, no un segundo lenguaje de patrones. Las rutas en conflicto tiran
-un error al registrarse en vez de pisarse silenciosamente entre sí.
+Arcton evita la magia que resulta cómoda una vez y confusa después. No hay un
+namespace donde se escondan los valores del framework: los valores que aportan
+los providers quedan directamente en el contexto. Un scope es un path estático,
+no un segundo lenguaje de patrones. Las rutas en conflicto lanzan un error al
+registrarse en lugar de ocultarse unas a otras en silencio.

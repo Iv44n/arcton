@@ -1,11 +1,11 @@
 ---
-title: Testing de rutas
-description: Testea rutas de punta a punta con app.listen({ port 0 }) y fetch real.
+title: Probar rutas
+description: Prueba rutas de extremo a extremo con app.listen({ port 0 }) y fetch real.
 ---
 
-La forma confiable de testear una ruta es levantar la app real en un puerto real (efímero) y golpearla con una llamada `fetch` real. Nada está mockeado: el matching, el middleware, los providers, la validación y el handler corren exactamente como lo harían en producción.
+La forma fiable de probar una ruta es ejecutar la app real en un puerto real (efímero) y hacerle una llamada `fetch` real. No se simula nada: la búsqueda de la ruta, el middleware, los providers, la validación y el handler se ejecutan exactamente como lo harían en producción.
 
-## La forma básica
+## La estructura básica
 
 ```ts
 import { expect, test } from "bun:test";
@@ -24,11 +24,11 @@ test("GET /health returns ok", async () => {
 });
 ```
 
-`port: 0` le pide al runtime un puerto libre en lugar de uno fijo, así los tests pueden correr en paralelo sin chocar. `server.url` es una `URL` real: se puede pasar directamente a `fetch`, o resolver una ruta contra ella con `new URL(path, server.url)`. Siempre hay que detener el servidor al terminar el test para liberar el puerto.
+`port: 0` le pide al runtime un puerto libre en vez de uno fijo, así que las pruebas pueden ejecutarse en paralelo sin chocar. `server.url` es una `URL` real: pásala directamente a `fetch`, o resuelve un path a partir de ella con `new URL(path, server.url)`. Detén siempre el servidor al terminar la prueba para liberar el puerto.
 
 ## Detener el servidor con `await using`
 
-`app.listen()` devuelve un `ArctonServer`, que `await using` puede liberar: el servidor se detiene al terminar el bloque, incluso si un assert lanza un error, así que no hay un `stop()` que olvidar. Espera a las requests en curso, incluidas las responses en streaming abiertas (SSE); llama a `server.stop(true)` si un test deja una abierta:
+`app.listen()` devuelve un `ArctonServer`, que `await using` puede liberar: el servidor se detiene al terminar el bloque, incluso si una aserción lanza un error, así que no hay ningún `stop()` que olvidar. Espera a las requests en curso, incluidas las respuestas en streaming abiertas (SSE); llama a `server.stop(true)` si una prueba deja una abierta:
 
 ```ts
 import { expect, test } from "bun:test";
@@ -45,11 +45,11 @@ test("GET /health returns ok", async () => {
 });
 ```
 
-El servidor se detiene cuando la función del test retorna. El resto de esta página llama a `server.stop()` de forma explícita; ambas formas sirven.
+El servidor se detiene cuando termina la función de la prueba. El resto de esta página llama a `server.stop()` de forma explícita; ambas formas sirven.
 
-## Testeando un 404
+## Probar un 404
 
-Una ruta sin match responde `404` con un body JSON `{ code: 'NOT_FOUND', message: 'Not Found' }` (ver [HTTP errors](../api/http-errors.mdx)) — vale la pena verificarlo directamente:
+Un path sin ninguna ruta que coincida responde `404` con un body JSON `{ code: 'NOT_FOUND', message: 'Not Found' }` (consulta [Errores HTTP](../api/http-errors.mdx)), algo que conviene verificar directamente:
 
 ```ts
 import { expect, test } from "bun:test";
@@ -68,9 +68,9 @@ test("an unmatched path responds 404", async () => {
 });
 ```
 
-## Testeando la validación
+## Probar la validación
 
-Una ruta con un schema de `body`, `query` o `params` responde `400` con un cuerpo JSON `{ issues: [...] }` en la primera falla de validación. Este ejemplo usa [Valibot](https://valibot.dev):
+Una ruta con un schema de `body`, `query` o `params` responde `400` con un body JSON `{ issues: [...] }` ante el primer fallo de validación. Este ejemplo usa [Valibot](https://valibot.dev):
 
 ```ts
 import { expect, test } from "bun:test";
@@ -100,9 +100,9 @@ test("an invalid body responds 400 with issues", async () => {
 });
 ```
 
-## Testeando una ruta WebSocket
+## Probar una ruta WebSocket
 
-El mismo servidor de `app.listen({ port: 0 })` también sirve las [rutas WebSocket](../routing/websockets.mdx) registradas. Hay que abrir un `WebSocket` contra `server.url` cambiando el protocolo a `ws:`:
+El mismo servidor de `app.listen({ port: 0 })` también sirve las [rutas WebSocket](../routing/websockets.mdx) registradas. Abre un `WebSocket` contra `server.url` cambiando el protocolo a `ws:`:
 
 ```ts
 import { expect, test } from "bun:test";
@@ -137,4 +137,4 @@ test("a ws route echoes messages", async () => {
 });
 ```
 
-Para testear una pieza de middleware por su cuenta, sin correr ningún servidor, ver [Testing middleware](./testing-middleware.mdx).
+Para probar un middleware por separado, sin ejecutar ningún servidor, consulta [Probar middleware](./testing-middleware.mdx).

@@ -1,11 +1,11 @@
 ---
-title: Logging
-description: Loguea cada request con @arcton/logger — un middleware de logging sin ninguna dependencia en runtime.
+title: Registro de logs
+description: Registra cada request en el log con @arcton/logger, un middleware sin dependencias en runtime.
 ---
 
-`@arcton/logger` loguea una línea por request — método, path, status,
-duración — sin ninguna dependencia en runtime. Es un único middleware:
-ninguna configuración vive en `Arcton()` ni en `listen()`.
+`@arcton/logger` escribe en el log una línea por request (método, path, status y
+duración) sin ninguna dependencia en runtime. Es un único middleware: no hay nada
+que configurar en `Arcton()` ni en `listen()`.
 
 ## Instalación
 
@@ -55,7 +55,7 @@ app.get("/users/:id", (ctx) => ({ id: ctx.params.id }));
 app.listen();
 ```
 
-Cada request ahora produce una línea de JSON, una vez que se conoce la
+Ahora cada request produce una línea de JSON en cuanto se conoce la
 respuesta:
 
 ```json
@@ -92,18 +92,18 @@ app.get("/boom", () => {
 app.listen();
 ```
 
-Una respuesta `2xx`/`3xx` se loguea a `info`, una `4xx` a `warn`, una `5xx`
-a `error` — ningún handler tiene que loguear nada por su cuenta. Si un
-request falla y nada aguas abajo captura el error, el logger lo loguea a
-`error` con el error adjunto y vuelve a lanzarlo sin modificarlo, así que
-el manejo de errores (un handler de
+Una respuesta `2xx`/`3xx` se registra con nivel `info`, una `4xx` con `warn` y una
+`5xx` con `error`, sin que ningún handler tenga que escribir en el log por su cuenta.
+Si una request falla y nada de lo que se ejecuta después del logger captura el error,
+el logger lo registra con nivel `error`, con el error adjunto, y vuelve a lanzarlo sin
+modificarlo. Así, el manejo de errores (un handler de
 [`onError()`](../errors/global-error-handler.mdx), o ninguno) se comporta
 exactamente igual que sin el logger.
 
-## Modo pretty
+## Modo legible [#pretty-mode]
 
-`pretty: true` cambia JSON por un formato pensado para leerse en vivo, en
-una terminal — sin dependencia que instalar, sin transport que configurar:
+`pretty: true` cambia el JSON por un formato pensado para leerse en vivo en
+una terminal, sin dependencias que instalar ni transportes que configurar:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -118,18 +118,18 @@ app.get("/users/:id", (ctx) => ({ id: ctx.params.id }));
 app.listen();
 ```
 
-Un request ahora imprime dos líneas en vez de una — `→` cuando llega, `←`
-cuando termina — cada una con el mismo `level` que llevaría una línea de
-JSON, escrito y coloreado, no solo implícito por el color:
+Ahora cada request imprime dos líneas en lugar de una: `→` cuando llega y `←`
+cuando termina. Cada una lleva el mismo `level` que tendría la línea de
+JSON, escrito y coloreado, no indicado solo por el color:
 
 ```text
 → INFO  16:00:00.000 GET    /users/1
 ← INFO  16:00:00.004 200 GET    /users/1 0.4ms
 ```
 
-Un request que falla sin que nada capture el error queda etiquetado
-`ERROR` en vez de un status — no hay ninguno, igual que la línea de JSON
-para este caso no tiene campo `status` — con el mensaje del error al
+Una request que falla sin que nada capture el error se etiqueta como
+`ERROR` en lugar de mostrar un status, porque no lo hay (la línea de JSON
+tampoco tiene campo `status` en este caso), y el mensaje del error aparece al
 final:
 
 ```text
@@ -138,15 +138,15 @@ final:
 ```
 
 `level` sigue filtrando qué se imprime: `'silent'` no imprime nada, y un
-nivel por encima del que tendría un request dado (un mínimo `warn`, por
+nivel superior al que tendría una request determinada (un mínimo de `warn`, por
 ejemplo) descarta la línea `→` de llegada y cualquier línea `←`/`ERR` que
-tampoco lo supere.
+tampoco lo alcance.
 
-## Child loggers
+## Loggers hijos
 
-`log.child(bindings)` devuelve un nuevo logger con `bindings` mezclado en
-cada record que escriba de ahí en adelante — útil para etiquetar cada
-línea de una parte de la app sin repetir esos campos en cada llamada:
+`log.child(bindings)` devuelve un nuevo logger que incluye `bindings` en
+cada registro que escriba a partir de ese momento. Es útil para etiquetar todas
+las líneas de una parte de la app sin repetir esos campos en cada llamada:
 
 ```ts
 import { createLogger } from "@arcton/logger";
@@ -158,18 +158,18 @@ dbLog.info("query executed", { table: "users" });
 // { "component": "database", "table": "users", "msg": "query executed", ... }
 ```
 
-Los children se componen — un nieto lleva cada binding que agregaron sus
-ancestros. `createLogger()` construye un
-[`Logger`](../api/logger.mdx#logger) independiente, sin depender de ningún
-request; consultá la [referencia de la API](../api/logger.mdx) para el
+Los loggers hijos se pueden anidar: un nieto lleva todos los bindings que agregaron
+sus antecesores. `createLogger()` construye un
+[`Logger`](../api/logger.mdx#logger) independiente, que no depende de ninguna
+request; consulta la [referencia de la API](../api/logger.mdx) para ver el
 conjunto completo `trace`/`debug`/`info`/`warn`/`error`/`fatal`.
 
 ## Un sink personalizado
 
-`sink` es dónde se escribe una línea formateada — `process.stdout.write`
-por defecto (con fallback a `console.log` donde `process` no existe, como
-un Worker). Pasá el tuyo propio para redirigir la salida, por ejemplo para
-capturar líneas de log en un test:
+`sink` es el destino en el que se escribe cada línea formateada. Por defecto es
+`process.stdout.write` (o `console.log` donde `process` no existe, como en
+un Worker). Pasa el tuyo para redirigir la salida, por ejemplo, para
+capturar las líneas de log en una prueba:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -186,11 +186,11 @@ app.get("/", () => "ok");
 app.listen();
 ```
 
-## Loguear fuera del ciclo de request
+## Escribir en el log fuera del ciclo de una request
 
-`logger()` devuelve el middleware con el `Logger` subyacente agregado como
-`.logger`, así que el mismo logger se puede usar en cualquier otro lugar
-de tu app — por ejemplo, justo después de `listen()`:
+`logger()` devuelve el middleware con el `Logger` subyacente disponible en
+`.logger`, así que puedes usar el mismo logger en cualquier otro lugar
+de tu app, por ejemplo, justo después de `listen()`:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -206,4 +206,4 @@ const server = app.listen({ port: 0 });
 log.logger.info(`listening on ${server.url}`);
 ```
 
-Ver [`logger()`](../api/logger.mdx) para la referencia completa de la API.
+Consulta [`logger()`](../api/logger.mdx) para ver la referencia completa de la API.

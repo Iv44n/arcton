@@ -1,5 +1,5 @@
 ---
-title: Scoped Middleware
+title: Middleware con scope
 description: Aplicar middleware a las rutas bajo un path con app.use(scope, middleware).
 ---
 
@@ -28,8 +28,8 @@ app.listen();
 
 ## Qué significa "bajo un path"
 
-Un scope matchea el path en sí y cualquier cosa debajo de él, comparado
-segmento por segmento — no como un prefijo de string:
+Un scope coincide con el path en sí y con todo lo que está debajo de él. La
+comparación se hace segmento por segmento, no como prefijo de texto:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -51,10 +51,10 @@ app.listen();
 `/apidocs` empieza con las mismas letras que `/api`, pero no está debajo
 de él.
 
-## Un scope es un path static
+## Un scope es un path estático
 
-Los scopes son paths simples — los segmentos `:param` y `*wildcard` no
-son parte de esta forma:
+Los scopes son paths simples: esta forma no admite segmentos `:param` ni
+`*wildcard`:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -71,11 +71,11 @@ app.get("/users/:id", (ctx) => ({ id: ctx.params.id }));
 app.listen();
 ```
 
-El scope `'/users'` cubre `/users/:id` porque esa ruta vive debajo de
-él. Ver [Registration errors](../errors/registration-errors.mdx) para
-el error que produce un scope no static.
+El scope `'/users'` cubre `/users/:id` porque esa ruta está debajo de
+él. Ver [Errores de registro](../errors/registration-errors.mdx) para
+conocer el error que produce un scope no estático.
 
-## El orden sigue aplicando
+## El orden también importa
 
 Igual que el middleware global, un scope solo alcanza a las rutas
 registradas después de él:
@@ -100,24 +100,24 @@ app.listen();
 ```
 
 Solo `/admin/late` está protegida. Registra el scope antes de las rutas
-que protege — ver [Execution order](./execution-order.mdx).
+que protege — ver [Orden de ejecución](./execution-order.mdx).
 
-## Middleware con scope y rutas matcheadas
+## Middleware con scope y rutas coincidentes [#scoped-middleware-and-matched-routes]
 
-El middleware con scope solo corre para rutas que matchearon. No corre
-sobre las respuestas `404` y `405` que genera Arcton, ya que esas no
-tienen ninguna ruta a la que pertenecer. Cuando algo tiene que llegar a
-cada respuesta, regístralo [globalmente](./global.mdx) en su lugar.
+El middleware con scope solo se ejecuta en las rutas que coincidieron. No se
+ejecuta sobre las respuestas `404` y `405` que genera Arcton, ya que esas no
+tienen ninguna ruta a la que pertenecer. Cuando algo deba llegar a todas las
+respuestas, regístralo como [middleware global](./global.mdx).
 
 Esto incluye las páginas que sirve [`openapi()`](../integrations/openapi.mdx):
 las responde un middleware global, así que `app.use('/docs', auth)` no las
-protege. Pon la verificación en un middleware global que mire el path.
+protege. Pon la comprobación en un middleware global que revise el path.
 
-## Scopes adentro de módulos
+## Scopes dentro de módulos
 
-Un [módulo](../routing/modules.mdx) puede darle scope a su propio
-middleware, y el scope se compara contra el path tal como se escribió
-adentro del módulo — no contra el path ya montado:
+Un [módulo](../routing/modules.mdx) puede limitar su propio middleware con un
+scope, que se compara con el path tal como está escrito dentro del módulo, no
+con el path ya montado:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -141,12 +141,11 @@ app.listen();
 ```
 
 La ruta se sirve en `/api/admin/stats` y el scope se escribe `'/admin'`,
-coincidiendo con cómo se escribió la ruta adentro del módulo.
+igual que la ruta dentro del módulo.
 
 <Callout>
   Un scope pertenece a la instancia en la que se registra. El middleware con
-  scope de un padre no alcanza las rutas de un módulo montado — pon el
-  middleware con scope en el módulo dueño de esas rutas. Arcton registra una
-  advertencia cuando montas un módulo cuyas rutas habría cubierto un scope del
-  padre.
+  scope de una app padre no alcanza las rutas de un módulo montado — ponlo en el
+  módulo al que pertenecen esas rutas. Arcton escribe una advertencia en el log
+  cuando montas un módulo cuyas rutas habría cubierto un scope del padre.
 </Callout>

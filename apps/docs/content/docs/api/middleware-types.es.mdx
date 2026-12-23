@@ -1,9 +1,9 @@
 ---
 title: Tipos de middleware
-description: Los tipos de función detrás del middleware global, del middleware con scope y del route middleware, más los tipos internos de matching del router
+description: Los tipos de función del middleware global, con scope y de ruta, además de los tipos internos que usa el router para buscar la ruta
 ---
 
-Un [`Middleware`](#middleware) es simplemente una función — sin clase, sin decorador, nada más que pasarla a [`app.use()`](./arcton-app.mdx#use) o a una ruta:
+Un [`Middleware`](#middleware) es simplemente una función: sin clases ni decoradores, basta con pasarla a [`app.use()`](./arcton-app.mdx#use) o a una ruta:
 
 ```ts
 import { Arcton, type Middleware } from "@arcton/core";
@@ -23,7 +23,7 @@ app.listen();
 
 ## Middleware
 
-**Propósito:** la forma de toda función de middleware — global, con scope, o route middleware.
+**Propósito:** la forma de toda función de middleware, ya sea global, con scope o de ruta.
 
 **Firma**
 
@@ -47,11 +47,11 @@ type Middleware<
 ) => Promise<Body | void> | Body | void;
 ```
 
-**Comportamiento:** el orden de los parámetros genéricos — `P, Q, TBody, TProvided` — es estructural: coincide con el propio orden de [`Context`](./context.mdx). El código antes de `await next()` corre de ida; el código después corre de vuelta. Retornar un valor sin llamar a `next()` corta la cadena del pipeline — nada más abajo se ejecuta. Ver [Orden de ejecución](../middleware/execution-order.mdx).
+**Comportamiento:** el orden de los parámetros genéricos (`P, Q, TBody, TProvided`) es importante: coincide con el de [`Context`](./context.mdx). El código anterior a `await next()` se ejecuta en el camino de ida; el posterior, en el de vuelta. Devolver un valor sin llamar a `next()` corta la cadena: no se ejecuta nada de lo que sigue. Un middleware que solo declara `ctx` continúa cuando no devuelve nada; uno que declara `next` tiene que llamarlo o devolver un valor. Consulta [Orden de ejecución](../middleware/execution-order.mdx).
 
 ## NextFunction
 
-**Propósito:** avanza el pipeline al siguiente step.
+**Propósito:** hace avanzar el pipeline al siguiente paso.
 
 **Firma**
 
@@ -59,7 +59,7 @@ type Middleware<
 type NextFunction = () => Promise<void>;
 ```
 
-**Comportamiento:** llama al siguiente middleware (o al handler, si no queda ninguno) y se resuelve una vez que todo lo que sigue haya terminado.
+**Comportamiento:** llama al siguiente middleware (o al handler, si no queda ninguno) y se resuelve cuando ha terminado todo lo que sigue.
 
 ## RouteHandler
 
@@ -85,7 +85,7 @@ type RouteHandler<
 ) => (Body | void) | Promise<Body | void>;
 ```
 
-**Comportamiento:** la misma forma que [`Middleware`](#middleware), sin `next` — un handler siempre corre al final, así que no tiene nada que llamar. Este es el tipo del argumento final de `get`/`post`/etc. y de `RouteOptions.handler`.
+**Comportamiento:** la misma forma que [`Middleware`](#middleware), pero sin `next`: un handler siempre se ejecuta al final, así que no tiene nada que llamar. Es el tipo del último argumento de `get`/`post`/etc. y de `RouteOptions.handler`.
 
 ## ErrorHandler
 
@@ -112,11 +112,11 @@ type ErrorHandler<
 ) => (Body | void) | Promise<Body | void>;
 ```
 
-**Comportamiento:** la misma forma que [`RouteHandler`](#routehandler), con el error capturado como primer argumento. `err` es `unknown`, no `Error` — un valor lanzado en JavaScript no tiene por qué serlo. Ver [Global error handler](../errors/global-error-handler.mdx).
+**Comportamiento:** la misma forma que [`RouteHandler`](#routehandler), con el error capturado como primer argumento. `err` es `unknown`, no `Error`, porque en JavaScript un valor lanzado no tiene por qué ser un error. Consulta [Manejador global de errores](../errors/global-error-handler.mdx).
 
 ## MatchResult
 
-**Propósito:** el resultado de hacer match entre un método y un path contra el árbol de rutas.
+**Propósito:** el resultado de buscar un método y un path en el árbol de rutas.
 
 **Firma**
 
@@ -129,11 +129,11 @@ type MatchResult =
   | { methodNotAllowed: true; allowed: HttpMethod[] };
 ```
 
-**Comportamiento:** el valor de retorno de `Router.match()`, descrito a continuación. El código de la aplicación no construye ni lee esto directamente — se expone para quien implemente un [`RuntimeAdapter`](./runtime-types.mdx) personalizado.
+**Comportamiento:** es el valor que devuelve `Router.match()`, descrito a continuación. El código de la aplicación no lo construye ni lo lee directamente; se expone para quien implemente un [`RuntimeAdapter`](./runtime-types.mdx) personalizado.
 
 ## Router
 
-**Propósito:** la interfaz interna que usa `ArctonApp` para resolver una request a un handler.
+**Propósito:** la interfaz interna que usa `ArctonApp` para encontrar el handler de una request.
 
 **Firma**
 
@@ -145,11 +145,11 @@ interface Router {
 }
 ```
 
-**Comportamiento:** ver [Precedencia](../routing/precedence.mdx) para las reglas de matching — static le gana a dynamic, que le gana a wildcard, con backtracking.
+**Comportamiento:** consulta [Precedencia de rutas](../routing/precedence.mdx) para ver las reglas de coincidencia: una ruta estática tiene prioridad sobre una dinámica, y esta sobre un wildcard, con retroceso (backtracking).
 
 ## ReservedKeys
 
-**Propósito:** las keys que [`provide()`](./arcton-app.mdx#provide) rechaza agregar.
+**Propósito:** las claves que [`provide()`](./arcton-app.mdx#provide) no permite añadir.
 
 **Firma**
 
@@ -160,11 +160,11 @@ type ReservedKeys<TProvided> =
   keyof BaseContext | "body" | "contentType" | keyof TProvided;
 ```
 
-**Comportamiento:** cubre los campos base de `Context` (`request`/`params`/`query`/`response`), `'body'`, `'contentType'`, y cualquier key ya provista antes en la cadena. Volver a proveer una de estas es un error de compilación, no uno de runtime.
+**Comportamiento:** incluye los campos base de `Context` (`request`/`params`/`query`/`response`), `'body'`, `'contentType'` y cualquier clave ya añadida antes en la cadena. Volver a añadir una de ellas es un error de compilación, no de ejecución.
 
 ## ProvideFn
 
-**Propósito:** la forma de función que se pasa a [`app.provide()`](./arcton-app.mdx#provide).
+**Propósito:** la forma de la función que se pasa a [`app.provide()`](./arcton-app.mdx#provide).
 
 **Firma**
 
@@ -176,4 +176,4 @@ type ProvideFn<TProvided, R extends Record<string, unknown>> = (
 ) => R | Promise<R>;
 ```
 
-**Comportamiento:** corre antes de la validación a nivel de ruta, así que solo ve los valores por defecto crudos de `params`/`query` — nunca el output del schema de una ruta. Su valor de retorno, `R`, se fusiona de forma plana sobre `ctx`. Ver [Providers](../providers/overview.mdx).
+**Comportamiento:** se ejecuta antes de la validación de la ruta, así que solo ve los valores originales de `params`/`query`, nunca la salida del schema de una ruta. Su valor de retorno, `R`, se fusiona directamente en `ctx`, sin anidarse. Consulta [Visión general de providers](../providers/overview.mdx).

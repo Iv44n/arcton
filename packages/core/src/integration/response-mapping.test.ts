@@ -38,14 +38,14 @@ test('mapResponse: Response result is returned as-is, ctx.response fully ignored
   expect(await res.text()).toBe('escape hatch')
 })
 
-test('mapResponse: string without explicit Content-Type → text/plain; charset=UTF-8', async () => {
+test('mapResponse: string without explicit Content-Type → text/plain;charset=utf-8', async () => {
   const { adapter, fetch: handler } = createTestAdapter()
   const app = Arcton()
   app.get('/', () => 'hello')
   app.listen({ port: 0, adapter })
 
   const res = await call(handler, new Request('http://localhost/'))
-  expect(res.headers.get('Content-Type')).toBe('text/plain; charset=UTF-8')
+  expect(res.headers.get('Content-Type')).toBe('text/plain;charset=utf-8')
   expect(await res.text()).toBe('hello')
 })
 
@@ -139,7 +139,7 @@ test('mapResponse: Int32Array (any ArrayBufferView, not just Uint8Array) → app
   expect(res.headers.get('Content-Type')).toBe('application/octet-stream')
 })
 
-test('mapResponse: object/array → application/json; charset=UTF-8', async () => {
+test('mapResponse: object/array → application/json;charset=utf-8', async () => {
   const { adapter, fetch: handler } = createTestAdapter()
   const app = Arcton()
   app.get('/object', () => ({ ok: true }))
@@ -148,13 +148,13 @@ test('mapResponse: object/array → application/json; charset=UTF-8', async () =
 
   const objectRes = await call(handler, new Request('http://localhost/object'))
   expect(objectRes.headers.get('Content-Type')).toBe(
-    'application/json; charset=UTF-8'
+    'application/json;charset=utf-8'
   )
   expect(await objectRes.json()).toEqual({ ok: true })
 
   const arrayRes = await call(handler, new Request('http://localhost/array'))
   expect(arrayRes.headers.get('Content-Type')).toBe(
-    'application/json; charset=UTF-8'
+    'application/json;charset=utf-8'
   )
   expect(await arrayRes.json()).toEqual([1, 2, 3])
 })
@@ -223,9 +223,7 @@ test('mapResponse: ctx.response.headers merge on top of the inferred headers', a
   app.listen({ port: 0, adapter })
 
   const res = await call(handler, new Request('http://localhost/'))
-  expect(res.headers.get('Content-Type')).toBe(
-    'application/json; charset=UTF-8'
-  )
+  expect(res.headers.get('Content-Type')).toBe('application/json;charset=utf-8')
   expect(res.headers.get('X-Trace')).toBe('123')
 })
 
@@ -251,7 +249,7 @@ test('mapResponse: status 204 forces a null body — explicit Content-Type survi
   const app = Arcton()
   app.get('/', ctx => {
     ctx.response.status = 204
-    ctx.response.headers.set('Content-Type', 'text/plain; charset=UTF-8')
+    ctx.response.headers.set('Content-Type', 'text/plain;charset=utf-8')
     return { ok: true }
   })
   app.listen({ port: 0, adapter })
@@ -259,5 +257,5 @@ test('mapResponse: status 204 forces a null body — explicit Content-Type survi
   const res = await call(handler, new Request('http://localhost/'))
   expect(res.status).toBe(204)
   expect(await res.text()).toBe('')
-  expect(res.headers.get('Content-Type')).toBe('text/plain; charset=UTF-8')
+  expect(res.headers.get('Content-Type')).toBe('text/plain;charset=utf-8')
 })

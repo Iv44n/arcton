@@ -16,14 +16,14 @@ app.get("/", () => "Hello, Arcton!");
 app.listen();
 ```
 
-Ejecútalo con `bun src/index.ts` (o `tsx src/index.ts` en Node.js) y escucha
-en el puerto 3000 por defecto, imprimiendo un banner de inicio con la URL en la que está
-sirviendo.
+Ejecútala con `bun src/index.ts` (o `tsx src/index.ts` en Node.js) y escuchará en el
+puerto 3000 por defecto. Al arrancar imprime un banner de inicio con la URL en la que
+está sirviendo.
 
-## Devolviendo datos
+## Devolver datos
 
-Lo que sea que el handler devuelva se convierte en el body de la response. Devuelve un objeto
-o array y se serializa como JSON automáticamente:
+Lo que devuelva el handler se convierte en el body de la respuesta. Devuelve un objeto
+o un array y se serializa como JSON automáticamente:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -35,12 +35,13 @@ app.get("/health", () => ({ status: "ok" }));
 app.listen();
 ```
 
-El conjunto completo de tipos de retorno que Arcton entiende — strings, objetos, datos
-binarios, streams, un `Response` en crudo — está en [Response](../fundamentals/response.mdx).
+El conjunto completo de tipos de retorno que Arcton entiende (strings, objetos, datos
+binarios, streams, un `Response` en crudo) está en
+[Respuesta](../fundamentals/response.mdx).
 
-## Leyendo un parámetro de ruta
+## Leer un parámetro de ruta
 
-Un segmento `:param` en la ruta se captura y se tipa en `ctx.params`:
+Un segmento `:param` en el path se captura y se tipa en `ctx.params`:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -52,11 +53,11 @@ app.get("/users/:id", (ctx) => ({ id: ctx.params.id }));
 app.listen();
 ```
 
-Ver [Parámetros de ruta](../routing/path-parameters.mdx) para saber cómo se hace match de
-los segmentos, y [Aplicación](../fundamentals/application.mdx) para el resto de lo que puede
-hacer una instancia de app.
+Consulta [Parámetros de ruta](../routing/path-parameters.mdx) para saber cómo se hacen
+coincidir los segmentos, y [Aplicación](../fundamentals/application.mdx) para ver qué más
+puede hacer una instancia de la app.
 
-## Eligiendo un puerto
+## Elegir un puerto
 
 `listen()` recibe un objeto de opciones:
 
