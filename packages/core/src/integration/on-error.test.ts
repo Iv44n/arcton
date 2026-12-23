@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import type { Body } from '@arcton/contracts'
 import { Arcton, Http, HttpError } from '../index.ts'
 import { call, createTestAdapter } from '../test-support/adapter.ts'
+import { rejectingSchema } from '../test-support/schema.ts'
 
 test('error path: a synchronously throwing handler propagates uncaught', async () => {
   const { adapter, fetch: handler } = createTestAdapter()
@@ -208,4 +209,51 @@ test('onError: a middleware throwing after next() does not let the handler respo
   expect(res.status).toBe(500)
   expect(text).toBe('{"error":"denied"}')
   expect(text).not.toContain('owner-only')
+})
+
+test.each([
+  [
+    'sync',
+    () => {
+      throw undefined
+    }
+  ],
+  ['async', () => Promise.reject(undefined)]
+])(
+  'app.onError(): a %s handler throwing undefined still reaches it',
+  async (_label, handler) => {
+    const { adapter, fetch } = createTestAdapter()
+    const received: unknown[] = []
+    const app = Arcton().onError(err => {
+      received.push(err)
+      return { handled: true }
+    })
+    app.get('/', handler)
+    app.listen({ port: 0, adapter, gracefulShutdown: false })
+
+    const res = await call(fetch, new Request('http://localhost/'))
+
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ handled: true })
+    expect(received).toEqual([undefined])
+  }
+)
+
+test('app.onError(): throwing undefined itself for a request error is not handled twice', async () => {
+  const { adapter, fetch } = createTestAdapter()
+  let calls = 0
+  const app = Arcton().onError(() => {
+    calls++
+    throw undefined
+  })
+  app.get('/', { query: rejectingSchema(), handler: () => 'ok' })
+  app.listen({ port: 0, adapter, gracefulShutdown: false })
+
+  const outcome = await call(fetch, new Request('http://localhost/')).then(
+    () => 'resolved',
+    err => ['rejected', err]
+  )
+
+  expect(outcome).toEqual(['rejected', undefined])
+  expect(calls).toBe(1)
 })
