@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { BodyParser } from '@arcton/contracts'
 import { PayloadTooLargeError } from '../errors'
-import { limitBodySize, parseBody } from './body'
+import { enforceBodyLimit, parseBody } from './body'
 
 test('application/json is parsed', async () => {
   const request = new Request('http://localhost/', {
@@ -252,16 +252,16 @@ test('a throwing custom parser propagates uncaught, unlike a built-in', async ()
   )
 })
 
-test('limitBodySize: a declared Content-Length within the limit skips the stream wrapper', () => {
+test('enforceBodyLimit: a declared Content-Length within the limit skips the stream wrapper', () => {
   const request = new Request('http://localhost/', {
     method: 'POST',
     headers: { 'content-length': '5' },
     body: 'hello'
   })
-  expect(limitBodySize(request, 100)).toBe(request)
+  expect(enforceBodyLimit(request, 100)).toBe(request)
 })
 
-test('limitBodySize: a body with no Content-Length is wrapped and errors past the limit', async () => {
+test('enforceBodyLimit: a body with no Content-Length is wrapped and errors past the limit', async () => {
   const request = new Request('http://localhost/', {
     method: 'POST',
     body: new ReadableStream<Uint8Array>({
@@ -273,7 +273,17 @@ test('limitBodySize: a body with no Content-Length is wrapped and errors past th
     duplex: 'half'
   } as RequestInit)
 
-  const limited = limitBodySize(request, 10)
+  const limited = enforceBodyLimit(request, 10)!
   expect(limited).not.toBe(request)
   await expect(limited.text()).rejects.toBeInstanceOf(PayloadTooLargeError)
+})
+
+test('enforceBodyLimit: a declared Content-Length over the limit is null, without reading the body', () => {
+  const request = new Request('http://localhost/', {
+    method: 'POST',
+    headers: { 'content-length': '101' },
+    body: 'hello'
+  })
+  expect(enforceBodyLimit(request, 100)).toBeNull()
+  expect(request.bodyUsed).toBe(false)
 })

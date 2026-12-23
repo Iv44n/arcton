@@ -22,14 +22,13 @@ import type {
 import pkg from '../package.json' with { type: 'json' }
 import { defaultErrorResponse, Http, isRequestError } from './errors'
 import {
-  contentLengthExceeds,
   DEFAULT_MAX_BODY_SIZE,
-  limitBodySize,
+  enforceBodyLimit,
   normalizeMediaType
 } from './middleware/body'
 import {
+  compilePipeline,
   ERROR_DISPATCH,
-  runPipeline,
   type ErrorDispatch,
   type Step
 } from './middleware/pipeline'
@@ -624,10 +623,7 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
       ...routeMiddleware.map((fn): Step => ({ kind: 'use', fn }))
     ]
 
-    const composed: RouteHandler =
-      routeSteps.length === 0
-        ? handler
-        : ctx => runPipeline(routeSteps, handler, ctx, parsers)
+    const composed = compilePipeline(routeSteps, handler, parsers)
 
     // Applied only here — scope matching above still works against `path`
     // as written to `.get()`, unprefixed (see ArctonConfig.prefix).
@@ -661,8 +657,8 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
     }
   }
 
-  // A scoped 'use' step is dropped here, not carried over: runPipeline
-  // never looks at `step.scope` (only insertRoute's own per-route filter
+  // A scoped 'use' step is dropped here, not carried over: the
+  // pipeline never looks at `step.scope` (only insertRoute's own per-route filter
   // does), and a mounted module is grafted whole, with no single path of
   // its own to test a scope against — same reasoning as listen()'s
   // notFoundSteps for 404/405.
@@ -672,8 +668,7 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
     )
     const wrap = (handler: RouteHandler): RouteHandler => {
       if (parentSteps.length === 0) return handler
-      const wrapped: RouteHandler = ctx =>
-        runPipeline(parentSteps, handler, ctx, parsers)
+      const wrapped = compilePipeline(parentSteps, handler, parsers)
       const limit = routeBodyLimits.get(handler)
       if (limit !== undefined) routeBodyLimits.set(wrapped, limit)
       return wrapped
@@ -998,6 +993,7 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
         (step): step is Step & { kind: 'use' } =>
           step.kind === 'use' && step.scope === undefined
       )
+      const respondNotFound = compilePipeline(notFoundSteps, notFoundHandler)
 
       const server = adapter.serve({
         port: options.port ?? 3000,
@@ -1024,37 +1020,41 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
         const url = request.url
         const result = router.matchPathname(method, pathnameOf(url))
 
-        // Reading request.headers makes Bun materialize its header object
-        // (~2.5 µs), so a request without a body never touches it — there's
-        // nothing to read, so an oversized declared Content-Length is moot.
+        // On Bun, reading request.body builds a stream (~1.4 µs, and a slower
+        // json()) and reading request.headers builds a Headers object. So a
+        // method that normally has a body goes by its Content-Length, and any
+        // other one only reads the headers if there is a body.
         // Matched first so the route's own limit applies; an unmatched
         // request (404/405) gets the global one.
-        if (request.body !== null) {
+        if (
+          method === 'POST' ||
+          method === 'PUT' ||
+          method === 'PATCH' ||
+          request.body !== null
+        ) {
           const limit =
             ('handler' in result && routeBodyLimits.get(result.handler)) ||
             maxBodySize
-          if (contentLengthExceeds(request, limit)) {
-            return new Response(null, { status: 413 })
-          }
-          request = limitBodySize(request, limit)
+          const limited = enforceBodyLimit(request, limit)
+          if (limited === null) return new Response(null, { status: 413 })
+          request = limited
         }
 
         if ('notFound' in result || 'methodNotAllowed' in result) {
-          const fallback: RouteHandler =
+          const fallback =
             'notFound' in result
-              ? notFoundHandler
-              : () =>
-                  new Response(null, {
-                    status: 405,
-                    headers: { Allow: result.allowed.join(', ') }
-                  })
+              ? respondNotFound
+              : compilePipeline(
+                  notFoundSteps,
+                  () =>
+                    new Response(null, {
+                      status: 405,
+                      headers: { Allow: result.allowed.join(', ') }
+                    })
+                )
 
           const ctx = createContext(request, {}, queryOf(url))
-          return finalize(ctx, () =>
-            notFoundSteps.length === 0
-              ? fallback(ctx)
-              : runPipeline(notFoundSteps, fallback, ctx)
-          )
+          return finalize(ctx, () => fallback(ctx))
         }
 
         const ctx = createContext(request, result.params, queryOf(url))
@@ -1062,7 +1062,7 @@ export function Arcton(config: ArctonConfig = {}): ArctonApp<{}> {
         // result.handler already has its global-steps snapshot (as of
         // its own registration) and any route-level middleware baked in.
         // It materializes ctx.response into a real Response internally
-        // (see runPipeline) whenever it has middleware/provide/validate
+        // (see compilePipeline) whenever it has middleware/provide/validate
         // steps; the fast path (no steps at all) never touches it, so
         // it's built here instead.
         return finalize(ctx, () => result.handler(ctx))

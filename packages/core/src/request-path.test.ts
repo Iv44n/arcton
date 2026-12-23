@@ -121,6 +121,27 @@ test('a bodiless request never reads request.headers', async () => {
   expect((await fetch(guarded)).status).toBe(200)
 })
 
+test('a body with a Content-Length is validated without reading request.body', async () => {
+  const { adapter, fetch } = createAdapter()
+  const app = Arcton()
+  app.post('/', async ctx => ctx.request.json())
+  app.listen({ port: 0, adapter, gracefulShutdown: false })
+  const request = new Request('http://localhost/', {
+    method: 'POST',
+    headers: { 'content-length': '8' },
+    body: '{"a": 1}'
+  })
+  const guarded = new Proxy(request, {
+    get(target, prop) {
+      if (prop === 'body') throw new Error('body read')
+      const value = Reflect.get(target, prop, target)
+      return typeof value === 'function' ? value.bind(target) : value
+    }
+  })
+  const response = await fetch(guarded)
+  expect(await response.json()).toEqual({ a: 1 })
+})
+
 test('query is read lazily from the raw URL and ignores the fragment', async () => {
   const { adapter, fetch } = createAdapter()
   const app = Arcton()

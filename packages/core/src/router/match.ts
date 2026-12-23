@@ -88,7 +88,15 @@ function matchNode(
 // Not decoded here: only the values captured into params are decoded, after
 // matching.
 function segmentPathname(pathname: string): string[] {
-  return pathname.split('/').filter(segment => segment.length > 0)
+  const segments: string[] = []
+  let start = 0
+  while (start < pathname.length) {
+    let end = pathname.indexOf('/', start)
+    if (end === -1) end = pathname.length
+    if (end > start) segments.push(pathname.slice(start, end))
+    start = end + 1
+  }
+  return segments
 }
 
 export function match(

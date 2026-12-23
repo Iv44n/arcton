@@ -77,111 +77,109 @@ export type Step =
 // only be set before this point (by the handler or by pre-next() code),
 // never overridden by a post-next() layer once materialized.
 //
-// Sync vs async: runPipeline returns the body itself, synchronously, when
-// the whole chain completed without ever waiting — sync provide() steps and
-// a sync handler (a non-thenable handler result is materialized right
-// away). The first async step (an awaited provide(), validate, any 'use'
-// middleware, an async handler) makes the result a Promise from there out.
-// Past the empty fast path it never throws synchronously: a sync error
-// becomes a rejected Promise. A 'use' step is always async by design — its
-// next() starts the downstream from a microtask so the fire-and-forget /
-// skipped-next() diagnostics keep working however fast the downstream is.
-export function runPipeline(
-  steps: Step[],
+// Sync vs async: the compiled handler returns the body itself, synchronously,
+// when the whole chain completed without ever waiting — sync provide() steps
+// and a sync handler. The first async step (an awaited provide(), validate,
+// any 'use' middleware, an async handler) makes the result a Promise from
+// there out. With at least one step it never throws synchronously: a sync
+// error becomes a rejected Promise.
+//
+// The steps are composed once, at registration, from the handler outwards:
+// a request only calls through the stages its route has. Plain closures, not
+// generated source — `new Function` is interpreted under `bun compile` and
+// refused by runtimes that forbid eval.
+type Run = (ctx: Context) => Body | void | Promise<Body | void>
+
+export function compilePipeline(
+  steps: readonly Step[],
   handler: RouteHandler,
-  ctx: Context,
   customParsers: ReadonlyMap<string, BodyParser> = NO_PARSERS
-): Body | void | Promise<Body | void> {
-  // Fast path: no provide()/use()/validate registered — same shape and
-  // cost as calling the handler directly (its result, sync or Promise, goes
-  // back untouched; a synchronous throw escapes too). ctx.response is never
-  // touched here; the caller (Arcton's fetch handler) materializes it
-  // instead.
-  if (steps.length === 0) return handler(ctx)
+): RouteHandler {
+  // No steps: the caller (Arcton's fetch handler) materializes ctx.response.
+  if (steps.length === 0) return handler
 
-  let i = 0
-  let body: Body | void = undefined
-
-  function materialize(result: Body | void): void {
-    ctx.response = mapResponse(result, ctx.response)
+  let run: Run = ctx => {
+    const result = handler(ctx)
+    return isThenable(result)
+      ? Promise.resolve(result).then(body => finalizeBody(ctx, body))
+      : finalizeBody(ctx, result)
+  }
+  for (const step of steps.toReversed()) {
+    run =
+      step.kind === 'provide'
+        ? compileProvide(step.fn, run)
+        : step.kind === 'use'
+          ? compileUse(step.fn, run)
+          : compileValidate(step, customParsers, run)
   }
 
-  // Finalizes a body: a streamable iterable is advanced to its first result
-  // first (see primeIterable), so what runs before its first `yield` can
-  // still set ctx.response, and a throw there fails like a throwing handler.
-  // Anything else materializes right away, synchronously.
-  function finalizeBody(result: Body | void): void | Promise<void> {
-    const primed = primeIterable(result)
-    if (isThenable(primed)) {
-      return Promise.resolve(primed).then(ready => {
-        body = ready
-        materialize(ready)
+  return ctx => {
+    try {
+      return run(ctx)
+    } catch (err) {
+      return Promise.reject(err)
+    }
+  }
+}
+
+// A streamable iterable is advanced to its first result first (see
+// primeIterable), so what runs before its first `yield` can still set
+// ctx.response, and a throw there fails like a throwing handler. Anything
+// else materializes right away, synchronously.
+function finalizeBody(
+  ctx: Context,
+  result: Body | void
+): Body | void | Promise<Body | void> {
+  const primed = primeIterable(result)
+  if (isThenable(primed)) {
+    return Promise.resolve(primed).then(ready => {
+      ctx.response = mapResponse(ready, ctx.response)
+      return ready
+    })
+  }
+  ctx.response = mapResponse(primed, ctx.response)
+  return primed
+}
+
+function compileProvide(
+  fn: (ctx: Context) => unknown | Promise<unknown>,
+  run: Run
+): Run {
+  return ctx => {
+    const provided = fn(ctx)
+    if (isThenable(provided)) {
+      return Promise.resolve(provided).then(resolved => {
+        Object.assign(ctx, resolved)
+        return run(ctx)
       })
     }
-    body = primed
-    materialize(primed)
+    Object.assign(ctx, provided)
+    return run(ctx)
   }
+}
 
-  // Returns undefined when this step and everything downstream completed
-  // synchronously, else a Promise. May throw synchronously; the catch at
-  // the bottom of runPipeline (or guardedNext, which runs it inside a
-  // promise job) turns that into a rejection.
-  function next(): void | Promise<void> {
-    const step = steps[i++]
-    if (step === undefined) {
-      const result = handler(ctx)
-      if (isThenable(result)) {
-        return Promise.resolve(result).then(finalizeBody)
-      }
-      return finalizeBody(result)
-    }
-    if (step.kind === 'provide') {
-      const provided = step.fn(ctx)
-      if (isThenable(provided)) {
-        return Promise.resolve(provided).then(resolved => {
-          Object.assign(ctx, resolved)
-          return next()
-        })
-      }
-      Object.assign(ctx, provided)
-      return next()
-    }
-    if (step.kind === 'validate') {
-      return runValidation(step, ctx, customParsers).then(
-        () => next(),
-        err => {
-          if (!isRequestError(err)) throw err
-          const dispatch = (ctx as ContextWithDispatch)[ERROR_DISPATCH]
-          return Promise.resolve(
-            dispatch ? dispatch(err, ctx) : defaultErrorResponse(err)
-          ).then(response => {
-            body = response // short-circuit: no next() call, mapResponse passes it through as-is
-            materialize(response)
-          })
-        }
-      )
-    }
-    // A fresh, single-use wrapper per 'use' step — calling it a second time
-    // rejects instead of silently re-running everything downstream again.
-    // `nextSettled` tracks whether that one call has resolved/rejected by
-    // the time *this* middleware's own function returns — attached here,
-    // before the promise is handed back, so it fires regardless of whether
-    // the middleware ever awaits it (a fire-and-forget `next()` call, with
-    // no `await`/`return`, otherwise races the downstream chain against the
-    // response this step is about to produce).
-    //
-    // The downstream is started from a microtask (`Promise.resolve().then`)
-    // rather than inline, on purpose: that detection relies on next() never
-    // being settled by the time the middleware returns. With sync
-    // provide()s/handlers downstream, running inline would settle it
-    // immediately and a forgotten `await` would pass silently — until the
-    // day the handler turns async. The microtask hop keeps next() always
-    // asynchronous, so a 'use' step costs what it always did while the
-    // steps around it (provide, handler) stay synchronous.
+const RESOLVED = Promise.resolve()
+
+// next() is single-use: a second call rejects instead of silently re-running
+// everything downstream. `nextSettled` tracks whether that one call finished
+// by the time the middleware's own function returns; it is attached before
+// the promise is handed back, so it fires whether or not the middleware ever
+// awaits it (a fire-and-forget `next()` otherwise races the response this
+// step is about to produce).
+//
+// The downstream starts from a microtask rather than inline, on purpose: that
+// detection relies on next() never being settled by the time the middleware
+// returns. Run inline, a sync downstream would settle it immediately and a
+// forgotten `await` would pass silently — until the day the handler turns
+// async.
+function compileUse(fn: Middleware, run: Run): Run {
+  return ctx => {
+    let body: Body | void = undefined
     let calledNext = false
     let nextSettled = false
     let outerChecked = false
-    const guardedNext = (): Promise<void> => {
+
+    const next = (): Promise<void> => {
       if (calledNext) {
         const rejected = Promise.reject(
           new Error('next() was already called by this middleware')
@@ -190,19 +188,23 @@ export function runPipeline(
         return rejected
       }
       calledNext = true
-      // Running next() inside the promise job also folds a synchronous
-      // throw (e.g. a handler that throws rather than rejecting) into a
-      // rejection, so no separate try/catch is needed here.
-      const pending = Promise.resolve().then(next)
+      const pending = RESOLVED.then((): void | Promise<void> => {
+        const result = run(ctx)
+        if (isThenable(result)) {
+          return Promise.resolve(result).then(value => {
+            body = value
+          })
+        }
+        body = result
+      })
       pending.then(
         () => {
           nextSettled = true
         },
         err => {
           nextSettled = true
-          // Only the fire-and-forget path reaches here after outerChecked
-          // is already true — a properly awaited/returned next() always
-          // settles first, so this never fires for correct middleware.
+          // Only the fire-and-forget path gets here with outerChecked set —
+          // an awaited/returned next() always settles first.
           if (outerChecked) {
             console.error(
               "Arcton: a middleware's next() call rejected after the " +
@@ -215,11 +217,10 @@ export function runPipeline(
       return pending
     }
 
-    return Promise.resolve(step.fn(ctx, guardedNext)).then(result => {
+    return Promise.resolve(fn(ctx, next)).then(result => {
       outerChecked = true
       // Every middleware either calls next() (continue) or returns a body/
-      // Response (short-circuit) — neither is a state the pipeline contract
-      // has a meaning for, so it's always a bug, never a legitimate no-op.
+      // Response (short-circuit) — neither is always a bug.
       if (!calledNext && result === undefined) {
         throw new Error(
           'Middleware completed without calling next() or returning a response'
@@ -230,17 +231,126 @@ export function runPipeline(
           'Middleware returned before its own next() call finished — did you forget to await it?'
         )
       }
-      if (result !== undefined) return finalizeBody(result)
+      return result === undefined ? body : finalizeBody(ctx, result)
     })
   }
+}
 
-  // Never throws synchronously: a sync error anywhere in the chain becomes
-  // a rejected Promise, so callers handle one failure shape.
-  try {
-    const pending = next()
-    return pending === undefined ? body : pending.then(() => body)
-  } catch (err) {
-    return Promise.reject(err)
+type ValidateStep = Extract<Step, { kind: 'validate' }>
+type Check = (ctx: Context) => void | Promise<void>
+
+function compileValidate(
+  step: ValidateStep,
+  customParsers: ReadonlyMap<string, BodyParser>,
+  run: Run
+): Run {
+  const checks: Check[] = []
+  if (step.params) {
+    checks.push(
+      compileCheck(
+        step.params,
+        ctx => ctx.params,
+        (ctx, value) => {
+          ctx.params = value as Context['params']
+        }
+      )
+    )
+  }
+  if (step.query) {
+    checks.push(
+      compileCheck(
+        step.query,
+        ctx => ctx.query,
+        (ctx, value) => {
+          ctx.query = value as Context['query']
+        }
+      )
+    )
+  }
+  if (step.body || step.bodyContent) {
+    checks.push(compileBodyCheck(step, customParsers))
+  }
+
+  const validate = async (ctx: Context): Promise<void> => {
+    for (const check of checks) {
+      const pending = check(ctx)
+      if (pending) await pending
+    }
+  }
+
+  return ctx =>
+    validate(ctx).then(
+      () => run(ctx),
+      err => {
+        if (!isRequestError(err)) throw err
+        const dispatch = (ctx as ContextWithDispatch)[ERROR_DISPATCH]
+        return Promise.resolve(
+          dispatch ? dispatch(err, ctx) : defaultErrorResponse(err)
+        ).then(response => {
+          ctx.response = mapResponse(response, ctx.response)
+          return response
+        })
+      }
+    )
+}
+
+function outputOf(result: StandardSchemaV1.Result<unknown>): unknown {
+  if (result.issues) throw new ValidationError(result.issues)
+  return result.value
+}
+
+function compileCheck(
+  schema: StandardSchemaV1,
+  read: (ctx: Context) => unknown,
+  write: (ctx: Context, value: unknown) => void
+): Check {
+  const standard = schema['~standard']
+  return ctx => {
+    const result = standard.validate(read(ctx))
+    if (isThenable(result)) {
+      return Promise.resolve(result).then(settled =>
+        write(ctx, outputOf(settled))
+      )
+    }
+    write(ctx, outputOf(result))
+  }
+}
+
+function compileBodyCheck(
+  step: ValidateStep,
+  customParsers: ReadonlyMap<string, BodyParser>
+): Check {
+  const byMediaType = step.bodyContent !== undefined
+  const standards = new Map(
+    Object.entries(
+      step.bodyContent ?? { [DEFAULT_BODY_MEDIA_TYPE]: step.body! }
+    ).map(([mediaType, schema]) => [mediaType, schema['~standard']])
+  )
+
+  return async ctx => {
+    const target = ctx as { body?: unknown; contentType?: string }
+    if (step.bodyOptional && ctx.request.body === null) {
+      target.body = undefined
+      if (byMediaType) target.contentType = undefined
+      return
+    }
+
+    const mediaType = normalizeMediaType(
+      ctx.request.headers.get('content-type') ?? ''
+    )
+    const standard = standards.get(mediaType)
+    if (!standard) throw new UnsupportedMediaTypeError()
+
+    const parsed = await parseBody(ctx.request, customParsers, mediaType)
+    if (!parsed.ok) {
+      throw parsed.reason === 'invalid-body'
+        ? new ValidationError([{ message: 'Invalid request body' }])
+        : new UnsupportedMediaTypeError()
+    }
+
+    const result = standard.validate(parsed.value)
+    target.body = outputOf(isThenable(result) ? await result : result)
+    if (byMediaType) target.contentType = mediaType
   }
 }
 
@@ -251,58 +361,4 @@ function isThenable<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
     (typeof value === 'object' || typeof value === 'function') &&
     typeof (value as { then?: unknown }).then === 'function'
   )
-}
-
-// Throws a ValidationError / UnsupportedMediaTypeError on the first failure.
-async function runValidation(
-  step: Extract<Step, { kind: 'validate' }>,
-  ctx: Context,
-  customParsers: ReadonlyMap<string, BodyParser>
-): Promise<void> {
-  const mutableCtx = ctx as unknown as Record<string, unknown>
-
-  if (step.params) {
-    const result = await step.params['~standard'].validate(ctx.params)
-    if (result.issues) throw new ValidationError(result.issues)
-    mutableCtx.params = result.value
-  }
-
-  if (step.query) {
-    const result = await step.query['~standard'].validate(ctx.query)
-    if (result.issues) throw new ValidationError(result.issues)
-    mutableCtx.query = result.value
-  }
-
-  if (
-    (step.body || step.bodyContent) &&
-    step.bodyOptional &&
-    ctx.request.body === null
-  ) {
-    mutableCtx.body = undefined
-    if (step.bodyContent) mutableCtx.contentType = undefined
-  } else if (step.body || step.bodyContent) {
-    const mediaType = normalizeMediaType(
-      ctx.request.headers.get('content-type') ?? ''
-    )
-    const schema = step.bodyContent
-      ? Object.hasOwn(step.bodyContent, mediaType)
-        ? step.bodyContent[mediaType]
-        : undefined
-      : mediaType === DEFAULT_BODY_MEDIA_TYPE
-        ? step.body
-        : undefined
-    if (!schema) throw new UnsupportedMediaTypeError()
-
-    const parsed = await parseBody(ctx.request, customParsers)
-    if (!parsed.ok) {
-      throw parsed.reason === 'invalid-body'
-        ? new ValidationError([{ message: 'Invalid request body' }])
-        : new UnsupportedMediaTypeError()
-    }
-
-    const result = await schema['~standard'].validate(parsed.value)
-    if (result.issues) throw new ValidationError(result.issues)
-    mutableCtx.body = result.value
-    if (step.bodyContent) mutableCtx.contentType = mediaType
-  }
 }

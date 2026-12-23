@@ -7,33 +7,24 @@ export const NO_PARSERS: ReadonlyMap<string, BodyParser> = new Map()
 // request body with no limit at all.
 export const DEFAULT_MAX_BODY_SIZE = 128 * 1024 * 1024
 
-// Content-Length is authoritative when present, so this rejects an
-// oversized declared body without reading any of it.
-export function contentLengthExceeds(
+// null means the declared body is over the limit: rejected without reading
+// any of it. The HTTP parser frames a body by its Content-Length, so one
+// within the limit can't deliver more and needs no further check.
+export function enforceBodyLimit(
   request: Request,
   maxBytes: number
-): boolean {
-  const contentLength = request.headers.get('content-length')
-  if (contentLength === null) return false
-  const declared = Number(contentLength)
-  return Number.isFinite(declared) && declared > maxBytes
+): Request | null {
+  const header = request.headers.get('content-length')
+  const declared = header === null ? NaN : Number(header)
+  if (Number.isFinite(declared) && declared > maxBytes) return null
+  if (header !== null && /^\d+$/.test(header)) return request
+  return limitBodySize(request, maxBytes)
 }
 
 // Counts bytes as a chunked/streamed body (no Content-Length) arrives,
-// aborting once the running total exceeds the limit. No-op for GET/HEAD, and
-// for a body whose declared Content-Length is already within the limit — the
-// HTTP parser frames the body by that length, so it can't deliver more, and
-// the common case skips the extra stream and Request copy.
-export function limitBodySize(request: Request, maxBytes: number): Request {
+// aborting once the running total exceeds the limit.
+function limitBodySize(request: Request, maxBytes: number): Request {
   if (!request.body) return request
-  const declared = request.headers.get('content-length')
-  if (
-    declared !== null &&
-    /^\d+$/.test(declared) &&
-    Number(declared) <= maxBytes
-  ) {
-    return request
-  }
 
   let total = 0
   const limited = request.body.pipeThrough(
@@ -95,12 +86,9 @@ function builtinParserFor(mediaType: string): BodyParser | undefined {
 
 export async function parseBody(
   request: Request,
-  customParsers: ReadonlyMap<string, BodyParser> = NO_PARSERS
+  customParsers: ReadonlyMap<string, BodyParser> = NO_PARSERS,
+  mediaType = normalizeMediaType(request.headers.get('content-type') ?? '')
 ): Promise<ParsedBody> {
-  const mediaType = normalizeMediaType(
-    request.headers.get('content-type') ?? ''
-  )
-
   const customParser = customParsers.get(mediaType)
   if (customParser) {
     // A custom parser is user code — a throw propagates uncaught, same as
