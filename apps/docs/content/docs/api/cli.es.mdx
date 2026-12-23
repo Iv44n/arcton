@@ -1,17 +1,17 @@
 ---
 title: CLI
-description: Scaffoldea un nuevo proyecto de Arcton con arcton create y sus dos templates de runtime.
+description: Genera un nuevo proyecto de Arcton con arcton create y sus dos plantillas de runtime.
 ---
 
 ## Resumen
 
-Scaffoldea un nuevo proyecto de forma interactiva:
+Genera un nuevo proyecto de forma interactiva:
 
 ```bash
 bunx arcton create my-app
 ```
 
-o mediante la convención de scaffolding del package manager, que resuelve al mismo flujo a través del paquete separado `create-arcton`:
+o usa la convención de tu gestor de paquetes para generar proyectos, que lleva al mismo flujo a través del paquete independiente `create-arcton`:
 
 ```bash
 bun create arcton my-app
@@ -19,11 +19,11 @@ npm create arcton my-app
 pnpm create arcton my-app
 ```
 
-Pasar el nombre como argumento (como arriba) se salta el prompt del nombre; corriéndolo sin uno lo pregunta interactivamente.
+Si pasas el nombre como argumento (como arriba), se omite la pregunta del nombre; si no lo pasas, el comando te lo pide de forma interactiva.
 
 ## `arcton create`
 
-**Propósito** — scaffoldea interactivamente un nuevo proyecto de Arcton: elegir un nombre de proyecto, un runtime, y un package manager, y luego opcionalmente instalar las dependencias.
+**Propósito** — genera de forma interactiva un nuevo proyecto de Arcton: eliges el nombre del proyecto, un runtime y un gestor de paquetes y, si quieres, instalas las dependencias.
 
 **Firma**
 
@@ -33,21 +33,21 @@ arcton create [name]
 
 **Parámetros**
 
-| Parámetro | Tipo                | Descripción                                                                                                                                        |
-| --------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`    | `string` (opcional) | Nombre del directorio del proyecto. Debe contener solo letras, dígitos, puntos, guiones y guiones bajos. Se pregunta interactivamente si se omite. |
+| Parámetro | Tipo                | Descripción                                                                                                                                          |
+| --------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`    | `string` (opcional) | Nombre del directorio del proyecto. Solo puede contener letras, dígitos, puntos, guiones y guiones bajos. Si se omite, se pide de forma interactiva. |
 
 **Comportamiento** — el flujo, en orden:
 
-1. Pregunta por un nombre de proyecto (se salta si se pasó como argumento).
-2. Pregunta por un runtime: Bun o Node.js.
-3. Pregunta por un package manager: `bun`, `pnpm`, o `npm` (por defecto `bun` si el runtime elegido es Bun, si no `npm`).
-4. Si el directorio destino ya existe y no está vacío, pide confirmar si sobrescribirlo.
-5. Copia el template del runtime elegido al directorio destino y setea el `name` del proyecto en su `package.json`.
-6. Pregunta si instalar las dependencias ahora (por defecto sí), y corre el comando de instalación correspondiente si la respuesta es afirmativa.
-7. Imprime los próximos pasos a seguir.
+1. Pide el nombre del proyecto (se omite si se pasó como argumento).
+2. Pide un runtime: Bun o Node.js.
+3. Pide un gestor de paquetes: `bun`, `pnpm` o `npm` (por defecto, `bun` si el runtime elegido es Bun; si no, `npm`).
+4. Si el directorio de destino ya existe y no está vacío, pide confirmación para sobrescribirlo.
+5. Copia la plantilla del runtime elegido al directorio de destino y establece el `name` del proyecto en su `package.json`.
+6. Pregunta si quieres instalar las dependencias ahora (por defecto, sí) y, si aceptas, ejecuta el comando de instalación correspondiente.
+7. Muestra los siguientes pasos.
 
-Esto se expone tanto como el subcomando `arcton create` (desde el subpath export `arcton/create` del paquete `arcton`) como, de forma independiente, `create-arcton` — un paquete cuyo único trabajo es satisfacer la convención `create-<name>` de la que dependen `npm create arcton` / `pnpm create arcton` / `bun create arcton`, re-exportando la misma implementación.
+Está disponible como el subcomando `arcton create` (desde la exportación `arcton/create` del paquete `arcton`) y también, por separado, como `create-arcton` — un paquete cuya única función es cumplir la convención `create-<name>` de la que dependen `npm create arcton` / `pnpm create arcton` / `bun create arcton`, reexportando la misma implementación.
 
 **Ejemplo**
 
@@ -61,11 +61,11 @@ bun install
 bun run dev
 ```
 
-## Templates
+## Plantillas
 
-Hay dos templates de runtime disponibles; ambos scaffoldean un proyecto que depende de `@arcton/core`.
+Hay dos plantillas de runtime disponibles; ambas generan un proyecto que depende de `@arcton/core`.
 
-### Template de Bun
+### Plantilla de Bun
 
 Scripts de `package.json`:
 
@@ -93,7 +93,7 @@ app.get("/", () => {
 app.listen();
 ```
 
-### Template de Node
+### Plantilla de Node
 
 Scripts de `package.json`:
 
@@ -122,4 +122,4 @@ app.get("/", () => {
 app.listen({ adapter: nodeAdapter });
 ```
 
-Ver [Installation](../getting-started/installation.mdx) para los prerequisitos y [Development](../getting-started/development.mdx) para el uso diario de estos scripts.
+Ver [Instalación](../getting-started/installation.mdx) para los requisitos previos y [Desarrollo](../getting-started/development.mdx) para el uso diario de estos scripts.

@@ -1,9 +1,9 @@
 ---
-title: Modules
-description: Dividir una aplicación en instancias de Arcton que se fusionan en un único árbol de rutas al montarlas.
+title: Módulos
+description: Cómo dividir una aplicación en instancias de Arcton que se fusionan en un único árbol de rutas al montarlas.
 ---
 
-Un módulo es una instancia de `Arcton()` con un prefix. Montarlo con
+Un módulo es una instancia de `Arcton()` con un prefijo. Montarlo con
 `use()` fusiona sus rutas en el padre:
 
 ```ts title="users.ts"
@@ -29,39 +29,38 @@ app.listen();
 
 Eso sirve `GET /api/users`, `GET /api/users/:id` y `POST /api/users`.
 
-Un módulo no es un tipo especial. Es una aplicación — los mismos
-métodos, el mismo middleware, la misma validation. Lo que lo convierte
-en un módulo es que otra cosa lo monta.
+Un módulo no es un tipo especial. Es una aplicación, con los mismos
+métodos, el mismo middleware y la misma validación. Lo que lo convierte en
+un módulo es que otra aplicación lo monta.
 
-## Los prefixes se componen
+## Los prefijos se combinan
 
-El path donde termina una ruta es el prefix del padre, después el
-prefix del módulo, después el path de la ruta:
+El path final de una ruta es el prefijo del padre, seguido del prefijo del
+módulo y del path de la ruta:
 
 ```text
 '/api'  +  '/users'  +  '/:id'   →   /api/users/:id
 ```
 
-Un prefix debe ser un path static; los segmentos `:param` y `*wildcard`
-tiran un error cuando se crea la instancia. `Arcton({ prefix: '/' })` es
-lo mismo que no tener prefix.
+Un prefijo debe ser un path estático; los segmentos `:param` y `*wildcard`
+lanzan un error cuando se crea la instancia. `Arcton({ prefix: '/' })` es
+lo mismo que no tener prefijo.
 
 ## Montar fusiona el árbol de rutas
 
 `app.use(module)` copia las rutas del módulo en el árbol de rutas del
-padre en el momento en que lo llamas. Después de montar hay un solo
-árbol, y un request cuesta una sola búsqueda sin importar de cuántos
-módulos se armó la aplicación.
+padre en el momento en que lo llamas. Después de montar hay un solo árbol,
+y una request cuesta una sola búsqueda, sin importar cuántos módulos
+componen la aplicación.
 
-De fusionar en tiempo de registro se siguen dos consecuencias:
+Fusionar en el momento del registro tiene dos consecuencias:
 
-- Las rutas registradas en el módulo **después** de haber sido montado
-  no aparecen en el padre. Monta un módulo una vez que ya está
-  completamente construido — típicamente como lo último que hace el
-  archivo del padre.
-- Una colisión sale a la luz de inmediato. Si montar produjera un método
-  y path que el padre ya tiene, el registro tira un error, igual que
-  registrar una ruta duplicada directamente.
+- Las rutas registradas en el módulo **después** de montarlo no aparecen en
+  el padre. Monta un módulo cuando ya esté completamente construido,
+  normalmente como lo último que hace el archivo del padre.
+- Las colisiones se detectan de inmediato. Si montar el módulo produjera un
+  método y path que el padre ya tiene, el registro lanza un error, igual
+  que al registrar directamente una ruta duplicada.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -79,11 +78,10 @@ app.listen();
 
 ## Middleware y montaje
 
-El middleware global y los providers del padre registrados **antes**
-del montaje envuelven cada ruta que trae el módulo. Cualquier cosa
-registrada después no lo alcanza — la misma regla de orden de registro
-que gobierna al [middleware](../middleware/execution-order.mdx) en
-todos lados.
+El middleware global y los providers del padre registrados **antes** del
+montaje envuelven todas las rutas que aporta el módulo. Lo que se registre
+después no lo alcanza: es la misma regla de orden de registro que rige el
+[middleware](../middleware/execution-order.mdx) en el resto del framework.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -104,10 +102,9 @@ app.use(users); // every route the module brings in gets the header
 app.listen();
 ```
 
-Cada instancia se tipa por su cuenta, así que los handlers de un módulo
-ven el contexto que ese módulo declara. Cuando los handlers de un
-módulo necesitan un valor tipado, es el módulo el que declara el
-provider:
+Cada instancia se tipa por separado, así que los handlers de un módulo ven
+el contexto que ese módulo declara. Cuando los handlers de un módulo
+necesitan un valor tipado, es el propio módulo el que declara el provider:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -127,10 +124,10 @@ app.use(users);
 app.listen();
 ```
 
-Un módulo también conserva su propio middleware, incluyendo el
-middleware con scope de path, que sigue comparándose contra el path
-módulo-local — el path tal como se escribió adentro del módulo, no el
-ya montado:
+Un módulo también conserva su propio middleware, incluido el middleware con
+scope de path, que se sigue comparando con el path local del módulo, es
+decir, el path tal como se escribió dentro del módulo y no el que resulta
+del montaje:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -154,19 +151,18 @@ app.use(api);
 app.listen();
 ```
 
-El scope se escribe `'/admin'`, coincidiendo con la ruta tal como se
-escribió adentro del módulo, mientras que la ruta se sirve en
-`/api/admin/stats`.
+El scope se escribe `'/admin'`, igual que la ruta tal como se escribió
+dentro del módulo, mientras que la ruta se sirve en `/api/admin/stats`.
 
 <Callout>
   El middleware con scope de path del padre no alcanza a un módulo montado. Pon
-  el middleware con scope adentro del módulo al que pertenece, o usa middleware
+  el middleware con scope dentro del módulo al que pertenece, o usa middleware
   global en el padre.
 </Callout>
 
 ## Anidamiento
 
-Los módulos montan módulos, a cualquier profundidad:
+Los módulos pueden montar otros módulos, a cualquier profundidad:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -186,10 +182,10 @@ app.listen();
 
 Esto sirve `GET /api/users/:id` y `GET /api/users/posts/:postId`.
 
-## Las rutas WebSocket también viajan
+## Las rutas WebSocket también se montan
 
-Una [ruta WebSocket](./websockets.mdx) registrada adentro de un módulo
-recibe ambos prefixes al montarse:
+Una [ruta WebSocket](./websockets.mdx) registrada dentro de un módulo
+recibe ambos prefijos al montarse:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -213,8 +209,8 @@ El socket se sirve en `/api/chat/room`.
 
 ## Organizar una aplicación real
 
-Un layout común es un módulo por dominio, cada uno dueño de sus rutas y
-del middleware que necesita:
+Una estructura habitual es un módulo por dominio, cada uno con sus propias
+rutas y el middleware que necesitan:
 
 ```text
 src/
@@ -243,8 +239,8 @@ app.use(orders);
 app.listen({ port: 3000 });
 ```
 
-El middleware de logging se registra antes de los montajes, así que
-cubre todas las rutas que traen ambos módulos.
+El middleware de logs se registra antes de los montajes, así que cubre
+todas las rutas que aportan ambos módulos.
 
-Ver [Module composition](../architecture/module-composition.mdx) para
-saber por qué la fusión ocurre en tiempo de registro.
+Consulta [Composición de módulos](../architecture/module-composition.mdx)
+para saber por qué la fusión ocurre en el momento del registro.

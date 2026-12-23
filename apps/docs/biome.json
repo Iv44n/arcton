@@ -1,10 +1,6 @@
 {
-  "root": false,
-  "extends": "//",
-  "$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
-  "vcs": {
-    "root": "../.."
-  },
+  "root": true,
+  "$schema": "https://biomejs.dev/schemas/2.6.3/schema.json",
   "files": {
     "ignoreUnknown": true,
     "includes": [
@@ -16,6 +12,14 @@
       "!**/.source",
       "!**/.turbo"
     ]
+  },
+  "formatter": {
+    "indentStyle": "space"
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
   },
   "linter": {
     "domains": {

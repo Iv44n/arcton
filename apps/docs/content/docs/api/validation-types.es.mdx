@@ -1,15 +1,15 @@
 ---
-title: Tipos de Validación
-description: Los contratos de tipo StandardSchemaV1 y BodyParser detrás de la validación de rutas y el parsing del body.
+title: Tipos de validación
+description: Los contratos de tipos StandardSchemaV1 y BodyParser, en los que se basan la validación de rutas y el análisis del body.
 ---
 
 ## Resumen
 
-Dos contratos a nivel de tipos hacen que la validación de requests y el parsing de body personalizado funcionen sin que Arcton dependa de una librería de schemas o parsing específica: `StandardSchemaV1`, la interfaz que deben implementar los schemas de `params`/`query`/`body`, y `BodyParser`, la forma de función que debe implementar un parser personalizado registrado con `app.parser()`. Ver [Application](./arcton-app.mdx) para dónde se consumen ambos.
+Dos contratos a nivel de tipos permiten validar requests y analizar el body con parsers personalizados sin que Arcton dependa de una librería concreta de schemas o de análisis: `StandardSchemaV1`, la interfaz que deben implementar los schemas de `params`/`query`/`body`, y `BodyParser`, la forma que debe tener la función de un parser personalizado registrado con `app.parser()`. Consulta [ArctonApp](./arcton-app.mdx) para ver dónde se usan ambos.
 
 ## `StandardSchemaV1`
 
-**Propósito** — una interfaz de schema neutral respecto al vendor ([standardschema.dev](https://standardschema.dev/)) implementada por Zod 3.24+, Valibot, ArkType, y otras. Cualquier schema que la implemente puede pasarse como `params`, `query`, o `body` en la forma de llamada con route-options.
+**Propósito** — una interfaz de schema neutral, no ligada a ninguna librería ([standardschema.dev](https://standardschema.dev/)), que implementan Zod 3.24+, Valibot, ArkType y otras. Cualquier schema que la implemente se puede pasar como `params`, `query` o `body` al registrar una ruta con un objeto de opciones.
 
 **Firma**
 
@@ -52,9 +52,9 @@ namespace StandardSchemaV1 {
 }
 ```
 
-**Comportamiento** — `validate()` retorna un `SuccessResult` (`{ value }`) o un `FailureResult` (`{ issues }`), de forma síncrona o vía una `Promise`. `types` es un campo phantom: nunca se popula en runtime, solo se lee a través de `StandardSchemaV1.InferOutput<Schema>` para que TypeScript pueda inferir el tipo de salida validado sin costo alguno en runtime. Cuando una ruta declara un schema, su `InferOutput` — no el input previo a la validación — es con lo que se tipan y completan `ctx.params`, `ctx.query`, o `ctx.body`; ver [Context](./context.mdx).
+**Comportamiento** — `validate()` devuelve un `SuccessResult` (`{ value }`) o un `FailureResult` (`{ issues }`), de forma síncrona o mediante una `Promise`. `types` es un campo fantasma: nunca tiene valor en tiempo de ejecución y solo se lee a través de `StandardSchemaV1.InferOutput<Schema>`, para que TypeScript pueda inferir el tipo de salida validado sin ningún coste en ejecución. Cuando una ruta declara un schema, su `InferOutput`, y no la entrada previa a la validación, determina el tipo y el contenido de `ctx.params`, `ctx.query` o `ctx.body`; consulta [Contexto](./context.mdx).
 
-**Errores** — ninguno propio. Que `validate()` de un schema retorne `{ issues }` corta la cadena del request con una respuesta `400`; el array de issues se pasa directo al cliente.
+**Errores** — ninguno propio. Si el `validate()` de un schema devuelve `{ issues }`, se corta la cadena y la request recibe una respuesta `400`; el array de issues se envía tal cual al cliente.
 
 **Ejemplo**
 
@@ -78,7 +78,7 @@ app.post("/users/:id/orders", {
 app.listen();
 ```
 
-Este fragmento muestra la interfaz directamente, sin una librería de schemas, implementándola a mano:
+Este fragmento muestra la interfaz directamente, implementada a mano y sin una librería de schemas:
 
 ```ts
 import type { StandardSchemaV1 } from "@arcton/core";
@@ -101,7 +101,7 @@ function positiveNumber(): StandardSchemaV1<unknown, number> {
 
 ## `StandardJSONSchemaV1`
 
-**Propósito** — una interfaz hermana de `StandardSchemaV1` ([Standard JSON Schema](https://standardschema.dev/json-schema)), implementada por un schema que además puede describirse a sí mismo como JSON Schema. Nada en `@arcton/core` lee esto — existe para que un paquete construido sobre Arcton, como [`@arcton/openapi`](./openapi.mdx), pueda generar documentación a partir de los mismos schemas con los que una ruta ya valida.
+**Propósito** — una interfaz hermana de `StandardSchemaV1` ([Standard JSON Schema](https://standardschema.dev/json-schema)), que implementan los schemas que además pueden describirse a sí mismos como JSON Schema. Nada en `@arcton/core` la lee: existe para que un paquete construido sobre Arcton, como [`@arcton/openapi`](./openapi.mdx), pueda generar documentación a partir de los mismos schemas con los que una ruta ya valida.
 
 **Firma**
 
@@ -127,11 +127,11 @@ namespace StandardJSONSchemaV1 {
 }
 ```
 
-**Comportamiento** — comparte la misma key `'~standard'` que `StandardSchemaV1`, así que un schema que lo soporta se detecta por feature (`'jsonSchema' in schema['~standard']`), no por qué librería lo produjo. `input` y `output` son conversiones separadas porque pueden diferir — un schema con un transform acepta una forma y produce otra. Cualquiera de las dos puede lanzar cuando un schema no tiene representación en JSON Schema en absoluto (un `Date` crudo, por ejemplo); quien quiera documentación en vez de un error debe capturarlo él mismo. Zod 4.6+ y ArkType 2.2+ la implementan de forma nativa; Valibot todavía no — envuelve un schema con `toStandardJsonSchema()` de `@valibot/to-json-schema` para sumarse. Ver [OpenAPI & Scalar](../integrations/openapi.mdx#schema-requirements).
+**Comportamiento** — comparte la clave `'~standard'` con `StandardSchemaV1`, así que un schema compatible se detecta por sus capacidades (`'jsonSchema' in schema['~standard']`), no por la librería que lo creó. `input` y `output` son conversiones separadas porque pueden diferir: un schema con una transformación acepta una forma y produce otra. Cualquiera de las dos puede lanzar un error cuando un schema no tiene ninguna representación en JSON Schema (un `Date` sin más, por ejemplo); quien prefiera obtener documentación en vez de un error debe capturarlo por su cuenta. Zod 4.6+ y ArkType 2.2+ la implementan de forma nativa; Valibot todavía no, pero puedes envolver un schema con `toStandardJsonSchema()` de `@valibot/to-json-schema` para usarla. Consulta [OpenAPI y Scalar](../integrations/openapi.mdx#schema-requirements).
 
 **Ejemplo**
 
-Este fragmento muestra la interfaz directamente, sin una librería de schemas, implementándola a mano:
+Este fragmento muestra la interfaz directamente, implementada a mano y sin una librería de schemas:
 
 ```ts
 import type { StandardJSONSchemaV1 } from "@arcton/core";
@@ -150,7 +150,7 @@ function jsonString(): StandardJSONSchemaV1 {
 
 ## `BodyParser`
 
-**Propósito** — la forma de función registrada con `app.parser(mediaType, parser)` para parsear el body de un request para un media type, sobrescribiendo o extendiendo los parsers built-in. Ver [Application](./arcton-app.mdx) para `parser()` en sí.
+**Propósito** — la forma de la función que se registra con `app.parser(mediaType, parser)` para analizar el body de una request con un media type determinado, ya sea reemplazando los parsers integrados o ampliándolos. Consulta [ArctonApp](./arcton-app.mdx) para ver el propio `parser()`.
 
 **Firma**
 
@@ -160,15 +160,15 @@ type BodyParser = (request: Request) => unknown | Promise<unknown>;
 
 **Parámetros**
 
-| Parámetro | Tipo      | Descripción                                                                                                                 |
-| --------- | --------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `request` | `Request` | El request entrante crudo — no `ctx`, ya que el parsing ocurre antes de que los params/query de un context sean relevantes. |
+| Parámetro | Tipo      | Descripción                                                                                                                          |
+| --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `request` | `Request` | La request entrante original, no `ctx`, ya que el body se analiza antes de que los params y la query de un contexto sean relevantes. |
 
-**Tipo de retorno** — `unknown | Promise<unknown>`: el valor que deba convertirse en el input de validación del schema para la opción `body` de esa ruta.
+**Tipo de retorno** — `unknown | Promise<unknown>`: el valor que recibirá como entrada de validación el schema de la opción `body` de esa ruta.
 
-**Comportamiento** — retornar `undefined` significa "no manejo esto", así que el runtime sigue buscando (y en última instancia responde `415` si nada más lo maneja). Cualquier otro valor cuenta como manejado, incluyendo `false`, `0`, y `''`. Un parser solo se consulta para una ruta que declare un schema `body` y liste el media type en `content`.
+**Comportamiento** — devolver `undefined` significa "no me encargo de esto", así que el runtime sigue buscando (y acaba respondiendo `415` si nadie más se encarga). Cualquier otro valor cuenta como procesado, incluidos `false`, `0` y `''`. Un parser solo se consulta en las rutas que declaran un schema `body` e incluyen ese media type en `content`.
 
-**Errores** — un parser que lanza (throw) se propaga como cualquier otro código de usuario (ver [Uncaught errors](../errors/uncaught-errors.mdx)); no se captura ni se convierte en un `400`.
+**Errores** — un error lanzado por un parser se propaga como el de cualquier otro código de usuario (consulta [Errores no capturados](../errors/uncaught-errors.mdx)); no se captura ni se convierte en un `400`.
 
 **Ejemplo**
 
@@ -199,4 +199,4 @@ app.post("/import", {
 app.listen();
 ```
 
-Ver [Body parsers](../validation/body-parsers.mdx) para la tabla de parsers built-in y cómo el schema `body` de una ruta selecciona uno.
+Consulta [Parsers del body](../validation/body-parsers.mdx) para ver la tabla de parsers integrados y cómo el schema `body` de una ruta selecciona uno.

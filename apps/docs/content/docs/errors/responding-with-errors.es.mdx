@@ -1,13 +1,13 @@
 ---
-title: Respondiendo con Errores
+title: Responder con errores
 description: Patrones para responder a una request con una respuesta que representa un fallo
 ---
 
-## Devolver un Response y saltarse el mapeo por completo
+## Devolver un Response y omitir el mapeo por completo
 
-Devolver un objeto `Response` desde un handler lo deja pasar tal cual — sin
-merge de headers, sin validación de status. Es la forma más directa de
-responder a una request que no puede tener éxito:
+Un objeto `Response` devuelto desde un handler se envía tal cual, sin
+fusionar headers ni validar el status. Es la forma más directa de
+responder a una request que no puede completarse:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -26,11 +26,11 @@ app.get("/profile", (ctx) => {
 app.listen();
 ```
 
-## Configurar ctx.response.status y devolver un valor plano
+## Asignar ctx.response.status y devolver un valor simple
 
-Para seguir devolviendo un objeto plano y dejar que Arcton lo serialice a
-JSON, se configura el status en `ctx.response` antes de que el handler
-retorne:
+Si prefieres seguir devolviendo un objeto simple y dejar que Arcton lo
+serialice a JSON, asigna el status en `ctx.response` antes de que el handler
+termine:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -46,15 +46,15 @@ app.listen();
 ```
 
 <Callout>
-  `ctx.response.status` solo se puede configurar antes de que el body de la
-  respuesta finalice — dentro del handler, o antes de `await next()` en un
-  middleware global o de ruta. Una vez que el body finaliza (el handler retorna,
-  un step corta la cadena, o una capa reemplaza el body después de `next()`),
-  `ctx.response` ya se convirtió en un `Response` real, cuyo `status` no tiene
-  setter — asignarle un valor lanza `TypeError: Attempted to assign to readonly
-  property.`. La mutación de headers es distinta:
+  `ctx.response.status` solo se puede asignar antes de que el body de la
+  respuesta quede finalizado: dentro del handler, o antes de `await next()` en
+  un middleware global o de ruta. Una vez finalizado el body (el handler
+  devuelve su valor, un paso corta la cadena o una capa reemplaza el body
+  después de `next()`), `ctx.response` ya es un `Response` real, cuyo `status`
+  no tiene setter, y asignarle un valor lanza `TypeError: Attempted to assign to
+  readonly property.`. Modificar los headers es distinto:
   `ctx.response.headers.set(...)` / `.append(...)` sigue funcionando después de
-  `await next()` y llega igual al cliente.
+  `await next()` y los cambios llegan al cliente.
 </Callout>
 
 ```ts
@@ -77,11 +77,11 @@ app.get("/health", () => ({ status: "ok" }));
 app.listen();
 ```
 
-## Capturar un error lanzado dentro de un middleware
+## Capturar un error lanzado dentro de un middleware [#catch-a-thrown-error-inside-middleware]
 
 Un middleware es una simple función async, así que envolver `await next()`
-en un try/catch convierte en una respuesta normal cualquier cosa que el
-resto de la cadena lance:
+en un try/catch convierte en una respuesta normal cualquier error que lance
+el resto de la cadena:
 
 ```ts
 import { Arcton, type Middleware } from "@arcton/core";
@@ -106,26 +106,26 @@ app.get("/risky", () => {
 app.listen();
 ```
 
-Como el throw ocurre antes de que el valor de retorno del propio handler
-finalice la respuesta, `ctx.response.status` todavía se puede escribir
+Como el error se lanza antes de que el valor devuelto por el propio handler
+finalice la respuesta, `ctx.response.status` todavía se puede asignar
 cuando se ejecuta el bloque `catch`.
 
 <Callout>
-  Para un único catch-all en lugar de un try/catch en cada middleware, ver
-  [Global error handler](./global-error-handler.mdx).
+  Para capturar todo en un único lugar en vez de usar un try/catch en cada
+  middleware, ver [Manejador global de errores](./global-error-handler.mdx).
 </Callout>
 
-## Lanzar un HttpError ya armado en lugar de construirlo a mano
+## Lanzar un HttpError predefinido en lugar de construirlo a mano [#throw-a-ready-made-httperror-instead-of-hand-rolling-one]
 
 Repetir `ctx.response.status = ...; return {...}` en cada lugar donde una
-request puede fallar se acumula rápido. `@arcton/core` exporta `HttpError`
-más un namespace `Http` con una factory por cada status común —
+request puede fallar se vuelve tedioso. `@arcton/core` exporta `HttpError`
+y un namespace `Http` con una función por cada status común —
 `Http.BadRequest`, `Http.Unauthorized`, `Http.Forbidden`, `Http.NotFound`,
 `Http.MethodNotAllowed`, `Http.Conflict`, `Http.Gone`,
 `Http.UnprocessableEntity`, `Http.TooManyRequests`,
-`Http.InternalServerError`, `Http.ServiceUnavailable` — así el par
-status/mensaje vive en un solo lugar en vez de en cada punto donde se
-lanza:
+`Http.InternalServerError`, `Http.ServiceUnavailable` — para que la
+combinación de status y mensaje se defina en un solo lugar y no en cada punto
+donde se lanza el error:
 
 ```ts
 import { Arcton, Http } from "@arcton/core";
@@ -143,17 +143,16 @@ app.get("/orders/:id", (ctx) => {
 app.listen();
 ```
 
-Cada factory es una función simple, no una clase — se llama, no se
-instancia con `new`. Retorna un `HttpError` (una subclase de `Error`) que
-lleva:
+Cada una es una función simple, no una clase: se llama directamente, sin
+`new`. Devuelve un `HttpError` (una subclase de `Error`) que contiene:
 
-- `status` — el status HTTP (`404` para `Http.NotFound`)
-- `code` — una etiqueta estable y legible por máquina (`'NOT_FOUND'`), segura
-  para que un cliente haga switch sobre ella, a diferencia de `message`
-- `message` — la frase de razón del status por default, sobreescribible como
-  primer argumento de la factory
-- `body` — un segundo argumento opcional: el valor exacto a devolver en vez
-  del default `{ code, message }`
+- `status` — el código de estado HTTP (`404` para `Http.NotFound`)
+- `code` — una etiqueta estable y legible por máquina (`'NOT_FOUND'`), que un
+  cliente puede usar con seguridad en un switch, a diferencia de `message`
+- `message` — por defecto, la frase estándar del status; se puede reemplazar
+  con el primer argumento de la función
+- `body` — un segundo argumento opcional: el valor exacto que se envía en
+  lugar del `{ code, message }` por defecto
 
 ```ts
 import { Http } from "@arcton/core";
@@ -162,17 +161,16 @@ throw Http.Conflict("Email already registered", { field: "email" });
 ```
 
 <Callout type="warn">
-  `throw Http.NotFound` — la referencia a la función pelada, sin `()` — lanza la
-  función misma, no un `HttpError`. Un bloque catch que chequea `instanceof
-  HttpError` no la va a reconocer, y llega al adapter como un `500` sin
-  diferenciar (ver [Errores no capturados](./uncaught-errors.mdx)). Siempre hay
-  que llamar a la factory.
+  `throw Http.NotFound` (la referencia a la función, sin `()`) lanza la función
+  misma, no un `HttpError`. Un bloque catch que comprueba `instanceof
+  HttpError` no la reconoce, y llega al adaptador como un `500` genérico (ver
+  [Errores no capturados](./uncaught-errors.mdx)). Llama siempre a la función.
 </Callout>
 
 Por sí solo, lanzar uno de estos sigue siendo un error no capturado.
-Capturalo con el mismo patrón try/catch de arriba, chequeando
-`instanceof HttpError` para que el status y el body que trae sean los que
-arman la respuesta:
+Captúralo con el mismo patrón try/catch de arriba, comprobando
+`instanceof HttpError` para que el status y el body que trae determinen la
+respuesta:
 
 ```ts
 import { Arcton, Http, HttpError, type Middleware } from "@arcton/core";
@@ -204,31 +202,33 @@ app.get("/orders/:id", (ctx) => {
 app.listen();
 ```
 
-Un status sin factory con nombre también funciona — construí `HttpError`
-directamente: `new HttpError(451, 'UNAVAILABLE_FOR_LEGAL_REASONS', 'Unavailable For Legal Reasons')`.
-Ver [HTTP errors](../api/http-errors.mdx) para la lista completa de
-factories y su status/code/message por default.
+Un status sin función propia también funciona: construye el `HttpError`
+directamente con `new HttpError(451, 'UNAVAILABLE_FOR_LEGAL_REASONS', 'Unavailable For Legal Reasons')`.
+Ver [Errores HTTP](../api/http-errors.mdx) para consultar la lista completa de
+funciones y su status/code/message por defecto.
 
 ## Respuestas propias de Arcton
 
-Algunas respuestas vienen del propio Arcton, no del código de la aplicación:
+Algunas respuestas vienen del propio Arcton, no de tu código:
 
-- Ninguna ruta coincide con la request → `404` con un body JSON con forma
-  `{"code":"NOT_FOUND","message":"Not Found"}`, armado directamente a partir
-  de `Http.NotFound()` — computado una sola vez, no por request, y resuelto
-  sin lanzar nunca (a diferencia de un `throw Http.NotFound()` hecho a mano
-  en un handler, no depende de que haya un catch-all registrado para
-  convertirse en respuesta — ver [HTTP errors](../api/http-errors.mdx)).
+- Ninguna ruta coincide con la request → `404` con un body JSON de la forma
+  `{"code":"NOT_FOUND","message":"Not Found"}`, construido directamente a
+  partir de `Http.NotFound()`. Se calcula una sola vez, no en cada request, y
+  se resuelve sin lanzar ningún error (a diferencia de un
+  `throw Http.NotFound()` en un handler, no depende de que haya un manejador
+  registrado para convertirse en respuesta — ver
+  [Errores HTTP](../api/http-errors.mdx)).
 - Existe una ruta para el path pero no para este método → `405` con un
-  header `Allow` que lista los métodos que ese node sí tiene (por ejemplo,
+  header `Allow` que lista los métodos que ese nodo sí tiene (por ejemplo,
   `Allow: GET, POST`).
 - Un schema de `params`, `query` o `body` rechaza la request → `400` con un
-  body JSON con forma `{"issues":[{"message":"...","path":[...]}]}` — ver
+  body JSON de la forma `{"issues":[{"message":"...","path":[...]}]}` — ver
   [Errores de validación](../validation/validation-errors.mdx).
-- El `Content-Type` de la request no tiene un parser registrado para él →
-  `415` con body vacío — ver [Parsers de body](../validation/body-parsers.mdx).
-- Un parser integrado no puede parsear el body (JSON malformado, por
+- El `Content-Type` de la request no tiene ningún parser registrado →
+  `415` con body vacío — ver
+  [Parsers del body](../validation/body-parsers.mdx).
+- Un parser integrado no puede interpretar el body (JSON mal formado, por
   ejemplo) → `400` con `{"issues":[{"message":"Invalid request body"}]}`.
 
-Ver [Response](../fundamentals/response.mdx) para el mapeo completo entre el
-valor de retorno de un handler y un `Response`.
+Ver [Respuesta](../fundamentals/response.mdx) para consultar el mapeo completo
+entre el valor que devuelve un handler y un `Response`.

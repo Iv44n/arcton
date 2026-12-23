@@ -7,15 +7,17 @@ description: Why the runtime types live in their own package, and what that buys
 no runtime code at all. The core, the adapters and the middleware packages depend
 on it, and it depends on nothing.
 
-```text
-@arcton/core ──┐
-               ├──→ @arcton/contracts
-@arcton/adapter-bun ──┤
-@arcton/adapter-node ─┤
-@arcton/cors ─────────┤
-@arcton/logger ───────┤
-@arcton/openapi ──────┘
-```
+<Depends
+  from={[
+    { name: "@arcton/core" },
+    { name: "@arcton/adapter-bun" },
+    { name: "@arcton/adapter-node" },
+    { name: "@arcton/cors" },
+    { name: "@arcton/logger" },
+    { name: "@arcton/openapi" },
+  ]}
+  to={{ name: "@arcton/contracts", note: "the shared vocabulary: types only" }}
+/>
 
 ## Why a separate package
 

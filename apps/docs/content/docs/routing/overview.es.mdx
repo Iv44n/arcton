@@ -1,9 +1,9 @@
 ---
-title: Routing Overview
-description: Registrar rutas, los tres tipos de segmento de path, y las reglas que debe seguir el path de una ruta.
+title: Visión general del enrutamiento
+description: Cómo registrar rutas, los tres tipos de segmento de un path y las reglas que debe cumplir el path de una ruta.
 ---
 
-Registra una ruta llamando al método que quieres que responda:
+Registra una ruta llamando al método al que quieres responder:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -17,7 +17,7 @@ app.get("/users/:id", (ctx) => ({ id: ctx.params.id }));
 app.listen();
 ```
 
-Cada método de registro retorna la app, así que las llamadas se encadenan:
+Cada método de registro devuelve la app, así que las llamadas se encadenan:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -32,17 +32,17 @@ app.listen();
 ```
 
 Hay siete métodos disponibles: `get`, `post`, `put`, `delete`, `patch`,
-`head` y `options`. Ver [HTTP methods](./http-methods.mdx).
+`head` y `options`. Consulta [Métodos HTTP](./http-methods.mdx).
 
 ## Tres tipos de segmento
 
-Un path se divide por `/`, y cada segmento es uno de tres tipos:
+Un path se divide por `/`, y cada segmento es de uno de estos tres tipos:
 
-| Segmento | Se escribe | Matchea                                                     |
-| -------- | ---------- | ----------------------------------------------------------- |
-| Static   | `users`    | exactamente ese texto                                       |
-| Dynamic  | `:id`      | un solo segmento cualquiera, capturado como `ctx.params.id` |
-| Wildcard | `*path`    | el resto del path, capturado como `ctx.params.path`         |
+| Segmento | Se escribe | Coincide con                                           |
+| -------- | ---------- | ------------------------------------------------------ |
+| Estático | `users`    | exactamente ese texto                                  |
+| Dinámico | `:id`      | cualquier segmento único, capturado en `ctx.params.id` |
+| Wildcard | `*path`    | el resto del path, capturado en `ctx.params.path`      |
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -58,27 +58,28 @@ app.listen();
 
 `GET /files/docs/readme.md` da `ctx.params.path === 'docs/readme.md'`.
 
-Los valores capturados están tipados a partir del path que escribiste —
-ver [Path parameters](./path-parameters.mdx). Cuando más de una ruta
-podría matchear un request, [Precedence](./precedence.mdx) decide.
+Los valores capturados se tipan a partir del path que escribiste; consulta
+[Parámetros de ruta](./path-parameters.mdx). Cuando más de una ruta podría
+coincidir con una request, decide la [precedencia](./precedence.mdx).
 
 ## Reglas para el path de una ruta
 
-Estas se verifican cuando la ruta se registra, así que un error tira al
-arrancar en vez de aparecer como sorpresa más adelante. Cuando el path es un
-string literal, TypeScript verifica antes las reglas estructurales — ver
-[Detectado en compilación](#detectado-en-compilación).
+Estas reglas se comprueban cuando se registra la ruta, así que una
+equivocación lanza un error al arrancar en vez de dar una sorpresa más
+adelante. Cuando el path es un string literal, TypeScript comprueba las
+reglas estructurales incluso antes; consulta
+[Errores detectados al compilar](#caught-at-compile-time).
 
 - Un path debe empezar con `/`.
 - Un path no puede contener `//`.
-- Un nombre de parámetro debe empezar con una letra y contener solo
+- El nombre de un parámetro debe empezar con una letra y contener solo
   letras, dígitos y `_`.
 - Un wildcard debe ser el último segmento.
 - El mismo nombre de parámetro no puede aparecer dos veces en un mismo
   path.
 - El mismo método y path no pueden registrarse dos veces.
 - Dos rutas no pueden usar nombres de parámetro distintos en el mismo
-  slot en la misma posición — `'/users/:id'` y `'/users/:userId'` entran
+  hueco de la misma posición: `'/users/:id'` y `'/users/:userId'` entran
   en conflicto.
 
 ```ts
@@ -92,21 +93,21 @@ app.get("/users/:id/posts", (ctx) => ({ user: ctx.params.id })); // same name, f
 app.listen();
 ```
 
-Los mensajes exactos están listados en
-[Registration errors](../errors/registration-errors.mdx).
+Los mensajes exactos están en
+[Errores de registro](../errors/registration-errors.mdx).
 
-### Detectado en compilación
+### Errores detectados al compilar [#caught-at-compile-time]
 
-Un path *literal* que rompe una de estas reglas es un error de TypeScript en
-el sitio de la llamada, para todos los métodos de ruta y las dos formas de
+Un path *literal* que incumple una de estas reglas es un error de TypeScript
+en el lugar de la llamada, para todos los métodos de ruta y las dos formas de
 llamada (handler u objeto de opciones):
 
-| Error                                    | Mensaje                                                |
-| ---------------------------------------- | ------------------------------------------------------ |
-| sin `/` inicial                          | `Route path must start with "/"`                       |
-| un segmento vacío (`//`)                 | `Route path must not contain empty segments ("//")`    |
-| el mismo nombre de parámetro dos veces   | `Route path has a duplicate parameter name "id"`       |
-| un wildcard que no es el último          | `Route path wildcard segment must be the last segment` |
+| Equivocación                           | Error                                                  |
+| -------------------------------------- | ------------------------------------------------------ |
+| falta la `/` inicial                   | `Route path must start with "/"`                       |
+| un segmento vacío (`//`)               | `Route path must not contain empty segments ("//")`    |
+| el mismo nombre de parámetro dos veces | `Route path has a duplicate parameter name "id"`       |
+| un wildcard que no es el último        | `Route path wildcard segment must be the last segment` |
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -119,16 +120,16 @@ app.get("/users/:id/posts/:id", () => "nope");
 app.listen();
 ```
 
-Los caracteres del nombre de un parámetro, las rutas duplicadas y los nombres
-en conflicto entre rutas se siguen verificando solo al arrancar. Un path
-tipado como `string` plano — uno construido en tiempo de ejecución — no lo
-puede verificar el compilador, así que se valida únicamente cuando se registra
-la ruta.
+Los caracteres del nombre de un parámetro, las rutas duplicadas y los
+conflictos de nombres entre rutas se siguen comprobando solo al arrancar. El
+compilador no puede comprobar un path tipado simplemente como `string`, es
+decir, construido en tiempo de ejecución, así que ese path se valida
+únicamente cuando se registra la ruta.
 
-## Slashes finales
+## Barras finales
 
-Los segmentos vacíos se descartan antes de matchear, así que un slash
-final y uno repetido resuelven a la misma ruta:
+Los segmentos vacíos se descartan antes de buscar la ruta, así que una barra
+final o una barra repetida llevan a la misma ruta:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -140,13 +141,13 @@ app.get("/users/me", () => "me");
 app.listen();
 ```
 
-`GET /users/me`, `GET /users/me/` y `GET /users//me` llegan todos al
-mismo handler.
+`GET /users/me`, `GET /users/me/` y `GET /users//me` llegan todas al mismo
+handler.
 
 ## Handlers
 
-Un handler recibe el [context](../fundamentals/context.mdx) y retorna el
-cuerpo de la respuesta. Puede ser sync o async:
+Un handler recibe el [contexto](../fundamentals/context.mdx) y devuelve el
+body de la respuesta. Puede ser síncrono o asíncrono:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -163,7 +164,7 @@ app.get("/async", async () => {
 app.listen();
 ```
 
-La desestructuración funciona cuando solo necesitas parte del contexto:
+Puedes usar desestructuración cuando solo necesitas parte del contexto:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -178,7 +179,7 @@ app.listen();
 ## Más allá de un solo archivo
 
 Las rutas pueden llevar su propio
-[middleware](../middleware/route-level.mdx) y
-[schemas de validation](../validation/overview.mdx), y una aplicación
+[middleware](../middleware/route-level.mdx) y sus
+[schemas de validación](../validation/overview.mdx), y una aplicación
 puede dividirse en [módulos](./modules.mdx) que se fusionan en un único
 árbol de rutas.

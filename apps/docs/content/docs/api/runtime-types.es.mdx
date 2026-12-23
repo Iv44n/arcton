@@ -1,11 +1,11 @@
 ---
-title: Tipos de Runtime
-description: El contrato RuntimeAdapter y los tipos de soporte que implementa un adapter.
+title: Tipos de runtime
+description: El contrato RuntimeAdapter y los tipos auxiliares que implementa un adaptador.
 ---
 
 ## Resumen
 
-Estos tipos definen qué es un `RuntimeAdapter` y qué devuelve — son el contrato que implementan `bunAdapter` y `nodeAdapter` (ver [Adapters](./adapters.mdx)), y las formas que necesitarías si escribieras el tuyo propio. La mayoría de las aplicaciones nunca tocan esto directamente; importa cuando pasas `adapter` a `app.listen()` o cuando escribes uno nuevo.
+Estos tipos definen qué es un `RuntimeAdapter` y qué devuelve. Son el contrato que implementan `bunAdapter` y `nodeAdapter` (consulta [Adaptadores](./adapters.mdx)) y las formas que necesitarías para escribir el tuyo. La mayoría de las aplicaciones nunca los usan directamente; importan cuando pasas `adapter` a `app.listen()` o cuando creas un adaptador nuevo.
 
 ```ts
 import { nodeAdapter } from "@arcton/adapter-node";
@@ -20,7 +20,7 @@ app.listen({ adapter: nodeAdapter });
 
 ## `RuntimeAdapter`
 
-**Propósito** — la interfaz que implementa una integración de runtime para que `@arcton/core` pueda servir requests sin importar APIs de Bun o Node por sí mismo.
+**Propósito** — la interfaz que implementa una integración de runtime para que `@arcton/core` pueda atender requests sin importar por sí mismo las API de Bun o Node.
 
 **Firma**
 
@@ -33,13 +33,13 @@ interface RuntimeAdapter {
 }
 ```
 
-**Comportamiento** — `name` y `version` identifican el runtime (usados en el banner de arranque impreso por `listen()`, ver [listen()](./listen.mdx)). `capabilities.websocket` se verifica una sola vez, dentro de `listen()`, contra las rutas `ws()` que existan en ese momento (incluyendo las agregadas al montar un módulo) — no en el momento de registro de `ws()`.
+**Comportamiento** — `name` y `version` identifican el runtime (se usan en el banner de arranque que imprime `listen()`; consulta [listen()](./listen.mdx)). `capabilities.websocket` se comprueba una sola vez, dentro de `listen()`, con las rutas `ws()` que existan en ese momento (incluidas las añadidas al montar un módulo), no al registrar cada `ws()`.
 
-**Ejemplo** — ver [Adapters](./adapters.mdx) para los dos valores concretos ya incluidos.
+**Ejemplo** — consulta [Adaptadores](./adapters.mdx) para ver los dos valores concretos incluidos.
 
 ## `RuntimeCapabilities`
 
-**Propósito** — declara qué soporta un adapter.
+**Propósito** — declara qué funciones admite un adaptador.
 
 **Firma**
 
@@ -50,11 +50,11 @@ interface RuntimeCapabilities {
 }
 ```
 
-**Comportamiento** — ambos adapters incluidos fijan `websocket: true`. Si `websocket` es `false` en el adapter pasado a `listen()` y la app tiene rutas `ws()` registradas, `listen()` lanza un error. `infersTextType` le indica a Arcton que el servidor añade por sí mismo `Content-Type: text/plain;charset=utf-8` a una `Response` creada a partir de un string, como hace `Bun.serve`; Arcton deja entonces de fijarlo.
+**Comportamiento** — los dos adaptadores incluidos establecen `websocket: true`. Si `websocket` es `false` en el adaptador que se pasa a `listen()` y la app tiene rutas `ws()` registradas, `listen()` lanza un error. `infersTextType` le indica a Arcton que el servidor añade por sí mismo `Content-Type: text/plain;charset=utf-8` a una `Response` creada a partir de un string, como hace `Bun.serve`; en ese caso, Arcton no lo establece.
 
 ## `RuntimeHandler`
 
-**Propósito** — la forma de función del handler de requests HTTP que recibe el `serve()` de un adapter.
+**Propósito** — la forma de la función que maneja las requests HTTP y que recibe el `serve()` de un adaptador.
 
 **Firma**
 
@@ -67,12 +67,12 @@ type RuntimeHandler = (
 
 **Parámetros**
 
-| Parámetro | Tipo                    | Descripción                                                                                                                                                                                                |
-| --------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `request` | `Request`               | El request entrante. Una request que no trae body debe tener `request.body === null`, no un stream vacío — así distingue una ruta con [body opcional](../validation/body.mdx#optional-bodies) ambos casos. |
-| `context` | `RuntimeRequestContext` | Utilidades provistas por el runtime, hoy solo el primitivo de bajo nivel para el upgrade de WebSocket.                                                                                                     |
+| Parámetro | Tipo                    | Descripción                                                                                                                                                                                           |
+| --------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `request` | `Request`               | La request entrante. Si no trae body, debe tener `request.body === null`, no un stream vacío: así es como una ruta con [body opcional](../validation/body.mdx#optional-bodies) distingue ambos casos. |
+| `context` | `RuntimeRequestContext` | Utilidades que proporciona el runtime; por ahora, solo la primitiva de bajo nivel para el upgrade a WebSocket.                                                                                        |
 
-**Tipo de retorno** — una `Response`, o `undefined` cuando el handler ya completó el request de otra forma (por ejemplo, un upgrade de WebSocket exitoso).
+**Tipo de retorno** — una `Response`, o `undefined` cuando el handler ya ha completado la request de otra forma (por ejemplo, con un upgrade a WebSocket exitoso).
 
 ## `RuntimeServeOptions`
 
@@ -91,11 +91,11 @@ interface RuntimeServeOptions {
 }
 ```
 
-**Comportamiento** — `maxBodySize` es el body de request más grande que acepta cualquier ruta; un adapter cuyo servidor impone su propio tope (el `maxRequestBodySize` de Bun) lo fija a este valor, y Arcton aplica encima el límite de cada ruta. El adapter de Node no tiene tope propio y lo ignora. `websocket` lista cada ruta `ws()` registrada en la app (incluyendo las injertadas al montar un módulo); se espera que el adapter haga auto-upgrade de los requests que coincidan con alguna de estas rutas, antes incluso de llamar a `fetch`.
+**Comportamiento** — `maxBodySize` es el tamaño del body más grande que acepta alguna ruta. Un adaptador cuyo servidor impone su propio tope (el `maxRequestBodySize` de Bun) lo establece en este valor, y Arcton aplica además el límite de cada ruta. El adaptador de Node no tiene un tope propio y lo ignora. `websocket` enumera todas las rutas `ws()` registradas en la app (incluidas las incorporadas al montar un módulo); se espera que el adaptador haga automáticamente el upgrade de las requests que coincidan con uno de estos paths, antes incluso de llamar a `fetch`.
 
 ## `RuntimeRoute`
 
-**Propósito** — una entrada de `RuntimeServeOptions.routes`: una ruta que puede resolver el router del propio servidor, en lugar de `fetch`.
+**Propósito** — una entrada de `RuntimeServeOptions.routes`: una ruta que puede resolver el router del propio servidor en vez de `fetch`.
 
 **Firma**
 
@@ -110,11 +110,11 @@ interface RuntimeRoute {
 }
 ```
 
-**Comportamiento** — `routes` es un atajo opcional y un adapter puede ignorarlo: `fetch` responde por sí solo a cualquier request. Solo incluye las rutas que un router de estáticas y luego dinámicas resuelve exactamente igual que el de Arcton, así que faltan las rutas con wildcard y algunas que se solapan. Un adapter que lo use envía a `fetch` todo lo demás, incluido un request cuyos params decodifique distinto su servidor. El adapter de Bun las registra en `routes` de `Bun.serve`; el de Node las ignora.
+**Comportamiento** — `routes` es un atajo opcional y un adaptador puede ignorarlo: `fetch` responde por sí solo a cualquier request. Solo incluye las rutas que un router que busca primero las estáticas y luego las dinámicas resuelve exactamente igual que el de Arcton, así que faltan las rutas con wildcard y algunas que se solapan. Un adaptador que lo use envía a `fetch` todo lo demás, incluida una request cuyos params decodifique de otra forma su servidor. El adaptador de Bun las registra en `routes` de `Bun.serve`; el de Node las ignora.
 
 ## `RuntimeRequestContext`
 
-**Propósito** — el primitivo de bajo nivel para upgrade de WebSocket que se entrega a un `RuntimeHandler`, para upgrades que no pueden expresarse como una entrada estática de `websocket` (por ejemplo, uno condicionado a autenticación).
+**Propósito** — la primitiva de bajo nivel para el upgrade a WebSocket que recibe un `RuntimeHandler`, pensada para los upgrades que no se pueden expresar como una entrada estática de `websocket` (por ejemplo, uno que depende de la autenticación).
 
 **Firma**
 
@@ -128,14 +128,14 @@ interface RuntimeRequestContext {
 
 | Parámetro | Tipo                    | Descripción                                 |
 | --------- | ----------------------- | ------------------------------------------- |
-| `request` | `Request`               | El request a hacer upgrade.                 |
-| `options` | `RuntimeUpgradeOptions` | Payload/headers opcionales para el upgrade. |
+| `request` | `Request`               | La request a la que se le hace el upgrade.  |
+| `options` | `RuntimeUpgradeOptions` | Datos y headers opcionales para el upgrade. |
 
 **Tipo de retorno** — `boolean`: `true` si el upgrade tuvo éxito, `false` en caso contrario.
 
-**Comportamiento** — solo utilizable cuando `RuntimeAdapter.capabilities.websocket` es `true`. Si tiene éxito, el handler no debe además retornar una `Response`; si falla (`false`), el handler debe retornar él mismo una `Response` de error.
+**Comportamiento** — solo se puede usar cuando `RuntimeAdapter.capabilities.websocket` es `true`. Si el upgrade tiene éxito, el handler no debe devolver además una `Response`; si falla (`false`), el propio handler debe devolver una `Response` de error.
 
-**Ejemplo** — un fragmento que muestra el primitivo, no un adapter completo:
+**Ejemplo** — un fragmento que muestra la primitiva, no un adaptador completo:
 
 ```ts
 import type { RuntimeHandler } from "@arcton/contracts";
@@ -153,7 +153,7 @@ const fetchFallback: RuntimeHandler = (request, context) => {
 
 ## `RuntimeUpgradeOptions`
 
-**Propósito** — datos opcionales pasados junto a una llamada a `RuntimeRequestContext.upgrade()`.
+**Propósito** — datos opcionales que se pasan en una llamada a `RuntimeRequestContext.upgrade()`.
 
 **Firma**
 
@@ -164,11 +164,11 @@ interface RuntimeUpgradeOptions {
 }
 ```
 
-**Comportamiento** — `data` se convierte en el `RuntimeWebSocket.data` del WebSocket una vez que la conexión está abierta.
+**Comportamiento** — `data` pasa a ser el `RuntimeWebSocket.data` del WebSocket cuando se abre la conexión.
 
 ## `RuntimeWebSocket`
 
-**Propósito** — el handle de WebSocket pasado a los callbacks de un `RuntimeWebSocketHandler`.
+**Propósito** — el objeto WebSocket que reciben los callbacks de un `RuntimeWebSocketHandler`.
 
 **Firma**
 
@@ -180,11 +180,11 @@ interface RuntimeWebSocket {
 }
 ```
 
-**Comportamiento** — `data` lleva cualquier payload que haya producido el upgrade; es `undefined` a menos que algo haya adjuntado uno explícitamente (ver `RuntimeUpgradeOptions`).
+**Comportamiento** — `data` contiene los datos que haya producido el upgrade; es `undefined` a menos que se hayan adjuntado explícitamente (consulta `RuntimeUpgradeOptions`).
 
 ## `RuntimeWebSocketHandler`
 
-**Propósito** — los callbacks para una ruta `ws()` registrada.
+**Propósito** — los callbacks de una ruta `ws()` registrada.
 
 **Firma**
 
@@ -205,7 +205,7 @@ interface RuntimeWebSocketHandler {
 }
 ```
 
-**Comportamiento** — solo `message` es obligatorio. `upgrade` corre en el handshake, antes de aceptar la conexión: devolver un `Response` la rechaza y envía esa respuesta, cualquier otro valor se acepta y pasa a ser `ws.data`, y lanzar un error la rechaza con un `500`. Las apps rara vez lo escriben a mano — `app.ws()` lo construye a partir de un [`WebSocketHandler`](./arcton-app.mdx#ws). Ver [WebSockets](../routing/websockets.mdx) para `app.ws()` en sí y ejemplos completos.
+**Comportamiento** — solo `message` es obligatorio. `upgrade` se ejecuta en el handshake, antes de aceptar la conexión: devolver una `Response` la rechaza y envía esa respuesta; cualquier otro valor la acepta y pasa a ser `ws.data`; y lanzar un error la rechaza con un `500`. Las apps rara vez lo escriben a mano, ya que `app.ws()` lo construye a partir de un [`WebSocketHandler`](./arcton-app.mdx#ws). Consulta [WebSockets](../routing/websockets.mdx) para ver `app.ws()` y ejemplos completos.
 
 **Ejemplo** — un fragmento que muestra la forma:
 
@@ -238,7 +238,7 @@ interface RuntimeWebSocketRoute {
 
 ## `RuntimeServer`
 
-**Propósito** — lo que retorna `RuntimeAdapter.serve()`. `app.listen()` devuelve un [`ArctonServer`](./listen.mdx#arctonserver), que es esto más `[Symbol.asyncDispose]()` para usar con `await using`.
+**Propósito** — lo que devuelve `RuntimeAdapter.serve()`. `app.listen()` devuelve un [`ArctonServer`](./listen.mdx#arctonserver), que es esto más `[Symbol.asyncDispose]()` para usarlo con `await using`.
 
 **Firma**
 
@@ -250,4 +250,4 @@ interface RuntimeServer {
 }
 ```
 
-**Comportamiento** — `stop()` puede no retornar nada o retornar una promesa; los dos [adapters](./adapters.mdx) incluidos retornan una `Promise<void>`, y hacerle `await` funciona en ambos casos. El uso completo — incluyendo `port: 0` para elegir un puerto libre — está cubierto en [listen()](./listen.mdx).
+**Comportamiento** — `stop()` puede no devolver nada o devolver una promesa; los dos [adaptadores](./adapters.mdx) incluidos devuelven una `Promise<void>`, y usar `await` funciona en ambos casos. El uso completo, incluido `port: 0` para elegir un puerto libre, se explica en [listen()](./listen.mdx).

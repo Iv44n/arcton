@@ -1,22 +1,22 @@
 ---
-title: Parsers de Body
-description: Cómo Arcton parsea el body de una request según el Content-Type antes de validarlo, y cómo agregar tu propio parser.
+title: Parsers del body
+description: Cómo analiza Arcton el body de una request según su Content-Type antes de validarlo, y cómo agregar tu propio parser.
 ---
 
-El parseo de body solo pasa para una ruta que declaró un esquema de `body` — ver
+El body solo se analiza en una ruta que haya declarado un schema de `body`; consulta
 [Body](./body.mdx). Arcton elige un parser según el `Content-Type` de la request
 (los parámetros como `; charset=` se ignoran, y la comparación no distingue mayúsculas
-de minúsculas), lo ejecuta, y le entrega el resultado a tu esquema. Una ruta
-acepta únicamente `application/json` por defecto; cualquier otro media type hay
-que listarlo con `content` — ver
+de minúsculas), lo ejecuta y le entrega el resultado a tu schema. Una ruta
+acepta únicamente `application/json` por defecto; cualquier otro media type debe
+declararse con `content`. Consulta
 [Aceptar media types específicos](./body.mdx#accepting-specific-media-types).
 
 ## Parsers integrados
 
-Estos son los parsers que trae Arcton. Una ruta solo recibe un media type que
-acepta: `application/json` por defecto, o los que lista en `content`.
+Estos son los parsers que incluye Arcton. Una ruta solo recibe un media type que
+acepta: `application/json` por defecto, o los que declara en `content`.
 
-| Content-Type                                        | Valor parseado         |
+| Content-Type                                        | Valor resultante       |
 | --------------------------------------------------- | ---------------------- |
 | `application/json` y cualquier `application/*+json` | `await request.json()` |
 | `text/plain`                                        | `string`               |
@@ -24,19 +24,19 @@ acepta: `application/json` por defecto, o los que lista en `content`.
 | `multipart/form-data`                               | `FormData`             |
 | `application/octet-stream`                          | `ArrayBuffer`          |
 
-Una request cuyo `Content-Type` la ruta no acepta — o que no tiene parser, integrado
-o personalizado — recibe `415` con un body vacío. Un parser integrado que
-lanza un error con un input malformado (JSON inválido, por ejemplo) responde `400`
+Una request cuyo `Content-Type` no acepta la ruta, o que no tiene parser, ni integrado
+ni personalizado, recibe un `415` con el body vacío. Un parser integrado que lanza un
+error porque los datos están mal formados (JSON no válido, por ejemplo) responde `400`
 con `{"issues":[{"message":"Invalid request body"}]}`. Una request sin body
 nunca llega a un parser cuando el body de la ruta es
 [opcional](./body.mdx#optional-bodies).
 
-## Registrando tu propio parser
+## Registrar tu propio parser [#registering-your-own-parser]
 
-`app.parser(mediaType, parser)` registra un parser para un media type exacto,
-sobrescribiendo uno integrado para el mismo tipo si existe. Registrar el mismo media
-type de nuevo reemplaza el parser anterior — es una tabla plana, no un pipeline
-ordenado, así que no importa en qué momento lo llames respecto a tus rutas.
+`app.parser(mediaType, parser)` registra un parser para un media type exacto y
+reemplaza al integrado para ese mismo tipo, si existe. Volver a registrar el mismo
+media type reemplaza el parser anterior: es una tabla plana, no un pipeline
+ordenado, así que no importa si lo llamas antes o después de registrar tus rutas.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -62,12 +62,12 @@ app.post("/import", {
 app.listen();
 ```
 
-Un `BodyParser` recibe el `Request` crudo, no `ctx` — el parseo no tiene nada que ver
-con el context de la ruta.
+Un `BodyParser` recibe la `Request` original, no `ctx`: el análisis del body no tiene
+nada que ver con el contexto de la ruta.
 
-Devolver `undefined` desde un parser personalizado significa "no manejo esta
-request" y cae en `415`, igual que si no hubiera ningún parser registrado. Cualquier
-otro valor cuenta como manejado, incluyendo `false`, `0` y `''`. Un parser
-personalizado que lanza un error se propaga sin capturar, igual que si lo lanzara un
-handler o `provide()` — no se atrapa en un `400` como sí pasa con el error de un
+Devolver `undefined` desde un parser personalizado significa "no me ocupo de esta
+request" y termina en un `415`, igual que si no hubiera ningún parser registrado.
+Cualquier otro valor cuenta como procesado, incluidos `false`, `0` y `''`. Si un parser
+personalizado lanza un error, este se propaga sin capturar, igual que si lo lanzara un
+handler o `provide()`; no se convierte en un `400`, como sí ocurre con el error de un
 parser integrado.

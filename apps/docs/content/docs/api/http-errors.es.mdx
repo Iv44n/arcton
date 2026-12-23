@@ -1,11 +1,11 @@
 ---
-title: HTTP Errors
-description: HttpError y las factories de status Http listas para lanzar, de @arcton/core.
+title: Errores HTTP
+description: HttpError y las funciones de Http que crean errores listos para lanzar, de @arcton/core.
 ---
 
 ## Resumen
 
-Lanzá un error ya armado en vez de construir a mano `ctx.response.status = ...; return {...}` en cada lugar donde una request puede fallar:
+Lanza un error ya preparado en lugar de escribir a mano `ctx.response.status = ...; return {...}` en cada punto donde una request puede fallar:
 
 ```ts
 import { Arcton, Http } from "@arcton/core";
@@ -23,11 +23,11 @@ app.get("/orders/:id", (ctx) => {
 app.listen();
 ```
 
-Por sí solo esto sigue siendo un error no capturado — convertirlo en una respuesta queda de tu lado, igual que con cualquier otro throw. Ver [Respondiendo con errores](../errors/responding-with-errors.mdx#throw-a-ready-made-httperror-instead-of-hand-rolling-one) para el patrón try/catch que mapea `status`/`code`/`body` de `HttpError` sobre `ctx.response`.
+Por sí solo, sigue siendo un error no capturado — convertirlo en una respuesta depende de ti, igual que con cualquier otro error lanzado. Ver [Responder con errores](../errors/responding-with-errors.mdx#throw-a-ready-made-httperror-instead-of-hand-rolling-one) para el patrón try/catch que traslada `status`/`code`/`body` de `HttpError` a `ctx.response`.
 
 ## `HttpError`
 
-**Propósito** — la clase de error que retorna cada factory de `Http` de abajo; se instancia directamente para un status sin factory con nombre.
+**Propósito** — la clase de error que devuelven todas las funciones de `Http` descritas más abajo; instánciala directamente para un status que no tenga su propia función.
 
 **Firma**
 
@@ -42,14 +42,14 @@ class HttpError extends Error {
 
 **Parámetros**
 
-| Parámetro | Tipo      | Descripción                                                                                                                                                              |
-| --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `status`  | `number`  | El status HTTP, por ejemplo `451`.                                                                                                                                       |
-| `code`    | `string`  | Una etiqueta estable y legible por máquina, por ejemplo `'UNAVAILABLE_FOR_LEGAL_REASONS'`. Segura para que un cliente haga switch sobre ella, a diferencia de `message`. |
-| `message` | `string`  | Se pasa al `message` propio de `Error`.                                                                                                                                  |
-| `body`    | `unknown` | Opcional. El valor exacto que un catch debería devolver en vez del shape default `{ code, message }`.                                                                    |
+| Parámetro | Tipo      | Descripción                                                                                                                                                                    |
+| --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `status`  | `number`  | El código de estado HTTP, por ejemplo `451`.                                                                                                                                   |
+| `code`    | `string`  | Una etiqueta estable y legible por máquinas, por ejemplo `'UNAVAILABLE_FOR_LEGAL_REASONS'`. A diferencia de `message`, un cliente puede basar su lógica en ella con seguridad. |
+| `message` | `string`  | Se pasa como `message` de `Error`.                                                                                                                                             |
+| `body`    | `unknown` | Opcional. El valor exacto que debería enviar quien capture el error, en lugar de la forma por defecto `{ code, message }`.                                                     |
 
-**Comportamiento** — `HttpError` lleva estos campos pero no hace nada con ellos por sí sola; nada en el pipeline de Arcton captura un `HttpError` automáticamente (ver [Errores no capturados](../errors/uncaught-errors.mdx)).
+**Comportamiento** — `HttpError` contiene estos campos, pero no hace nada con ellos por sí sola; nada en el pipeline de Arcton captura un `HttpError` automáticamente (ver [Errores no capturados](../errors/uncaught-errors.mdx)).
 
 **Ejemplo**
 
@@ -65,7 +65,7 @@ throw new HttpError(
 
 ## `Http`
 
-**Propósito** — un namespace de atajos listos para lanzar, uno por cada status común. Cada uno es una función simple — se llama, no se instancia con `new` — y retorna un `HttpError`.
+**Propósito** — un namespace de atajos listos para lanzar, uno por cada status común. Cada uno es una función normal — se llama, no se instancia con `new` — y devuelve un `HttpError`.
 
 **Firma**
 
@@ -77,16 +77,16 @@ const Http: Record<string, StatusErrorFactory>;
 
 **Parámetros**
 
-| Parámetro | Tipo      | Descripción                                                                                           |
-| --------- | --------- | ----------------------------------------------------------------------------------------------------- |
-| `message` | `string`  | Opcional. Por default usa la frase de razón del status (ver la tabla de abajo).                       |
-| `body`    | `unknown` | Opcional. El valor exacto que un catch debería devolver en vez del shape default `{ code, message }`. |
+| Parámetro | Tipo      | Descripción                                                                                                                |
+| --------- | --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `message` | `string`  | Opcional. Por defecto, usa el texto estándar del status (ver la tabla de abajo).                                           |
+| `body`    | `unknown` | Opcional. El valor exacto que debería enviar quien capture el error, en lugar de la forma por defecto `{ code, message }`. |
 
 **Tipo de retorno** — un [`HttpError`](#httperror).
 
-**Factories**
+**Funciones**
 
-| Factory                    | Status | `code`                    | `message` por default |
+| Función                    | Status | `code`                    | `message` por defecto |
 | -------------------------- | ------ | ------------------------- | --------------------- |
 | `Http.BadRequest`          | `400`  | `'BAD_REQUEST'`           | Bad Request           |
 | `Http.Unauthorized`        | `401`  | `'UNAUTHORIZED'`          | Unauthorized          |
@@ -101,10 +101,10 @@ const Http: Record<string, StatusErrorFactory>;
 | `Http.ServiceUnavailable`  | `503`  | `'SERVICE_UNAVAILABLE'`   | Service Unavailable   |
 
 <Callout type="warn">
-  `throw Http.NotFound` — la referencia a la función pelada, sin `()` — lanza la
-  función misma, no un `HttpError`. Un bloque catch que chequea `instanceof
-  HttpError` no la va a reconocer, y llega al adapter como un `500` sin
-  diferenciar. Siempre hay que llamar a la factory.
+  `throw Http.NotFound` — la referencia a la función, sin `()` — lanza la propia
+  función, no un `HttpError`. Un bloque catch que comprueba `instanceof
+  HttpError` no la reconocerá, y llegará al adaptador como un `500` genérico.
+  Llama siempre a la función.
 </Callout>
 
 **Ejemplo**
@@ -117,7 +117,7 @@ throw Http.Conflict("Email already registered", { field: "email" });
 
 ## `PayloadTooLargeError`
 
-**Propósito** — el error que Arcton lanza cuando el body de un request excede el límite que aplica a la ruta (`listen({ maxBodySize })`, o el `maxBodySize` propio de la ruta) mientras se lee.
+**Propósito** — el error que Arcton lanza cuando el body de una request supera, durante la lectura, el límite que se aplica a la ruta (`listen({ maxBodySize })`, o el `maxBodySize` de la propia ruta).
 
 **Firma**
 
@@ -128,11 +128,11 @@ class PayloadTooLargeError extends HttpError {
 }
 ```
 
-**Comportamiento** — `status` es `413` y `code` es `'PAYLOAD_TOO_LARGE'`. Un body que declara un `Content-Length` por encima del límite se responde con `413` antes de que corra el handler. Un body chunked se cuenta a medida que llega, así que el error aparece cuando algo lo lee — un schema `body`, o `ctx.request.json()` en un handler — y, sin `onError()` (o con uno que no devuelve nada), responde `413` sin body.
+**Comportamiento** — `status` es `413` y `code` es `'PAYLOAD_TOO_LARGE'`. Un body que declara un `Content-Length` por encima del límite se responde con `413` antes de que se ejecute el handler. Un body enviado por fragmentos (chunked) se cuenta a medida que llega, así que el error aparece cuando algo lo lee — un schema `body`, o `ctx.request.json()` en un handler — y, sin `onError()` (o si no devuelve nada), responde `413` sin body.
 
 ## `ValidationError`
 
-**Propósito** — el error que Arcton lanza cuando falla un esquema de `params`, `query` o `body` (o no se puede interpretar el body). Llega a [`app.onError()`](./arcton-app.mdx#onerror) como cualquier otro error.
+**Propósito** — el error que Arcton lanza cuando falla un schema de `params`, `query` o `body` (o no se puede interpretar el body). Llega a [`app.onError()`](./arcton-app.mdx#onerror) como cualquier otro error.
 
 **Firma**
 
@@ -143,7 +143,7 @@ class ValidationError extends HttpError {
 }
 ```
 
-**Comportamiento** — `status` es `400`, `code` es `'VALIDATION_FAILED'` y `body` es `{ issues }`. `issues` es exactamente el array que devolvió la librería de esquemas, sin modificar. Sin `onError()` (o con uno que no devuelve nada), responde `400` con `{ "issues": [...] }`. Ver [Errores de validación](../validation/validation-errors.mdx).
+**Comportamiento** — `status` es `400`, `code` es `'VALIDATION_FAILED'` y `body` es `{ issues }`. `issues` es exactamente el array que devolvió la librería de schemas, sin modificar. Sin `onError()` (o si no devuelve nada), responde `400` con `{ "issues": [...] }`. Ver [Errores de validación](../validation/validation-errors.mdx).
 
 **Ejemplo**
 

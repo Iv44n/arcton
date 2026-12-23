@@ -1,5 +1,5 @@
 {
-  "title": "Testing",
+  "title": "Pruebas",
   "icon": "FlaskConical",
   "pages": ["overview", "testing-routes", "testing-middleware"]
 }

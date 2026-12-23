@@ -1,6 +1,6 @@
 ---
 title: CORS
-description: Agregar headers cross-origin con @arcton/cors, incluyendo el manejo de preflight y requests con credenciales.
+description: Agregar headers cross-origin con @arcton/cors, incluido el manejo de preflight y de requests con credenciales.
 ---
 
 Instala `@arcton/cors`:
@@ -52,12 +52,12 @@ app.listen();
 ```
 
 Sin opciones, el middleware permite cualquier origen. Regístralo antes
-de tus rutas, para que cada ruta debajo quede cubierta — mira
-[Execution order](./execution-order.mdx).
+de tus rutas para que todas las que siguen queden cubiertas — ver
+[Orden de ejecución](./execution-order.mdx).
 
 ## Permitir orígenes específicos
 
-`origin` acepta un string, un array, o una función:
+`origin` acepta un string, un array o una función:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -106,31 +106,31 @@ app.get("/users", () => [{ id: "1" }]);
 app.listen();
 ```
 
-La función recibe el origin del request y el propio `Request`, así que
-una decisión puede depender del path o de un header.
+La función recibe el origen de la request y la propia `Request`, así que
+la decisión puede depender del path o de un header.
 
-Cuando el origin permitido es cualquier cosa distinta de `'*'`, el
-origin que matcheó se devuelve tal cual y se agrega `Vary: Origin`,
-así que las cachés distinguen la respuesta por origin. Un request cuyo
-origin no está permitido sigue hacia tu ruta sin ningún header de CORS
+Cuando el origen permitido es cualquier valor distinto de `'*'`, la
+respuesta repite el origen que coincidió y se agrega `Vary: Origin`, para
+que las cachés distingan las respuestas por origen. Una request cuyo
+origen no está permitido continúa hacia tu ruta sin ningún header de CORS
 agregado, y el navegador bloquea el resultado del lado del cliente.
 
 ## Opciones
 
-| Opción           | Default                        | Efecto                                                |
+| Opción           | Por defecto                    | Efecto                                                |
 | ---------------- | ------------------------------ | ----------------------------------------------------- |
 | `origin`         | `'*'`                          | qué orígenes están permitidos                         |
-| `methods`        | repite lo que pidió el request | `Access-Control-Allow-Methods` en el preflight        |
-| `allowedHeaders` | repite lo que pidió el request | `Access-Control-Allow-Headers` en el preflight        |
+| `methods`        | repite lo que pidió la request | `Access-Control-Allow-Methods` en el preflight        |
+| `allowedHeaders` | repite lo que pidió la request | `Access-Control-Allow-Headers` en el preflight        |
 | `exposedHeaders` | —                              | `Access-Control-Expose-Headers` en la respuesta       |
 | `credentials`    | `false`                        | agrega `Access-Control-Allow-Credentials`             |
 | `maxAge`         | —                              | `Access-Control-Max-Age` en el preflight, en segundos |
-| `preflight`      | `true`                         | si responde o no los requests de preflight            |
+| `preflight`      | `true`                         | si se responden o no las requests de preflight        |
 
 ## Requests con credenciales
 
 Los navegadores rechazan una respuesta con credenciales que permite
-cualquier origen, así que nombra los orígenes en los que confías:
+cualquier origen, así que indica los orígenes en los que confías:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -154,14 +154,13 @@ app.get("/users", (ctx) => {
 app.listen();
 ```
 
-Combinar `origin: '*'` con `credentials: true` tira un `TypeError`
-cuando se llama a `cors()`, al arrancar en vez de en el primer
-request.
+Combinar `origin: '*'` con `credentials: true` lanza un `TypeError`
+al llamar a `cors()`, es decir, al arrancar y no en la primera request.
 
 ## Preflight
 
 Un navegador envía `OPTIONS` con `Access-Control-Request-Method` antes
-de ciertos requests cross-origin. `cors()` responde esos por su cuenta
+de ciertas requests cross-origin. `cors()` las responde por su cuenta
 con `204` y los headers ya calculados:
 
 ```ts
@@ -184,21 +183,21 @@ app.post("/users", () => ({ created: true }));
 app.listen();
 ```
 
-Con `methods` o `allowedHeaders` omitidos, la respuesta de preflight
-repite lo que pidió el request.
+Si omites `methods` o `allowedHeaders`, la respuesta de preflight
+repite lo que pidió la request.
 
-Solo se intercepta un preflight real — un request `OPTIONS` sin
-`Access-Control-Request-Method` pasa directo hacia
+Solo se intercepta un preflight real: una request `OPTIONS` sin
+`Access-Control-Request-Method` pasa directamente a
 [tu propia ruta `app.options()`](../routing/http-methods.mdx).
 
-## Cubrir cada respuesta
+## Cubrir todas las respuestas
 
 Como `cors()` es middleware global, sus headers también llegan a las
 respuestas `404` y `405` que genera Arcton, que es lo que un navegador
-necesita para reportar el status real en vez de una falla de CORS. Mira
-[Global middleware](./global.mdx).
+necesita para informar el status real en vez de un fallo de CORS. Ver
+[Middleware global](./global.mdx).
 
-## Aplicar un scope
+## Limitarlo con un scope
 
 Para aplicar CORS a una sola sección, asígnale un scope:
 
@@ -216,8 +215,8 @@ app.get("/internal/status", () => ({ ok: true }));
 app.listen();
 ```
 
-Un registro [con scope](./scoped.mdx) cubre las rutas matcheadas bajo
+Un registro [con scope](./scoped.mdx) cubre las rutas que coinciden bajo
 ese path.
 
-Mira [`cors()` en la referencia de la API](../api/cors.mdx) para la
-firma completa.
+Ver [`cors()` en la referencia de la API](../api/cors.mdx) para consultar
+la firma completa.

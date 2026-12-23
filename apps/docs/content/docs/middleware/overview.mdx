@@ -68,17 +68,13 @@ finish. `async` works the same way.
 
 Middleware nests. With two registered, the flow through a request is:
 
-```text
-   ┌── middleware A ─────────────────────────┐
-   │   ┌── middleware B ──────────────────┐  │
-   │   │   ┌── handler ───────────────┐   │  │
-   │   │   │  returns a value         │   │  │
-   │   │   └──────────────────────────┘   │  │
-   │   │   code after await next()        │  │
-   │   └──────────────────────────────────┘  │
-   │   code after await next()               │
-   └─────────────────────────────────────────┘
-```
+<Flow
+  steps={[
+    { name: "middleware A", note: "code before await next()", after: "code after await next()" },
+    { name: "middleware B", note: "code before await next()", after: "code after await next()" },
+    { name: "handler", note: "returns a value" },
+  ]}
+/>
 
 ```ts
 import { Arcton } from "@arcton/core";

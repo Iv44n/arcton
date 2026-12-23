@@ -1,14 +1,14 @@
 ---
 title: Despliegue
-description: Compila un binario de Bun, o compila y ejecuta el template de Node.js para producción.
+description: Compila un binario de Bun, o compila y ejecuta la plantilla de Node.js para producción.
 ---
 
 Desplegar una app de Arcton se reduce a ejecutar un comando de build y luego arrancar
-el resultado — qué comando depende de qué template hayas generado.
+el resultado. El comando depende de la plantilla con la que generaste el proyecto.
 
 ## Bun: compilar un binario independiente
 
-El script `compile` del template de Bun empaqueta tu app y el runtime de Bun en un
+El script `compile` de la plantilla de Bun empaqueta tu app y el runtime de Bun en un
 único ejecutable:
 
 ```bash
@@ -21,15 +21,15 @@ que ejecuta:
 bun build --compile --minify --sourcemap ./src/index.ts --outfile arcton-app
 ```
 
-El resultado es un binario autocontenido — sin `node_modules`, sin necesidad de
-instalar el runtime por separado en la máquina destino:
+El resultado es un binario autocontenido, sin `node_modules` y sin necesidad de
+instalar el runtime por separado en la máquina de destino:
 
 ```bash
 ./arcton-app
 ```
 
-Si prefieres ejecutar el código fuente directamente sin compilar, el script `start`
-del template hace eso en su lugar:
+Si prefieres ejecutar el código fuente directamente, sin compilar, usa el script
+`start` de la plantilla:
 
 ```bash
 bun run start
@@ -37,7 +37,7 @@ bun run start
 
 ## Node.js: compilar y luego ejecutar
 
-El script `build` del template de Node.js verifica los tipos y emite JavaScript:
+El script `build` de la plantilla de Node.js comprueba los tipos y emite JavaScript:
 
 ```bash
 npm run build
@@ -49,7 +49,7 @@ que ejecuta:
 tsc --build
 ```
 
-Después arranca el resultado compilado con el script `start`:
+Después, arranca el resultado compilado con el script `start`:
 
 ```bash
 npm run start
@@ -61,7 +61,7 @@ que ejecuta:
 node dist/index.js
 ```
 
-## Etiquetando el entorno
+## Etiquetar el entorno
 
-Pasa `env` a `listen()` para etiquetar el banner de inicio con el entorno al que estás
-desplegando — ver [Entorno](../configuration/environment.mdx).
+Pasa `env` a `listen()` para etiquetar el banner de inicio con el entorno en el que
+despliegas. Consulta [Entorno](../configuration/environment.mdx).

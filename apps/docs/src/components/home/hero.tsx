@@ -1,114 +1,108 @@
-import { DynamicCodeBlock } from "fumadocs-ui/components/dynamic-codeblock";
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { demoCode, demoRequests } from "@/lib/home/demo";
+import { highlightLines } from "@/lib/home/highlight";
 import { docsRoute } from "@/lib/shared";
 import { CopyCommand } from "./copy-command";
-
-const code = `import { Arcton } from '@arcton/core'
-import * as v from 'valibot'
-
-const app = Arcton({ port: 3000 })
-
-app.get('/', () => ({ message: 'Welcome to Arcton' }))
-app.post('/echo', {
-  body: v.object({ message: v.string() }),
-  handler: ctx => ({ echoed: ctx.body.message })
-})
-
-app.ws('/chat', {
-  message(ws, msg) {
-    ws.send(\`echo: \${msg}\`)
-  }
-})
-
-app.listen()
-`;
+import { Tracer, type TracerCopy } from "./tracer";
 
 const copy = {
   en: {
-    badge: "pre-1.0 · TypeScript backend framework",
-    titleLine1: "Structured by design.",
-    titleLine2Prefix: "Fast by",
-    titleHighlight: "default",
+    title: "Every request, in the order you wrote it",
     description:
-      "Arcton is a backend framework for TypeScript, structured for real applications — priority-based routing, native WebSockets, and a runtime-decoupled core you can extend through adapters, without the ceremony.",
-    cta: "Get Started",
+      "Arcton is a TypeScript backend framework for Bun and Node.js. Your file reads top to bottom, and so does the request: each route runs what was registered before it, and nothing else.",
+    cta: "Get started",
+    copyLabel: "Copy command",
+    tracer: {
+      pick: "Send a request",
+      code: "The app that answers it",
+      response: "Response",
+      requests: {
+        user: {
+          label: "Signed in",
+          why: "The id arrives as text and the schema turns it into a number, so `ctx.params.id` is typed as one.",
+        },
+        anonymous: {
+          label: "No authorization header",
+          why: "Returning a response ends the request there. The route never runs.",
+        },
+        health: {
+          label: "No authorization header",
+          why: "The route is above the sign-in check, so the check doesn’t apply to it.",
+        },
+        invalid: {
+          label: "Signed in, id isn’t a number",
+          why: "The schema rejects it and Arcton answers. The handler only ever sees valid data.",
+        },
+      },
+    },
   },
   es: {
-    badge: "pre-1.0 · Framework backend para TypeScript",
-    titleLine1: "Estructurado por diseño.",
-    titleLine2Prefix: "Rápido por",
-    titleHighlight: "defecto",
+    title: "Cada request, en el orden en que lo escribiste",
     description:
-      "Arcton es un framework backend para TypeScript, estructurado para aplicaciones reales — enrutamiento basado en prioridad, WebSockets nativos y un núcleo desacoplado del runtime que puedes extender mediante adaptadores, sin ceremonias.",
+      "Arcton es un framework backend de TypeScript para Bun y Node.js. Tu archivo se lee de arriba abajo y la request también: cada ruta ejecuta lo que se registró antes que ella, y nada más.",
     cta: "Comenzar",
+    copyLabel: "Copiar comando",
+    tracer: {
+      pick: "Envía una request",
+      code: "La app que lo responde",
+      response: "Respuesta",
+      requests: {
+        user: {
+          label: "Con sesión",
+          why: "El id llega como texto y el schema lo convierte en número, así que `ctx.params.id` tiene ese tipo.",
+        },
+        anonymous: {
+          label: "Sin cabecera authorization",
+          why: "Devolver una respuesta termina ahí la request. La ruta no llega a ejecutarse.",
+        },
+        health: {
+          label: "Sin cabecera authorization",
+          why: "La ruta está por encima de la comprobación de sesión, así que no le afecta.",
+        },
+        invalid: {
+          label: "Con sesión, el id no es un número",
+          why: "El schema lo rechaza y responde Arcton. El handler solo ve datos válidos.",
+        },
+      },
+    },
   },
-} as const;
+} satisfies Record<
+  string,
+  {
+    title: string;
+    description: string;
+    cta: string;
+    copyLabel: string;
+    tracer: TracerCopy;
+  }
+>;
 
-export function Hero({ locale }: { locale: string }) {
-  const t = locale in copy ? copy[locale as keyof typeof copy] : copy.en;
+export async function Hero({ locale }: { locale: "en" | "es" }) {
+  const t = copy[locale];
 
   return (
-    <section className="relative overflow-hidden border-fd-border border-b">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-dot-grid opacity-[0.06]"
-        style={{
-          maskImage:
-            "radial-gradient(ellipse 80% 60% at 60% 0%, black, transparent)",
-        }}
-      />
-      <div
-        aria-hidden
-        className="-top-32 pointer-events-none absolute right-[-10%] -z-10 size-140 rounded-full bg-red-500/25 blur-[120px]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-40 right-24 -z-10 size-90 rounded-full bg-orange-400/20 blur-[110px]"
-      />
-
-      <div className="mx-auto grid max-w-(--fd-layout-width) gap-12 px-4 py-20 lg:grid-cols-2 lg:items-center lg:py-28">
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 font-mono text-red-500 text-xs dark:text-red-400">
-            <span className="size-1.5 rounded-full bg-red-500" />
-            {t.badge}
-          </div>
-
-          <h1 className="mt-6 text-4xl font-semibold text-fd-foreground tracking-tight sm:text-5xl">
-            {t.titleLine1}
-            <br />
-            {t.titleLine2Prefix}{" "}
-            <span className="bg-linear-to-r from-red-500 to-orange-400 bg-clip-text text-transparent">
-              {t.titleHighlight}
-            </span>
-            .
-          </h1>
-
-          <p className="mt-5 max-w-md text-fd-muted-foreground">
-            {t.description}
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link
-              href={`/${locale}${docsRoute}`}
-              className="inline-flex items-center gap-2 rounded-full bg-red-500 px-5 py-2.5 font-medium text-white transition-colors hover:bg-red-600"
-            >
-              {t.cta}
-              <ArrowRight className="size-4" />
-            </Link>
-            <CopyCommand command="bun create arcton" />
-          </div>
+    <Tracer
+      lines={await highlightLines(demoCode)}
+      requests={demoRequests}
+      copy={t.tracer}
+    >
+      <div>
+        <h1 className="max-w-[16ch] text-balance font-medium text-[clamp(2.25rem,5.2vw,4.75rem)] text-fd-foreground leading-[1.02] tracking-[-0.045em]">
+          {t.title}
+        </h1>
+        <p className="mt-6 max-w-[46ch] text-fd-muted-foreground text-lg leading-relaxed">
+          {t.description}
+        </p>
+        <div className="mt-8 flex flex-wrap items-center gap-2">
+          <Link
+            href={`/${locale}${docsRoute}/getting-started/installation`}
+            className="inline-flex h-11 items-center rounded-full bg-fd-foreground px-6 font-medium text-fd-background transition-colors hover:bg-aqua focus-visible:outline-2 focus-visible:outline-fd-ring focus-visible:outline-offset-2"
+          >
+            {t.cta}
+          </Link>
+          <CopyCommand command="bun create arcton" label={t.copyLabel} />
         </div>
-
-        <DynamicCodeBlock
-          lang="ts"
-          code={code}
-          codeblock={{
-            title: "index.ts",
-            className: "my-0 shadow-2xl shadow-black/40",
-          }}
-        />
       </div>
-    </section>
+    </Tracer>
   );
 }

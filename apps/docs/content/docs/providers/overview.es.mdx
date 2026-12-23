@@ -1,10 +1,11 @@
 ---
-title: Descripción general de Providers
-description: Compone valores tipados sobre ctx con provide(), disponibles para todo lo que se registre después.
+title: Visión general de providers
+description: Agrega valores tipados a ctx con provide(), disponibles para todo lo que se registre después.
 ---
 
-`provide()` compone context tipado: corre una función por request y mezcla lo que sea
-que devuelva, plano y tipado, sobre `ctx`, para todo lo que se registre después:
+`provide()` compone un contexto tipado: ejecuta una función en cada request y
+fusiona lo que devuelva directamente en `ctx`, con sus tipos, para todo lo que se
+registre después:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -20,15 +21,15 @@ app
 app.listen();
 ```
 
-`ctx.requestId` pasa el type-check en el handler de arriba porque `.get()` está
-encadenado directamente sobre el valor que devuelve `.provide()` — ese es el objeto
-cuyo tipo realmente trae `requestId`. Ver [Context tipado](./typed-context.mdx) para
-saber exactamente por qué importa el encadenamiento.
+`ctx.requestId` pasa la comprobación de tipos en el handler de arriba porque `.get()`
+está encadenado directamente al valor que devuelve `.provide()`: ese es el objeto
+cuyo tipo realmente incluye `requestId`. Ver [Contexto tipado](./typed-context.mdx)
+para saber exactamente por qué importa el encadenamiento.
 
-## Los providers pueden construir uno sobre otro
+## Los providers pueden apoyarse unos en otros
 
-Los providers corren en orden de registro, y uno posterior puede leer lo que agregó
-uno anterior:
+Los providers se ejecutan en orden de registro, y uno posterior puede leer lo que
+agregó uno anterior:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -48,11 +49,12 @@ app.listen();
 
 ## Lo que no puedes proveer
 
-Volver a proveer una key que ya está en `ctx` — una que ya proveíste antes, o uno de
-los campos base `request`, `params`, `query`, `response`, `body` — es un error de
-compilación, no algo que se chequea en runtime.
+Volver a proveer una clave que ya está en `ctx` (una que proveíste antes, o uno de
+los campos base `request`, `params`, `query`, `response`, `body`) es un error de
+compilación, no algo que se compruebe en runtime.
 
-Los providers corren antes de la validación y del route middleware, y no corren para
-responses `404`/`405`. Para ver con más profundidad cómo `provide()` compone context
-tipado, ver [Context tipado](./typed-context.mdx); para saber cuándo usar `provide()`
-en vez de `use()`, ver [Providers vs Middleware](./providers-vs-middleware.mdx).
+Los providers se ejecutan antes de la validación y del middleware de ruta, y no se
+ejecutan para las respuestas `404`/`405`. Para ver con más detalle cómo `provide()`
+compone un contexto tipado, consulta [Contexto tipado](./typed-context.mdx); para
+saber cuándo usar `provide()` y cuándo `use()`, consulta
+[Providers o middleware](./providers-vs-middleware.mdx).

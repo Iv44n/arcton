@@ -5,8 +5,8 @@ description: Qué hace la opción env y cómo leer variables de entorno en cada 
 
 ## Qué hace `env`
 
-`app.listen()` recibe una opción `env` que por defecto vale
-`process.env.NODE_ENV ?? 'development'`. Se usa para exactamente una cosa: la
+`app.listen()` recibe una opción `env` cuyo valor por defecto es
+`process.env.NODE_ENV ?? 'development'`. Se usa exactamente para una cosa: la
 etiqueta que se imprime en el banner de inicio.
 
 ```ts
@@ -20,20 +20,20 @@ app.listen({ env: "staging" });
 ```
 
 El banner imprime entonces `Environment  staging` en vez del valor por
-defecto. Consulta [Opciones de Listen](./listen-options.mdx) para el resto de
-lo que `listen()` imprime y devuelve.
+defecto. Consulta [Opciones de listen](./listen-options.mdx) para ver qué más
+imprime y devuelve `listen()`.
 
 El valor se lee cuando se ejecuta `listen()`, también en una app empaquetada o
 compilada: un mismo build muestra el `NODE_ENV` del proceso en el que arranca.
 
 ## Leer variables de entorno
 
-Más allá de esa única etiqueta, las variables de entorno se leen de la forma
-normal para el runtime que esté sirviendo la app — no hay ninguna capa de
+Más allá de esa etiqueta, las variables de entorno se leen de la forma
+habitual en el runtime que esté sirviendo la app; no hay ninguna capa de
 configuración propia de Arcton de por medio.
 
 En Bun, los archivos `.env` se cargan automáticamente, así que `process.env`
-ya tiene lo que sea que defina un archivo `.env` para cuando corre tu código:
+ya contiene lo que defina un archivo `.env` cuando se ejecuta tu código:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -47,8 +47,8 @@ app.get("/health", () => ({ ok: databaseUrl !== undefined }));
 app.listen();
 ```
 
-En Node.js, lee `process.env` de la misma manera. Carga un archivo `.env`
-primero si usas uno — por ejemplo con la propia flag `--env-file` de Node al
+En Node.js, lee `process.env` de la misma manera. Si usas un archivo `.env`,
+cárgalo primero, por ejemplo con la opción `--env-file` del propio Node al
 arrancar el proceso:
 
 ```bash
@@ -69,8 +69,8 @@ app.listen({ adapter: nodeAdapter });
 ```
 
 <Callout>
-  `NODE_ENV` no se lee para nada más que ese valor por defecto de `env` — si tu
+  `NODE_ENV` no se lee para nada más que ese valor por defecto de `env`. Si tu
   propio código toma decisiones según esa variable (feature flags, nivel de
-  logging, etc.), lee `process.env.NODE_ENV` directamente, igual que hace
-  `app.listen()`.
+  detalle de los logs, etc.), lee `process.env.NODE_ENV` directamente, igual
+  que hace `app.listen()`.
 </Callout>

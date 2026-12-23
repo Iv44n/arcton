@@ -1,18 +1,18 @@
 ---
-title: OpenAPI & Scalar
-description: Genera un documento OpenAPI 3.1 a partir de los schemas que ya tienen tus rutas, y sírvelo a través de Scalar.
+title: OpenAPI y Scalar
+description: Genera un documento OpenAPI 3.1 a partir de los schemas que ya tienen tus rutas y muéstralo con Scalar.
 ---
 
 `@arcton/openapi` construye un documento OpenAPI 3.1 a partir de las rutas
-con las que termina una app, y sirve una UI interactiva de
-[Scalar](https://scalar.com) que lo lee. No hay ningún schema separado que
-mantener — el documento se genera a partir de los mismos schemas
+finales de una app y sirve una interfaz interactiva de
+[Scalar](https://scalar.com) que lo lee. No hay que mantener ningún schema
+aparte: el documento se genera a partir de los mismos schemas
 `params`/`query`/`body` con los que ya valida una ruta, más un contrato
 `response` opcional.
 
 `@arcton/core` no sabe que este paquete existe. `openapi()` es un
-[middleware](../middleware/overview.mdx) común: regístralo con `app.use()` y
-responde él mismo `GET /openapi.json` y `GET /docs`.
+[middleware](../middleware/overview.mdx) normal: regístralo con `app.use()` y
+él mismo responde a `GET /openapi.json` y `GET /docs`.
 
 ## Instalación
 
@@ -73,20 +73,20 @@ app.use(
 app.listen({ port: 3000 });
 ```
 
-Esto sirve `GET /openapi.json` (el documento) y `GET /docs` (Scalar, leyendo
-ese mismo documento — nunca una segunda copia).
+Esto sirve `GET /openapi.json` (el documento) y `GET /docs` (Scalar, que lee
+ese mismo documento, nunca una segunda copia).
 
-Al ser un middleware, corre en orden de registro como cualquier otro: uno
-registrado después de un middleware de autenticación queda protegido por él;
-uno registrado antes es público.
+Al ser un middleware, corre en orden de registro como cualquier otro: si lo
+registras después de un middleware de autenticación, queda protegido por él;
+si lo registras antes, es público.
 
 ## Documentar una ruta
 
-`params`, `query` y `body` ya se documentan solos — lo que le pasás a
-Arcton para validar una ruta es exactamente lo que termina en el documento
+`params`, `query` y `body` se documentan solos: lo que le pasas a
+Arcton para validar una ruta es exactamente lo que aparece en el documento
 generado. Un `body` declarado como schema se documenta como `application/json`;
-declarado con `content`, se documenta cada media type que acepta la ruta con su
-propio schema — ver
+si se declara con `content`, se documenta cada media type que acepta la ruta con
+su propio schema. Consulta
 [Aceptar media types específicos](../validation/body.mdx#accepting-specific-media-types).
 Dos campos más completan una operación:
 
@@ -117,49 +117,47 @@ app.listen();
 ```
 
 `response` es un mapa de status → schema; un schema suelto es un atajo para
-`{ 200: schema }`. `detail` mapea `operationId`/`summary`/`description`/
+`{ 200: schema }`. `detail` traslada `operationId`/`summary`/`description`/
 `tags`/`deprecated` a la operación de OpenAPI. El compilador
 comprueba lo que devuelve el handler contra un `response` que declare un
-status 2xx; ninguno de los dos campos se valida en runtime. Ver
+status 2xx; ninguno de los dos campos se valida en runtime. Consulta
 [`response`/`detail`](../api/arcton-app.mdx#routeoptions) y
 [`RouteDetail`](../api/arcton-app.mdx#routedetail).
 
-`detail: { hide: true }` deja una ruta fuera del documento — un endpoint interno
-o de administración que no quieres listar. Se sigue sirviendo, así que sigue
-necesitando su propia verificación.
+`detail: { hide: true }` deja una ruta fuera del documento, por ejemplo, un endpoint
+interno o de administración que no quieres mostrar. La ruta se sigue sirviendo, así
+que sigue necesitando su propio control de acceso.
 
 Si omites `response`, la documentación incluye igualmente una respuesta `200`
-genérica, pero no puede deducir la forma del valor retornado: los tipos de
-TypeScript no existen en runtime y ejecutar el handler para muestrearlo podría
-requerir contexto o producir efectos secundarios. Declara `response` cuando
+genérica, pero no puede deducir la forma del valor devuelto: los tipos de
+TypeScript no existen en runtime, y ejecutar el handler para obtener una muestra
+podría requerir contexto o producir efectos secundarios. Declara `response` cuando
 quieras documentar el schema o códigos de estado concretos.
 
 Un `response` declarado es el contrato completo: `{ 404: schema }` documenta
 solo un `404`, sin agregar un `200` implícito.
 
-## Requisitos del schema
+## Requisitos del schema [#schema-requirements]
 
-Convertir un schema a OpenAPI depende de [Standard JSON
+La conversión de un schema a OpenAPI depende de [Standard JSON
 Schema](https://standardschema.dev/json-schema), una interfaz hermana de
 [Standard Schema](https://standardschema.dev/), la que Arcton ya usa para
-validar — Zod 4.6+ y ArkType 2.2+ la implementan de forma nativa. Valibot
-todavía no; envuelve un schema con `toStandardJsonSchema()` de
-[`@valibot/to-json-schema`](https://valibot.dev/guides/json-schema/) para
-sumarse.
+validar. Zod 4.6+ y ArkType 2.2+ la implementan de forma nativa. Valibot
+todavía no; para usarlo, envuelve el schema con `toStandardJsonSchema()` de
+[`@valibot/to-json-schema`](https://valibot.dev/guides/json-schema/).
 
-Un schema que no la implementa — o cuya forma no tiene equivalente en JSON
-Schema, como un transform de Zod en la salida — degrada a un schema vacío
-(`{}`) en vez de romper el build. Un parámetro de path o un body sigue
-apareciendo en el documento con su nombre y ubicación; solo su tipo queda sin
-especificar. Un schema de `query` es la excepción: sus parámetros se listan
-leyendo las propiedades del schema, así que uno sin JSON Schema, o que no es
+Un schema que no la implementa, o cuya forma no tiene equivalente en JSON
+Schema (como una transformación de Zod en la salida), se reduce a un schema vacío
+(`{}`) en lugar de hacer fallar el build. Un parámetro de ruta o un body sigue apareciendo en el documento con su nombre y ubicación; solo su tipo
+queda sin especificar. Un schema de `query` es la excepción: sus parámetros se listan
+leyendo las propiedades del schema, así que uno sin JSON Schema, o que no sea
 un objeto plano (una unión, por ejemplo), no agrega ningún parámetro de query.
-Ver [Standard JSON
+Consulta [Standard JSON
 Schema](../api/validation-types.mdx#standardjsonschemav1).
 
-## Configurando los paths
+## Configurar los paths [#configuring-the-paths]
 
-Ambas rutas son configurables, y la UI de Scalar puede desactivarse por
+Ambas rutas son configurables, y la interfaz de Scalar se puede desactivar por
 completo:
 
 ```ts
@@ -199,11 +197,11 @@ app.use(
 app.listen();
 ```
 
-## Configurando Scalar
+## Configurar Scalar [#configuring-scalar]
 
-La configuración propia de Scalar — theme, título de página, desde qué CDN
-se carga su bundle — se mantiene separada de `info`/`servers`/`tags` del
-documento, bajo `docs`:
+La configuración propia de Scalar (tema, título de la página, desde qué CDN
+se carga su bundle) se mantiene separada de `info`/`servers`/`tags` del
+documento, dentro de `docs`:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -226,18 +224,18 @@ app.use(
 app.listen();
 ```
 
-`configuration` se pasa directo a Scalar — ver la [documentación de
-configuración propia de
+`configuration` se pasa directamente a Scalar. Consulta la [documentación de
+configuración de
 Scalar](https://guides.scalar.com/scalar/scalar-api-references/configuration)
-para cada opción que acepta. El bundle de JS de Scalar se carga desde un
-CDN por defecto; pasa `cdn` para apuntar a un build self-hosted.
+para ver todas las opciones que acepta. El bundle de JS de Scalar se carga desde un
+CDN por defecto; pasa `cdn` para apuntar a un build alojado por ti.
 
 ### Fijar la versión de Scalar
 
 La página carga desde jsDelivr una versión exacta de `@scalar/api-reference`,
-fijada por cada release de `@arcton/openapi` y nunca la que jsDelivr sirva como
-última, así que un release roto o comprometido de Scalar no llega a tu página
-de docs en cuanto se publica. Elige otra versión con `version`:
+fijada en cada versión de `@arcton/openapi`, y nunca la que jsDelivr sirva como
+última. Así, una versión rota o comprometida de Scalar no llega a tu página
+de documentación en cuanto se publica. Elige otra versión con `version`:
 
 ```ts
 import { openapi } from "@arcton/openapi";
@@ -249,16 +247,16 @@ openapi({
 ```
 
 `version` debe ser una versión exacta y no se puede combinar con `cdn`. Fijar
-la versión evita actualizaciones sorpresa pero no verifica el archivo; para
+la versión evita actualizaciones inesperadas, pero no verifica el archivo; para
 controlar también su integridad, aloja el bundle tú mismo y apunta `cdn` hacia
-él. La página de docs y `/openapi.json` son públicas, como cualquier ruta sin
-[una verificación](../middleware/scoped.mdx#scoped-middleware-and-matched-routes).
+él. La página de documentación y `/openapi.json` son públicas, como cualquier ruta sin
+[un control de acceso](../middleware/scoped.mdx#scoped-middleware-and-matched-routes).
 
-## Modules y el árbol de rutas final
+## Los módulos y el árbol de rutas final
 
 El documento refleja el árbol de rutas final de la app, leído la primera vez
-que se pide — incluyendo las rutas que vienen de [modules](../routing/modules.mdx), correctamente
-prefijadas:
+que se solicita, e incluye las rutas que provienen de
+[módulos](../routing/modules.mdx), con su prefijo correcto:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -281,10 +279,10 @@ app.listen();
 // documenta GET /api/users/{id}
 ```
 
-Una ruta wildcard (`*rest`) no tiene equivalente como path-template de
+Una ruta wildcard (`*rest`) no tiene equivalente en las plantillas de path de
 OpenAPI y se deja fuera del documento, y una ruta
-[`ws()`](../api/arcton-app.mdx#ws) no tiene ningún contrato que documentar
-en primer lugar — ambas siguen sirviendo con normalidad, solo que no
-aparecen en `/openapi.json`.
+[`ws()`](../api/arcton-app.mdx#ws) no tiene ningún contrato que documentar.
+Ambas se siguen sirviendo con normalidad; simplemente no aparecen en
+`/openapi.json`.
 
-Ver [`openapi()`](../api/openapi.mdx) para la referencia completa de la API.
+Consulta [`openapi()`](../api/openapi.mdx) para ver la referencia completa de la API.

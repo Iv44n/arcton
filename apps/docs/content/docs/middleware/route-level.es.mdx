@@ -1,9 +1,9 @@
 ---
-title: Route Middleware
-description: Agregar middleware a una sola ruta, ya sea como argumentos antes del handler o a través de la opción middleware.
+title: Middleware de ruta
+description: Agregar middleware a una sola ruta, ya sea como argumentos antes del handler o con la opción middleware.
 ---
 
-Pasa middleware antes del handler para agregarlo a una sola ruta:
+Pasa el middleware antes del handler para agregarlo a una sola ruta:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -26,8 +26,8 @@ app.listen();
 ```
 
 El último argumento siempre es el handler; todo lo anterior es
-middleware, que corre en el orden en que se escribió. Se puede pasar
-cualquier cantidad:
+middleware, que se ejecuta en el orden en que está escrito. Puedes pasar
+tantos como quieras:
 
 ```ts
 import { Arcton, type Middleware } from "@arcton/core";
@@ -53,9 +53,9 @@ app.delete("/users/:id", authenticate, audit, (ctx) => ({
 app.listen();
 ```
 
-## El middleware de ruta se tipa por su ruta
+## El middleware de ruta recibe los tipos de su ruta
 
-Un middleware escrito en línea recibe los tipos de parámetro de la
+Un middleware escrito en línea recibe los tipos de los parámetros de la
 ruta:
 
 ```ts
@@ -75,7 +75,7 @@ app.get(
 app.listen();
 ```
 
-Un middleware declarado por separado como `Middleware` es reusable
+Un middleware declarado por separado como `Middleware` se puede reutilizar
 entre rutas y ve `ctx.params` como `Record<string, string>`.
 
 ## Con la forma de opciones
@@ -109,8 +109,8 @@ app.post("/users/:id/orders", {
 app.listen();
 ```
 
-El middleware de ruta corre **después** de la validation, así que ve
-los valores ya validados y convertidos: `ctx.params.id` aquí es un
+El middleware de ruta se ejecuta **después** de la validación, así que ve
+los valores ya validados y convertidos: aquí `ctx.params.id` es un
 número, y `ctx.body` está tipado a partir del schema.
 
 ## Dónde se ubica en la cadena
@@ -118,20 +118,25 @@ número, y `ctx.body` está tipado a partir del schema.
 El middleware de ruta es la capa más interior, la más cercana al
 handler:
 
-```text
-global middleware → validation → route middleware → handler
-```
+<Flow
+  steps={[
+    { name: "middleware global", after: "después de next()" },
+    { name: "validación" },
+    { name: "middleware de ruta", after: "después de next()" },
+    { name: "handler" },
+  ]}
+/>
 
-Así que un middleware global envuelve a un middleware de ruta, que
-envuelve al handler. Ver [Execution order](./execution-order.mdx).
+Así, un middleware global envuelve a un middleware de ruta, que a su vez
+envuelve al handler. Ver [Orden de ejecución](./execution-order.mdx).
 
-Como el middleware de ruta pertenece a una ruta matcheada, no corre
-sobre las respuestas `404` y `405` que genera Arcton.
+Como el middleware de ruta pertenece a una ruta que coincidió, no se
+ejecuta sobre las respuestas `404` y `405` que genera Arcton.
 
 ## Elegir una forma
 
-| Usar                   | Cuándo                                             |
-| ---------------------- | -------------------------------------------------- |
-| Route middleware       | una o dos rutas necesitan el comportamiento        |
-| [Scoped](./scoped.mdx) | toda una sección de la API lo necesita             |
-| [Global](./global.mdx) | cada respuesta lo necesita, incluyendo `404`/`405` |
+| Forma                                | Cuándo usarla                                                |
+| ------------------------------------ | ------------------------------------------------------------ |
+| Middleware de ruta                   | una o dos rutas necesitan el comportamiento                  |
+| [Middleware con scope](./scoped.mdx) | toda una sección de la API lo necesita                       |
+| [Middleware global](./global.mdx)    | todas las respuestas lo necesitan, incluidas las `404`/`405` |

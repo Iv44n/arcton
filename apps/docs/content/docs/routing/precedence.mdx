@@ -36,13 +36,16 @@ static child first, then the dynamic slot, then the wildcard slot.
 
 For `GET /users/42` against the routes above:
 
-```text
-/users/42
-  ├─ "users"  → static child exists          ✓ descend
-  └─ "42"     → static child "me"?           ✗
-               dynamic slot ":id"?           ✓ capture id="42", descend
-               node has a GET handler        ✓ match
-```
+<Flow
+  enter="GET /users/42"
+  leave="/users/:id"
+  steps={[
+    { name: "'users'", note: "a static child with that text exists: descend" },
+    { name: "'42' = 'me'?", note: "the only static child is another text", miss: true },
+    { name: "'42' → :id", note: "the dynamic slot captures id = '42'" },
+    { name: "GET", note: "the node has a handler for the method" },
+  ]}
+/>
 
 ## Backtracking
 

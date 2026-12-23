@@ -1,6 +1,6 @@
 ---
 title: WebSockets
-description: Registrar rutas WebSocket con app.ws(), los callbacks del handler, y cómo se combinan los sockets con los módulos.
+description: Cómo registrar rutas WebSocket con app.ws(), los callbacks del handler y cómo se combinan los sockets con los módulos.
 ---
 
 `app.ws()` registra una ruta WebSocket en el mismo servidor que tus
@@ -22,13 +22,13 @@ app.ws("/chat", {
 app.listen({ port: 3000 });
 ```
 
-Un cliente que se conecta a `ws://localhost:3000/chat` recibe el upgrade
-automáticamente. Todo lo demás en el servidor sigue funcionando sobre
-HTTP.
+La conexión de un cliente que se conecta a `ws://localhost:3000/chat` se
+actualiza a WebSocket automáticamente. Todo lo demás en el servidor sigue
+funcionando sobre HTTP.
 
 ## El handler
 
-`message` es el único callback requerido. `open`, `close` y `drain` son
+`message` es el único callback obligatorio. `open`, `close` y `drain` son
 opcionales:
 
 ```ts
@@ -54,20 +54,20 @@ app.ws("/chat", {
 app.listen();
 ```
 
-| Callback                  | Se llama cuando                                                  |
-| ------------------------- | ---------------------------------------------------------------- |
-| `message(ws, message)`    | llega un frame — `string` para texto, `ArrayBuffer` para binario |
-| `open(ws)`                | la conexión quedó establecida                                    |
-| `close(ws, code, reason)` | la conexión se cerró                                             |
-| `drain(ws)`               | un socket con backpressure puede aceptar más datos               |
+| Callback                  | Se llama cuando                                                 |
+| ------------------------- | --------------------------------------------------------------- |
+| `message(ws, message)`    | llega un frame: `string` para texto, `ArrayBuffer` para binario |
+| `open(ws)`                | se ha establecido la conexión                                   |
+| `close(ws, code, reason)` | se ha cerrado la conexión                                       |
+| `drain(ws)`               | un socket con backpressure puede aceptar más datos              |
 
-Cada callback puede ser async.
+Todos los callbacks pueden ser asíncronos.
 
 ## El socket
 
-El valor `ws` que se pasa a cada callback lleva el `data` de la conexión (ver
-[Controlar el acceso](#controlar-el-acceso)) y
-ofrece dos métodos:
+El valor `ws` que recibe cada callback lleva los datos de la conexión en
+`data` (consulta [Controlar el acceso](#controlar-el-acceso)) y ofrece dos
+métodos:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -89,16 +89,16 @@ app.listen();
 ```
 
 `send()` acepta un string, un `ArrayBuffer` o un typed array. `close()`
-toma un código y una razón opcionales.
+recibe un código y un motivo opcionales.
 
 Es el mismo objeto en todos los callbacks de una conexión, así que puede ser la
-clave de un `Set` o `Map` de sockets abiertos: se agrega en `open` y se quita en
+clave de un `Set` o `Map` de sockets abiertos: agrégalo en `open` y quítalo en
 `close`.
 
 ## Frames de texto y binarios
 
-`message` es un `string` para frames de texto y un `ArrayBuffer` para
-binarios, así que haz el narrowing antes de usarlo:
+`message` es un `string` para los frames de texto y un `ArrayBuffer` para
+los binarios, así que comprueba el tipo antes de usarlo:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -121,8 +121,8 @@ app.listen();
 
 ## Sockets en módulos
 
-Una ruta WebSocket registrada adentro de un [módulo](./modules.mdx)
-recibe los prefixes cuando se monta:
+Una ruta WebSocket registrada dentro de un [módulo](./modules.mdx)
+recibe los prefijos cuando se monta:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -144,11 +144,11 @@ app.listen();
 
 El socket se sirve en `/api/chat/room`.
 
-## Soporte de runtime
+## Compatibilidad con runtimes
 
-Las rutas WebSocket necesitan un adapter que las soporte; tanto el de
-Bun como el de Node.js lo hacen. La verificación ocurre cuando llamas a
-`listen()`, no cuando registras la ruta — montar un módulo todavía puede
+Las rutas WebSocket necesitan un adaptador que las admita; tanto el de
+Bun como el de Node.js lo hacen. La comprobación ocurre cuando llamas a
+`listen()`, no cuando registras la ruta: montar un módulo todavía puede
 agregar rutas WebSocket después de una llamada a `ws()`, así que
 `listen()` es el primer momento en que se conoce el conjunto completo.
 
@@ -169,19 +169,20 @@ app.listen({ adapter: nodeAdapter });
 
 ## En qué se diferencian las rutas ws de las rutas HTTP
 
-Las rutas WebSocket se matchean por path exacto, así que el path debe ser
+Las rutas WebSocket se buscan por path exacto, así que el path debe ser
 estático: los segmentos `:param` y `*wildcard` pertenecen a las rutas HTTP.
-Registrar una ruta ws con uno lanza una excepción, igual que si falta el `/`
-inicial o hay un `//` — y para un path literal también es un error de
-TypeScript. (Antes, una ruta así se registraba sin problema y nunca matcheaba.)
-Una barra final se normaliza, así que `/chat/` sirve `/chat`. También las sirve
-directamente el adapter en vez del pipeline HTTP, así que una conexión
-de socket no corre [middleware](../middleware/overview.mdx),
+Registrar una ruta ws con uno de ellos lanza un error, igual que si falta la
+`/` inicial o hay un `//`; con un path literal también es un error de
+TypeScript. (De lo contrario, una ruta así se registraría sin problemas y nunca
+coincidiría). La barra final se elimina al normalizar, así que `/chat/` sirve
+`/chat`. Además, estas rutas las sirve directamente el adaptador en vez de
+pasar por el pipeline HTTP, así que una conexión de socket no ejecuta
+[middleware](../middleware/overview.mdx),
 [providers](../providers/overview.mdx) ni
-[validation](../validation/overview.mdx), y los callbacks reciben el
-socket en vez de un [context](../fundamentals/context.mdx).
+[validación](../validation/overview.mdx), y los callbacks reciben el
+socket en vez de un [contexto](../fundamentals/context.mdx).
 
-Para obtener una parte dinámica, léela de la URL en `upgrade` — un query string
+Para obtener una parte dinámica, léela de la URL en `upgrade`. Un query string
 funciona bien: registra `app.ws("/chat", …)` y conéctate a `/chat?room=1`.
 
 ```ts
@@ -202,16 +203,16 @@ app.ws("/chat", {
 app.listen();
 ```
 
-Consulta [Registration errors](../errors/registration-errors.mdx#websocket-paths)
+Consulta [Errores de registro](../errors/registration-errors.mdx#websocket-paths)
 para ver el mensaje.
 
 ## Controlar el acceso
 
-Controla el acceso en `upgrade`, que corre en el handshake, antes de aceptar el
-socket. Recibe un contexto con el `request` del handshake — headers, cookies,
-URL y query. Lo que devuelve pasa a ser `ws.data`; para rechazar, lanza un
-[error `Http`](../errors/responding-with-errors.mdx) o devuelve un `Response`, y
-el cliente recibe ese status en vez de una conexión:
+Controla el acceso en `upgrade`, que se ejecuta durante el handshake, antes de
+aceptar el socket. Recibe un contexto con la `request` del handshake: headers,
+cookies, URL y query. Lo que devuelve pasa a ser `ws.data`; para rechazar la
+conexión, lanza un [error `Http`](../errors/responding-with-errors.mdx) o
+devuelve una `Response`, y el cliente recibe ese status en vez de una conexión:
 
 ```ts
 import { Arcton, Http } from "@arcton/core";
@@ -242,24 +243,25 @@ declare function findUser(token: string): { name: string } | undefined;
 ```
 
 `ws.data` se tipa a partir de lo que devuelve `upgrade`, así que pon `upgrade`
-primero en el objeto. Sin `upgrade`, `ws.data` es `undefined`. Para nombrar el
-tipo tú mismo, pásalo como argumento de tipo: `app.ws<{ user: User }>(...)`.
-Como el dato vive en la conexión, es el mismo en todos los callbacks.
+primero en el objeto. Sin `upgrade`, `ws.data` es `undefined`. Para indicar el
+tipo de forma explícita, pásalo como argumento de tipo:
+`app.ws<{ user: User }>(...)`. Como los datos viven en la conexión, son los
+mismos en todos los callbacks.
 
-`origins` lista los orígenes de navegador que pueden abrir el socket; cualquier
-otro recibe un `403` antes de que corra `upgrade`. Los navegadores envían las
-cookies en el handshake de un WebSocket desde cualquier sitio, así que listar
-tus orígenes es lo que evita que otro sitio abra el socket con la sesión de tu
-usuario. Un handshake sin header `Origin` no viene de un navegador y no se
-verifica — autentícalo en `upgrade`.
+`origins` enumera los orígenes de navegador que pueden abrir el socket;
+cualquier otro recibe un `403` antes de que se ejecute `upgrade`. Los
+navegadores envían las cookies en el handshake de un WebSocket desde cualquier
+sitio, así que enumerar tus orígenes es lo que evita que otro sitio abra el
+socket con la sesión de tu usuario. Un handshake sin header `Origin` no viene
+de un navegador y no se comprueba: autentícalo en `upgrade`.
 
-El pipeline sigue sin correr aquí: `use()`, `provide()` y `onError()` no se
+El pipeline sigue sin ejecutarse aquí: `use()`, `provide()` y `onError()` no se
 aplican al handshake, y no hay más `ctx` que `request`.
 
-Un error lanzado, o una promesa rechazada, en `open`, `message`, `close` o
-`drain` se registra en el log y el servidor sigue funcionando; esa conexión
-sigue abierta. Un mensaje de más de 16 MiB, o un frame mal formado, cierra solo
-esa conexión.
+Si en `open`, `message`, `close` o `drain` se lanza un error o se rechaza una
+promesa, el error se registra en el log y el servidor sigue funcionando; esa
+conexión permanece abierta. Un mensaje de más de 16 MiB o un frame mal formado
+cierran solo esa conexión.
 
 ## Conectarse desde un cliente
 

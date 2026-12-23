@@ -1,9 +1,9 @@
 ---
-title: Global Middleware
-description: Registrar middleware para cada ruta con app.use(), incluyendo las respuestas que Arcton genera por su cuenta.
+title: Middleware global
+description: Registrar middleware para todas las rutas con app.use(), incluidas las respuestas que genera el propio Arcton.
 ---
 
-`app.use(middleware)` aplica un middleware a cada ruta registrada
+`app.use(middleware)` aplica un middleware a todas las rutas registradas
 después de la llamada:
 
 ```ts
@@ -22,9 +22,9 @@ app.get("/health", () => ({ status: "ok" }));
 app.listen();
 ```
 
-Ambas rutas loguean. Registra el middleware global cerca del principio
-del archivo, antes de las rutas que debería cubrir — ver
-[Execution order](./execution-order.mdx).
+Ambas rutas escriben en el log. Registra el middleware global cerca del
+principio del archivo, antes de las rutas que debe cubrir — ver
+[Orden de ejecución](./execution-order.mdx).
 
 ## Varios middleware
 
@@ -54,8 +54,8 @@ app.listen();
 
 ## También cubre 404 y 405
 
-El middleware global corre sobre las respuestas que Arcton genera
-cuando ninguna ruta matchea el path, o cuando el path matchea pero el
+El middleware global se ejecuta sobre las respuestas que Arcton genera
+cuando ninguna ruta coincide con el path, o cuando el path coincide pero el
 método no:
 
 ```ts
@@ -74,25 +74,26 @@ app.listen();
 ```
 
 `GET /missing` responde `404` **con** el header
-`Access-Control-Allow-Origin`. Eso es lo que hace del middleware global
-el lugar correcto para cosas que deben cubrir cada respuesta HTTP —
-headers de CORS, logging de requests, timing de respuestas.
+`Access-Control-Allow-Origin`. Por eso el middleware global es el lugar
+adecuado para todo lo que debe cubrir cada respuesta HTTP: headers de
+CORS, registro de requests, medición de tiempos de respuesta.
 
 <Callout>
-  En `404` y `405`, el middleware global corre sin importar dónde esté ubicado
-  en relación con tus rutas: un `use()` escrito después de todas tus rutas igual
-  aplica. Una ruta matcheada, en cambio, solo corre el middleware registrado
-  antes de ella. [Execution order](./execution-order.mdx) explica por qué las
-  dos reglas difieren.
+  En `404` y `405`, el middleware global se ejecuta sin importar dónde esté
+  ubicado respecto a tus rutas: un `use()` escrito después de todas ellas
+  también se aplica. En cambio, una ruta que coincide solo ejecuta el
+  middleware registrado antes de ella. [Orden de
+  ejecución](./execution-order.mdx) explica por qué las dos reglas son
+  distintas.
 </Callout>
 
 El [middleware con scope](./scoped.mdx) y el
-[middleware de ruta](./route-level.mdx) no corren sobre esas respuestas,
-porque no hay ninguna ruta matcheada a la que puedan pertenecer.
+[middleware de ruta](./route-level.mdx) no se ejecutan sobre esas respuestas,
+porque no hay ninguna ruta coincidente a la que puedan pertenecer.
 
-## Leer el request
+## Leer la request
 
-El context lleva el `Request` estándar, así que todo lo que puedes hacer
+El contexto incluye la `Request` estándar, así que todo lo que puedes hacer
 con la Fetch API está disponible:
 
 ```ts
@@ -116,15 +117,14 @@ app.listen();
 ```
 
 <Callout>
-  El middleware global corre antes de la
-  [validation](../validation/overview.mdx), así que ve los valores crudos:
-  `ctx.params` y `ctx.query` siguen siendo strings ahí, incluso en una ruta cuyo
-  schema los convierte.
+  El middleware global se ejecuta antes de la
+  [validación](../validation/overview.mdx), así que ve los valores sin
+  procesar: `ctx.params` y `ctx.query` todavía son strings en ese punto, incluso
+  en una ruta cuyo schema los convierte.
 </Callout>
 
-## Agregar valores al context
+## Agregar valores al contexto
 
 Cuando un middleware existe solo para calcular un valor que el handler
-necesita, usa [`provide()`](../providers/overview.mdx) en su lugar —
-pone el valor sobre el context y lo tipa para todo lo que se registre
-después.
+necesita, es mejor usar [`provide()`](../providers/overview.mdx): agrega el
+valor al contexto y lo tipa para todo lo que se registre después.

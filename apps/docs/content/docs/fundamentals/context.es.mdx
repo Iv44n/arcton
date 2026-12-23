@@ -1,10 +1,10 @@
 ---
-title: Context
-description: El objeto `ctx` que recibe todo middleware, provider y handler, y cómo crece su tipo según lo que registres.
+title: Contexto
+description: El objeto `ctx` que reciben todos los middleware, providers y handlers, y cómo crece su tipo según lo que registras.
 ---
 
-Todo middleware, provider y handler recibe el mismo tipo de objeto, `ctx`. Su forma
-base siempre está:
+Todos los middleware, providers y handlers reciben el mismo tipo de objeto, `ctx`. Su
+forma base siempre está presente:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -22,21 +22,22 @@ app.get("/users/:id", (ctx) => {
 app.listen();
 ```
 
-- `request` es el [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) estándar — ver [Request](./request.mdx).
-- `params` se tipa a partir del literal de ruta que le pasaste a `.get()` (o de un
-  esquema de `params`, si la ruta declaró uno) — ver
+- `request` es el [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) estándar. Consulta [Request](./request.mdx).
+- `params` se tipa a partir del literal de la ruta que le pasaste a `.get()` (o de un
+  schema de `params`, si la ruta declaró uno). Consulta
   [Parámetros de ruta](../routing/path-parameters.mdx).
-- `query` es `Record<string, string>` por defecto (o el output de un esquema),
-  construido de forma perezosa la primera vez que lo lees — ver
+- `query` es `Record<string, string>` por defecto (o la salida de un schema) y se
+  construye de forma diferida, la primera vez que la lees. Consulta
   [Parámetros de query](../routing/query-parameters.mdx).
 - `response` empieza como `{ status?: number; headers: Headers }` y es lo que usas
-  para darle forma a una response antes de que se materialice — ver [Response](./response.mdx).
+  para dar forma a la respuesta antes de que se materialice. Consulta
+  [Respuesta](./response.mdx).
 
-## El context crece con lo que registras
+## El contexto crece con lo que registras
 
-`ctx.body` solo aparece en rutas que declaran un esquema de `body`, y cualquier valor
-que devuelva una llamada a `provide()` se mezcla plano sobre `ctx` — sin namespace —
-para todo lo que se registre después:
+`ctx.body` solo aparece en las rutas que declaran un schema de `body`, y cualquier
+valor que devuelva una llamada a `provide()` se incorpora directamente a `ctx`, sin
+namespace, para todo lo que se registre después:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -57,8 +58,8 @@ app
 app.listen();
 ```
 
-`ctx.requestId` está disponible aquí porque la llamada a `provide()` de arriba corrió
-primero; `ctx.body` está disponible porque esta ruta declaró un esquema de `body`.
-Ninguno de los dos estaría en `ctx` — ni pasaría el type-check — sin eso. Ver
-[Providers](../providers/overview.mdx) para cómo compone `provide()`, y
-[Body](../validation/body.mdx) para `ctx.body`.
+`ctx.requestId` está disponible aquí porque la llamada anterior a `provide()` se
+ejecutó primero; `ctx.body` está disponible porque esta ruta declaró un schema de
+`body`. Sin eso, ninguno de los dos estaría en `ctx` ni pasaría la comprobación de
+tipos. Consulta [Providers](../providers/overview.mdx) para ver cómo se compone
+`provide()`, y [Body](../validation/body.mdx) para `ctx.body`.

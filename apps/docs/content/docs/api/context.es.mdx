@@ -1,6 +1,6 @@
 ---
-title: Context
-description: El objeto que reciben todo handler, provider y función de middleware
+title: Contexto
+description: El objeto que reciben todos los handlers, providers y funciones de middleware
 ---
 
 ```ts
@@ -15,7 +15,7 @@ app.get("/users/:id", (ctx) => {
 app.listen();
 ```
 
-Todo handler, [provider](../providers/overview.mdx) y función de [middleware](../middleware/overview.mdx) recibe un `Context` como primer argumento (el middleware también recibe un `next`). Esta página es la referencia de tipos; ver [Context](../fundamentals/context.mdx) para la guía orientada al concepto.
+Todos los handlers, [providers](../providers/overview.mdx) y funciones de [middleware](../middleware/overview.mdx) reciben un `Context` como primer argumento (el middleware también recibe un `next`). Esta página es la referencia de tipos; ver [Contexto](../fundamentals/context.mdx) para la guía conceptual.
 
 ## Context
 
@@ -51,23 +51,23 @@ type Context<
     },
     TBody: {
       description:
-        "Agrega ctx.body cuando una ruta declara un schema de body (y ctx.contentType para un body con content).",
+        "Agrega ctx.body cuando una ruta declara un schema de body (y ctx.contentType si el body usa content).",
       type: "object",
       default: "{}",
     },
     TProvided: {
-      description: "Todo lo agregado por provide() hasta el momento.",
+      description: "Todo lo que provide() ha agregado hasta el momento.",
       type: "object",
       default: "{}",
     },
   }}
 />
 
-**Comportamiento:** los valores provistos quedan planos sobre `ctx` — no hay namespace. `params` se infiere del literal de ruta pasado a `get`/`post`/etc.: `'/users/:id'` da `{ id: string }`, una ruta sin params da `Record<string, never>`, y un path pasado como variable `string` no literal da `Record<string, string>`. `query` es `Record<string, string>` por defecto, construido de forma perezosa en el primer acceso — las keys repetidas conservan el último valor, y una key sin valor se lee como `''`.
+**Comportamiento:** los valores que agrega `provide()` quedan directamente en `ctx` — no hay namespace. `params` se infiere del literal de ruta que pasas a `get`/`post`/etc.: `'/users/:id'` da `{ id: string }`, una ruta sin params da `Record<string, never>`, y un path pasado como variable `string` no literal da `Record<string, string>`. `query` es `Record<string, string>` por defecto, y no se construye hasta el primer acceso — las claves repetidas conservan el último valor, y una clave sin valor se lee como `''`.
 
 ## BaseContext
 
-**Propósito:** los campos presentes en todo `Context`, sin importar qué se haya provisto o validado.
+**Propósito:** los campos presentes en todo `Context`, sin importar qué hayan agregado los providers o qué se haya validado.
 
 **Firma**
 
@@ -82,11 +82,11 @@ interface BaseContext<P, Q> {
 }
 ```
 
-**Comportamiento:** `request` es el `Request` crudo, sin modificar. `response` se describe más abajo.
+**Comportamiento:** `request` es el `Request` original, sin modificar. `response` se describe más abajo.
 
 ## ResponseContext
 
-**Propósito:** el estado mutable de la response disponible antes de que el body finalice.
+**Propósito:** el estado mutable de la respuesta, disponible antes de que el body sea definitivo.
 
 **Firma**
 
@@ -97,12 +97,12 @@ interface ResponseContext {
 }
 ```
 
-**Comportamiento:** `ctx.response` comienza como este objeto plano y se materializa en un `Response` real en el momento en que el body finaliza, en cualquier capa (el handler retorna, un step corta la cadena, o una capa reemplaza el body después de `next()`). Antes de la materialización, se puede asignar `ctx.response.status` directamente. Después de la materialización, mutar los headers sigue funcionando y llega al cliente, pero `status` ya no acepta asignación. Ver [Response](../fundamentals/response.mdx).
+**Comportamiento:** `ctx.response` comienza como este objeto simple y se convierte en un `Response` real en cuanto el body es definitivo, en cualquier capa (el handler devuelve un valor, un paso corta la cadena o una capa reemplaza el body después de `next()`). Antes de esa conversión, puedes asignar `ctx.response.status` directamente. Después, los cambios en los headers siguen funcionando y llegan al cliente, pero `status` ya no se puede asignar. Ver [Respuesta](../fundamentals/response.mdx).
 
 <Callout>
-  Configura `ctx.response.status` desde el handler, o desde middleware antes de
-  llamar a `await next()`. Configurarlo después lanza una excepción, porque para
-  ese momento el body ya se materializó en un `Response` real.
+  Asigna `ctx.response.status` desde el handler, o desde un middleware antes de
+  llamar a `await next()`. Asignarlo después lanza un error, porque en ese
+  momento el body ya se convirtió en un `Response` real.
 </Callout>
 
 ## RouteParams
@@ -127,7 +127,7 @@ type QueryParams = Record<string, string>;
 
 ## Body
 
-**Propósito:** la unión de valores que un handler o middleware puede retornar.
+**Propósito:** la unión de los valores que puede devolver un handler o un middleware.
 
 **Firma**
 
@@ -148,4 +148,4 @@ type Body =
 type BodyChunk = string | ArrayBufferView | ArrayBuffer;
 ```
 
-**Comportamiento:** `AsyncIterable<BodyChunk>` (un generador asíncrono, un `Readable` de Node) e `Iterator<BodyChunk>` (un objeto generador) se envían en streaming como body de la response; `BodyChunk` es lo que puede ser cada chunk. Cada variante se mapea a una response HTTP distinta — ver [Response](../fundamentals/response.mdx) para la tabla completa de mapeo, incluyendo cómo se derivan el status y los headers en cada caso.
+**Comportamiento:** `AsyncIterable<BodyChunk>` (un generador asíncrono, un `Readable` de Node) e `Iterator<BodyChunk>` (un objeto generador) se envían en streaming como body de la respuesta; `BodyChunk` es el tipo de cada fragmento. Cada variante corresponde a una respuesta HTTP distinta — ver [Respuesta](../fundamentals/response.mdx) para la tabla completa de correspondencias, que incluye cómo se obtienen el status y los headers en cada caso.

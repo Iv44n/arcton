@@ -8,7 +8,7 @@
  * exists, that every heading anchor exists, and that no page uses an absolute
  * /docs URL (which would bypass the locale prefix).
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -42,7 +42,10 @@ for (const file of files) {
   const set = new Set<string>();
   for (const line of readFileSync(file, "utf8").split("\n")) {
     const heading = /^#{2,6}\s+(.+?)\s*$/.exec(line);
-    if (heading?.[1]) set.add(slugify(heading[1]));
+    if (!heading?.[1]) continue;
+    // `## Title [#id]` sets the anchor by hand, and translations keep it.
+    const id = /\[#([^\]]+)\]$/.exec(heading[1])?.[1];
+    set.add(id ?? slugify(heading[1]));
   }
   anchors.set(file, set);
 }
@@ -133,12 +136,19 @@ for (const file of files) {
         continue;
       }
 
-      if (anchor && !anchors.get(target)?.has(anchor)) {
+      // A Spanish page links to the Spanish version, which has its own headings.
+      const translated = target.replace(/\.mdx$/, ".es.mdx");
+      const landing =
+        file.endsWith(".es.mdx") && existsSync(translated)
+          ? translated
+          : target;
+
+      if (anchor && !anchors.get(landing)?.has(anchor)) {
         problems.push({
           file: rel,
           line: index + 1,
           href,
-          reason: `anchor "#${anchor}" not found in ${relative(CONTENT, target)}`,
+          reason: `anchor "#${anchor}" not found in ${relative(CONTENT, landing)}`,
         });
       }
     }

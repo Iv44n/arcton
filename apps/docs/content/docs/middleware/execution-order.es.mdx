@@ -1,16 +1,16 @@
 ---
-title: Execution Order
-description: Cómo decide Arcton qué middleware corre una ruta, por qué importa el orden de registro, y el único caso en el que no importa.
+title: Orden de ejecución
+description: Cómo decide Arcton qué middleware ejecuta una ruta, por qué importa el orden de registro y el único caso en el que no importa.
 ---
 
-Dos reglas explican cada pregunta de orden en Arcton:
+Dos reglas responden cualquier pregunta sobre el orden en Arcton:
 
-1. **Una ruta corre el middleware y los providers registrados antes que
+1. **Una ruta ejecuta el middleware y los providers registrados antes que
    ella.**
-2. **Dentro de ese conjunto, el orden es** global → validation → route
-   middleware → handler.
+2. **Dentro de ese conjunto, el orden es** middleware global → validación →
+   middleware de ruta → handler.
 
-## El snapshot de registro
+## La captura del registro
 
 Cuando registras una ruta, Arcton toma el middleware y los providers
 que existen en ese momento y guarda la cadena ya terminada junto con la
@@ -37,42 +37,29 @@ app.listen();
 `/after` recibe el header `X-Time`. `/before` no — se registró cuando
 ese middleware todavía no existía.
 
-Por eso el archivo se lee tal como se comporta: mover una llamada a
-`use()` hacia arriba o hacia abajo cambia exactamente las rutas debajo
-de ella.
+Por eso el archivo se comporta tal como se lee: si mueves una llamada a
+`use()` hacia arriba o hacia abajo, cambian exactamente las rutas que quedan
+debajo de ella.
 
 <Callout>
   La regla práctica: registra el middleware global y los providers al principio
-  del archivo, antes de cualquier ruta. Así cada ruta los ve a todos.
+  del archivo, antes de cualquier ruta. Así, cada ruta los ve todos.
 </Callout>
 
-## El orden adentro de un request
+## El orden dentro de una request
 
-Para una ruta matcheada:
+Para una ruta que coincide:
 
-```text
-       request
-          │
-          ▼
-   ┌─ match path + method ───────────────┐
-   │                                     │
-   ▼                                     │
-global middleware      (en orden de registro, la más exterior primero)
-   │                                     │
-   ▼                                     │
-validation             (params → query → body)
-   │                                     │
-   ▼                                     │
-route middleware       (en el orden escrito, la más interior)
-   │                                     │
-   ▼                                     │
-handler                                  │
-   │                                     │
-   └─ vuelta: route mw → global mw ──────┘
-          │
-          ▼
-   response mapping
-```
+<Flow
+  leave="Mapeo de la respuesta"
+  steps={[
+    { name: "coincidencia", note: "path y método" },
+    { name: "middleware global", note: "en orden de registro, del más exterior al más interior", after: "el último en terminar" },
+    { name: "validación", note: "params → query → body" },
+    { name: "middleware de ruta", note: "en el orden escrito, el más interior", after: "el primero en terminar" },
+    { name: "handler" },
+  ]}
+/>
 
 Visto en código:
 
@@ -108,18 +95,18 @@ app.get("/users/:id", {
 app.listen();
 ```
 
-`GET /users/42` loguea `1 global in`, después corre la validation (paso
-2, en silencio), después `3 route in`, `4 handler`, `5 route out`,
-`6 global out`.
+`GET /users/42` escribe en el log `1 global in`, después se ejecuta la
+validación (paso 2, en silencio) y después aparecen `3 route in`,
+`4 handler`, `5 route out` y `6 global out`.
 
-Como la validation queda entre medio, el middleware global ve el string
-crudo `ctx.params.id`, mientras que el middleware de ruta y el handler
-ven el número.
+Como la validación queda entre ambos, el middleware global ve
+`ctx.params.id` como el string sin procesar, mientras que el middleware de
+ruta y el handler ven el número.
 
 ## Los providers siguen la misma regla
 
 [`provide()`](../providers/overview.mdx) comparte la secuencia con
-`use()`, así que aplica el mismo snapshot:
+`use()`, así que se aplica la misma captura:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -134,15 +121,15 @@ app.listen();
 ```
 
 Registrar la ruta antes que el provider sería un error de compilación,
-porque `ctx.startedAt` todavía no sería parte del tipo del context. El
-sistema de tipos y el runtime están de acuerdo aquí: leen la misma
+porque `ctx.startedAt` todavía no formaría parte del tipo del contexto. En
+esto, el sistema de tipos y el runtime están de acuerdo: leen la misma
 lista, en el mismo orden.
 
 ## Middleware con scope
 
-Un [scope](./scoped.mdx) se aplica encima del snapshot: cuando una ruta
-se registra, Arcton conserva el middleware con scope cuyo path
-contiene a esa ruta, y descarta el resto.
+Un [scope](./scoped.mdx) se aplica sobre esa captura: cuando se registra una
+ruta, Arcton conserva el middleware con scope cuyo path contiene a esa ruta
+y descarta el resto.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -165,13 +152,13 @@ app.get("/health", () => ({ status: "ok" })); // global only
 app.listen();
 ```
 
-La decisión ocurre una sola vez, al registrarse. Nada se vuelve a
-verificar por request.
+La decisión se toma una sola vez, en el registro. Nada se vuelve a
+comprobar en cada request.
 
 ## La excepción: 404 y 405
 
-Las respuestas que Arcton genera porque nada matcheó se comportan
-distinto: **el middleware global corre sobre ellas sin importar el
+Las respuestas que Arcton genera porque nada coincidió se comportan de otra
+manera: **el middleware global se ejecuta sobre ellas sin importar el
 orden de registro.**
 
 ```ts
@@ -192,30 +179,30 @@ app.listen();
 `GET /missing` responde `404` **con** el header de CORS, aunque el
 middleware se registró después de todas las rutas.
 
-La razón es que la regla del snapshot es sobre una ruta: "antes" y
-"después" solo significan algo en relación al propio registro de una
-ruta. Un `404` no tiene ninguna ruta, así que no hay nada respecto de
-lo cual estar antes o después — y las cosas que pertenecen a esas
-respuestas (CORS, logging, request ids) son exactamente las que deben
-cubrir cada respuesta. Arcton junta el middleware `use()` sin scope una
-sola vez cuando se llama a `listen()`, y lo aplica ahí.
+La razón es que la regla de la captura se refiere a una ruta: "antes" y
+"después" solo significan algo en relación con el registro de esa ruta. Un
+`404` no tiene ninguna ruta, así que no hay nada respecto a lo cual estar
+antes o después. Además, lo que corresponde a esas respuestas (CORS, logs,
+ids de request) es justamente lo que debe cubrir todas las respuestas.
+Arcton reúne el middleware de `use()` sin scope una sola vez, cuando se
+llama a `listen()`, y lo aplica ahí.
 
-Qué **no** corre en `404`/`405`:
+Qué **no** se ejecuta en `404`/`405`:
 
-|                          | Ruta matcheada            | `404` / `405` |
-| ------------------------ | ------------------------- | ------------- |
-| `use(middleware)`        | solo antes                | siempre       |
-| `use(scope, middleware)` | solo antes, bajo el scope | no            |
-| middleware de ruta       | sí                        | no            |
-| `provide()`              | solo antes                | no            |
-| validation               | sí                        | no            |
+|                          | Ruta que coincide                        | `404` / `405` |
+| ------------------------ | ---------------------------------------- | ------------- |
+| `use(middleware)`        | solo si se registró antes                | siempre       |
+| `use(scope, middleware)` | solo si se registró antes, bajo el scope | no            |
+| middleware de ruta       | sí                                       | no            |
+| `provide()`              | solo si se registró antes                | no            |
+| validación               | sí                                       | no            |
 
 ## Módulos
 
 Montar un [módulo](../routing/modules.mdx) sigue la misma regla desde
 el lado del padre: el middleware global y los providers del padre
-registrados antes de `app.use(module)` envuelven cada ruta que trae el
-módulo, y cualquier cosa registrada después no lo hace.
+registrados antes de `app.use(module)` envuelven todas las rutas que aporta el
+módulo, y lo que se registre después no.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -242,16 +229,16 @@ app.listen();
 
 `GET /users/1` lleva `X-Before` y no `X-After`.
 
-El propio middleware del módulo sigue funcionando después de montarlo,
-y corre adentro del middleware del padre.
+El middleware propio del módulo sigue funcionando después de montarlo,
+y se ejecuta dentro del middleware del padre.
 
 ## Por qué funciona así
 
-Resolver la cadena una sola vez, al registrarse, hace que un request
-nunca tenga que preguntar "¿qué middleware aplica aquí?" — la respuesta
-ya se calculó cuando se creó la ruta. También hace honesto al sistema
-de tipos: `ctx` se tipa a partir de los providers registrados antes del
-handler, que es exactamente el conjunto que va a correr.
+Como la cadena se resuelve una sola vez, en el registro, una request
+nunca tiene que preguntar "¿qué middleware se aplica aquí?": la respuesta
+ya se calculó cuando se creó la ruta. También hace que el sistema de tipos
+sea fiel a la realidad: `ctx` se tipa a partir de los providers registrados
+antes del handler, que son exactamente los que se van a ejecutar.
 
-Ver [Pipeline](../architecture/pipeline.mdx) para cómo se construye la
+Ver [Pipeline](../architecture/pipeline.mdx) para saber cómo se construye la
 cadena.

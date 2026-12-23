@@ -1,0 +1,75 @@
+---
+title: Benchmarks
+description: Cuánto cuesta cada request de Arcton en Bun frente a otros cinco frameworks, cómo se midió y qué no dicen las cifras.
+---
+
+Microsegundos de CPU del servidor por request. **Menos es mejor.** Es la mediana
+de siete rondas, medidas el 2026-12-23 con Bun 1.5.0:
+
+| Ruta | Arcton | Elysia | Hono | h3 | Fastify | Express |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Texto | 9.29 | 9.18 | 9.70 | 12.37 | 14.31 | 25.73 |
+| JSON | 9.86 | 9.71 | 10.73 | 13.34 | 14.93 | 24.04 |
+| Parámetro de ruta | 10.17 | 9.92 | 10.93 | 13.78 | 15.10 | 24.75 |
+| Handler async | 9.86 | 10.25 | 11.02 | 14.28 | 15.37 | 25.13 |
+| 3 middlewares | 10.63 | 10.75 | 13.64 | 15.42 | 15.25 | 29.51 |
+| 3 middlewares async | 10.88 | 11.24 | 13.95 | 16.28 | 16.03 | 31.02 |
+| POST validado | 13.93 | 14.49 | 15.07 | 19.46 | 22.34 | 39.37 |
+
+- **Elysia y Arcton van a la par.** Elysia va entre un 1 y un 3 % por delante en
+  texto, JSON y parámetros de ruta; Arcton, entre un 1 y un 4 % en handlers
+  async, middleware y POST validado. Diferencias tan pequeñas pueden cambiar de
+  lado de una medición a otra.
+- **Hono, h3, Fastify y Express quedan por detrás en todas las rutas**, desde un
+  4 % hasta casi el triple de costo.
+
+Versiones: Elysia 1.4.34, Hono 5.0.5, h3 2.1.2, Fastify 5.12.10,
+Express 5.3.0, Zod 4.6.7. Arcton es la versión que describe esta
+documentación.
+
+## Cómo se midió
+
+- Todos los frameworks corren en Bun y responden exactamente lo mismo: el mismo
+  status, el mismo body y los mismos headers de los middlewares. Un script lo
+  comprueba antes.
+- El servidor está fijado a un núcleo. Otro programa, en otros núcleos, mantiene
+  ocupadas 64 conexiones.
+- La cifra es el tiempo de CPU, leído del kernel, dividido entre las requests
+  respondidas. Dice cuánto tráfico aguanta un núcleo, y varía mucho menos que la
+  latencia en una máquina compartida.
+- Todas las rutas se calientan antes de medir ninguna, y los frameworks se
+  turnan dentro de cada ronda.
+- El POST valida su body con el mismo schema de Zod en todos.
+
+El código está en [`benchmarks`](https://github.com/Iv44n/arcton/tree/main/benchmarks), con instrucciones para ejecutarlo.
+
+## Middleware con y sin `next`
+
+Las filas de middleware usan la forma que no recibe `next`, que es también lo que
+hacen los hooks de Elysia, h3 y Fastify:
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+app.use((ctx) => {
+  ctx.response.headers.set("x-frame-options", "DENY");
+});
+```
+
+El middleware que envuelve al resto con `await next()` cuesta un poco más:
+10.98 µs para tres que devuelven `next()`, y 11.83 µs para tres que lo esperan.
+Las filas de Hono usan `next`, porque no tiene otra forma. Consulta
+[Middleware](../middleware/overview.mdx#without-next).
+
+## Lo que esto no te dice
+
+Estas rutas no hacen casi nada, así que el framework es buena parte del costo. Un
+handler real que consulta una base de datos pasa en ella cientos de veces más
+tiempo, y cualquiera de estos frameworks serviría. Elige por cómo quieres
+escribir la aplicación, y usa esta página para descartar la velocidad como motivo
+para no elegir Arcton.
+
+Dos límites de esta medición: fue en un solo portátil, y solo en Bun. En Node.js
+el orden sería distinto.

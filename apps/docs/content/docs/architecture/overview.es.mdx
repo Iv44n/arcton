@@ -1,84 +1,82 @@
 ---
-title: Architecture Overview
-description: Las capas de Arcton, qué es dueño de cada una, y las decisiones que le dan forma al resto del framework.
+title: Visión general de la arquitectura
+description: Las capas de Arcton, de qué se encarga cada una y las decisiones que dan forma al resto del framework.
 ---
 
-Arcton está construido a partir de cuatro piezas con responsabilidades
-acotadas:
+Arcton está construido con cuatro piezas de responsabilidades acotadas:
 
-| Capa             | Es dueña de                                      | No sabe nada de      |
-| ---------------- | ------------------------------------------------ | -------------------- |
-| Adapter          | arrancar un servidor, request nativo ↔ `Request` | routing, middleware  |
-| Router           | mapear un método y un path a un handler          | qué hace un handler  |
-| Pipeline         | correr middleware, providers y validation        | cómo matcheó un path |
-| Response mapping | convertir un valor retornado en un `Response`    | el resto del request |
+| Capa                | Se encarga de                                    | No sabe nada de          |
+| ------------------- | ------------------------------------------------ | ------------------------ |
+| Adaptador           | arrancar un servidor, request nativa ↔ `Request` | enrutamiento, middleware |
+| Router              | asociar un método y un path con un handler       | qué hace un handler      |
+| Pipeline            | ejecutar middleware, providers y validación      | cómo coincidió un path   |
+| Mapeo de respuestas | convertir un valor devuelto en un `Response`     | el resto de la request   |
 
 Las páginas de esta sección explican por qué cada una está construida
-como está. Si buscas cómo usarlas, empieza por
-[Fundamentos](../fundamentals/application.mdx) en su lugar.
+como está. Si lo que buscas es cómo usarlas, empieza por
+[Fundamentos](../fundamentals/application.mdx).
 
-## Una decisión le da forma a la mayoría del resto
+## Una decisión da forma a casi todo lo demás
 
-Arcton resuelve todo lo que puede **cuando las rutas se registran**, no
-cuando llegan los requests.
+Arcton resuelve todo lo que puede **cuando se registran las rutas**, no
+cuando llegan las requests.
 
 - Una ruta guarda su propia cadena de middleware ya terminada, capturada
-  al registrarse.
-- Montar un módulo fusiona su árbol de rutas en el del padre, una sola
+  en el registro.
+- Montar un módulo fusiona su árbol de rutas con el del padre, una sola
   vez.
-- Los scopes de path se resuelven en cadenas por ruta, así que el
-  router nunca se entera de que los scopes existen.
-- Los conflictos entre rutas se detectan al registrarse y tiran un
-  error de inmediato.
+- Los scopes de path se resuelven en cadenas por ruta, así que el router
+  nunca se entera de que los scopes existen.
+- Los conflictos entre rutas se detectan en el registro y lanzan un error
+  de inmediato.
 
-En tiempo de request, lo que queda es: matchear un path, correr una
-cadena ya preparada, mapear un valor. Nada tiene que recalcularse, y
-nada de la forma de la aplicación puede cambiar entre requests.
+Cuando llega una request, lo que queda es encontrar el path que coincide,
+ejecutar una cadena ya preparada y convertir un valor en respuesta. Nada
+tiene que recalcularse, y la forma de la aplicación no puede cambiar entre
+requests.
 
-Esto también mantiene honesto al sistema de tipos. `ctx` se tipa a
-partir de los providers registrados antes de un handler, y ese es
-exactamente el conjunto que corre — porque los tipos y el runtime leen
-la misma lista, en el mismo orden. Ver [Pipeline](./pipeline.mdx).
+Esto también garantiza que el sistema de tipos diga la verdad. `ctx` se
+tipa a partir de los providers registrados antes de un handler, y ese es
+exactamente el conjunto que se ejecuta, porque los tipos y el runtime leen
+la misma lista en el mismo orden. Consulta [Pipeline](./pipeline.mdx).
 
 ## Dónde están los límites
 
-```text
-   @arcton/adapter-bun            @arcton/adapter-node
-              └───────────┬───────────────┘
-                          │  implementa RuntimeAdapter
-                  @arcton/contracts          ← el vocabulario compartido
-                          │  solo tipos, sin código de runtime
-                    @arcton/core             ← routing, pipeline, mapeo
-                          │
-                     tu aplicación
-```
+<Depends
+  from={[
+    { name: "@arcton/adapter-bun", note: "implementa RuntimeAdapter" },
+    { name: "@arcton/adapter-node", note: "implementa RuntimeAdapter" },
+    { name: "@arcton/core", note: "enrutamiento, pipeline y mapeo: lo que importa tu app" },
+  ]}
+  to={{ name: "@arcton/contracts", note: "el vocabulario compartido: solo tipos" }}
+/>
 
-`@arcton/contracts` no tiene ninguna lógica. Existe para que el core y
-los adapters puedan depender de una descripción compartida de un
-runtime sin depender entre sí, y para que tu propio código pueda
-nombrar esos tipos. Ver
-[Runtime abstraction](./runtime-abstraction.mdx).
+`@arcton/contracts` no contiene ninguna lógica. Existe para que el núcleo
+y los adaptadores puedan depender de una descripción compartida de un
+runtime sin depender entre sí, y para que tu propio código pueda nombrar
+esos tipos. Consulta
+[Abstracción del runtime](./runtime-abstraction.mdx).
 
 ## Orden de lectura
 
 <Cards>
   <Card
-    title="Router"
-    description="Por qué las rutas viven en un árbol con tres slots por nodo."
+    title="El router por dentro"
+    description="Por qué las rutas viven en un árbol con tres huecos por nodo."
     href="./router"
   />
   <Card
     title="Pipeline"
-    description="Por qué middleware, providers y validation comparten una sola secuencia."
+    description="Por qué middleware, providers y validación comparten una sola secuencia."
     href="./pipeline"
   />
   <Card
-    title="Adapters"
-    description="Por qué el core no puede ver a Bun ni a Node.js."
+    title="Adaptadores"
+    description="Por qué el núcleo no puede ver ni a Bun ni a Node.js."
     href="./adapters"
   />
   <Card
-    title="Module composition"
+    title="Composición de módulos"
     description="Por qué montar fusiona árboles en vez de anidar routers."
     href="./module-composition"
   />
