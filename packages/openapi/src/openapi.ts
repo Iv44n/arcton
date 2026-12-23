@@ -1,6 +1,10 @@
 import type { RouteAwareMiddleware, RouteRecord } from '@arcton/contracts'
-import { buildDocument, type DocumentOptions } from './document'
-import { assertScalarOptions, renderScalar, type ScalarOptions } from './scalar'
+import { buildDocument, type DocumentOptions } from './document.ts'
+import {
+  assertScalarOptions,
+  renderScalar,
+  type ScalarOptions
+} from './scalar.ts'
 
 export interface OpenAPIOptions extends DocumentOptions {
   /** Where the document is served. Defaults to `/openapi.json`. */

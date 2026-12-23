@@ -1,4 +1,4 @@
-import type { LogLevel } from './levels'
+import type { LogLevel } from './levels.ts'
 
 export interface LogRecord {
   level: LogLevel

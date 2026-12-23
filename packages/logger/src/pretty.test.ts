@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { formatPretty } from './pretty'
+import { formatPretty } from './pretty.ts'
 
 test('the header line has the level, a clock, and the message', () => {
   const line = formatPretty({

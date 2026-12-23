@@ -1,12 +1,5 @@
-// Route tree + registration.
-//
-// Three slots per node (static/dynamic/wildcard), not `children: RouteNode[]`
-// — O(1) lookups by segment during matching. `insert` walks the parsed
-// segments, creating nodes on demand (get-or-create), so registration order
-// never affects the resulting tree shape.
-
 import type { HttpMethod, RouteHandler } from '@arcton/contracts'
-import type { ParsedRoute, Segment } from './parse'
+import type { ParsedRoute, Segment } from './parse.ts'
 
 export interface RouteNode {
   static: Map<string, RouteNode>
@@ -84,10 +77,8 @@ function assertNoHandlerConflict(
   }
 }
 
-// `method` accepts a single method (the common get()/post()/etc. case) or a
-// list (app.all() passing all seven at once) — validated against the node
-// in full before any mutation, so a conflict partway through the list (e.g.
-// the 4th of 7 methods) leaves the node exactly as it was, not half-written.
+// Every method is checked before any mutation, so a conflict leaves the node
+// as it was.
 export function insert(
   root: RouteNode,
   parsed: ParsedRoute,
@@ -111,10 +102,7 @@ export function insert(
   for (const m of methods) node.handlers.set(m, handler)
 }
 
-// `source` is left untouched (grafting doesn't consume it — it can be
-// grafted into more than one `target`), and this reuses the exact same
-// get-or-create/conflict primitives as `insert`, so a name clash or a
-// duplicate (method, path) throws the same error either way.
+// `source` is left untouched, so it can be mounted more than once.
 export function graftTree(
   target: RouteNode,
   source: RouteNode,

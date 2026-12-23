@@ -1,13 +1,13 @@
 // RouteRecord[] → an OpenAPI 3.1 document.
 
 import type { RouteRecord, StandardSchemaV1 } from '@arcton/contracts'
-import { pathParamNames, toOpenAPIPath } from './path'
+import { pathParamNames, toOpenAPIPath } from './path.ts'
 import {
   createSchemaRegistry,
   type JsonSchema,
   type SchemaRegistry,
   toJsonSchema
-} from './schema'
+} from './schema.ts'
 
 export interface OpenAPIInfo {
   title: string

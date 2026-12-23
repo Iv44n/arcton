@@ -14,29 +14,46 @@ packages/
 ├── contracts/       @arcton/contracts — shared types, no runtime code
 ├── adapters/
 │   ├── bun/         @arcton/adapter-bun
-│   └── node/        @arcton/adapter-node
+│   ├── node/        @arcton/adapter-node
+│   └── contract-tests/  the behavior both adapters must share
 ├── cors/            @arcton/cors
+├── logger/          @arcton/logger
+├── openapi/         @arcton/openapi
 ├── cli/             arcton — the CLI; scaffolding lives in src/commands/create.ts + template/
 └── create-arcton/   thin wrapper so `npm create arcton` works
 apps/
 └── docs/            the documentation site (Next.js + Fumadocs)
 examples/
 └── basic/           an app exercising most of the framework
-docs/                internal design notes
 ```
 
 ### Where things live in `core`
 
-| Path                         | Responsibility                                        |
-| ---------------------------- | ----------------------------------------------------- |
-| `src/index.ts`               | `Arcton()`, the app surface, registration, `listen()` |
-| `src/router/parse.ts`        | route string → validated segments                     |
-| `src/router/tree.ts`         | the route tree, insertion, grafting for modules       |
-| `src/router/match.ts`        | matching, priority and backtracking                   |
-| `src/router/serialize.ts`    | returned value → `Response`                           |
-| `src/router/types.ts`        | `ExtractParams`, the type-level route parser          |
-| `src/middleware/pipeline.ts` | the step sequence and its execution                   |
-| `src/middleware/body.ts`     | body parsing by `Content-Type`                        |
+`src/index.ts` only lists the public exports. Each folder is a layer, and may
+import only from the ones below it:
+
+| Folder          | Responsibility                                                      |
+| --------------- | ------------------------------------------------------------------- |
+| `app/`          | `Arcton()`, its public types, `routesOf()`                          |
+| `server/`       | `listen()`, request dispatch, `onError()`, graceful shutdown        |
+| `routes/`       | registration, mounting, scopes and prefixes, `RouteOptions`, `ws()` |
+| `pipeline/`     | composing `provide()`, `use()` and validation around a handler      |
+| `router/`       | path parsing, the route tree, matching, `ExtractParams`             |
+| `http/`         | request context, body parsing and limits, value → `Response`, errors |
+| `utils/`        | helpers with no knowledge of the framework                          |
+
+`pipeline/` and `router/` are siblings and don't import each other.
+`src/architecture.test.ts` enforces all of this.
+
+`RouteRegistry` (`routes/registry.ts`) holds everything one `Arcton()` instance
+has collected. Registration and mounting write to it; the server reads it.
+
+Conventions:
+
+- Relative imports carry their `.ts` extension. Without it, the published types
+  don't resolve under `moduleResolution: NodeNext`.
+- No `index.ts` per folder: import the module that defines the symbol.
+- Name a file after what it does, and keep it to one concern.
 
 ## Development setup
 
@@ -45,7 +62,7 @@ bun install
 bun run dev     # every package in parallel
 bun test        # the full suite
 bun run build   # type-check and build all packages
-bun run lint    # oxlint --fix
+bun run lint    # bun lint --fix
 bun run lint:check
 bun run format  # bun fmt
 ```
@@ -64,7 +81,10 @@ bun run dev
 
 ## Testing
 
-Tests use `bun test` and live beside the code they cover.
+Tests use `bun test`. A unit test lives beside the module it covers; a test that
+goes through `Arcton()` lives in `packages/core/src/integration`, one file per
+topic. Shared helpers (a socketless adapter, fake schemas) are in
+`src/test-support`.
 
 - `*.test.ts` — behavior. These are the specification: when the docs and the
   implementation disagree, the tests decide.
@@ -148,13 +168,20 @@ are complete and runnable, links are relative paths ending in `.mdx`, and pages
 describe what ships today. A block that is a pure type-signature display can be
 marked `no-check` on its fence.
 
+## Branches
+
+`dev` is where work lands: branch from `dev` and open pull requests against
+it. `main` is production. Every push to it can publish to npm (see
+[Release process](#release-process)), so it only moves when `dev` is merged
+into it for a release.
+
 ## Release process
 
 Versions are bumped by hand. Every push to `main` runs the Release workflow
 (`.github/workflows/release.yml`), which tests, builds and publishes each
 package whose `package.json` version is not yet on npm, dependencies first
 (`scripts/publish.ts`). To release, bump the version in the package (and in any
-package that needs the new one) and merge.
+package that needs the new one) on `dev`, then merge `dev` into `main`.
 
 Publishing uses npm trusted publishing, so there is no npm token: each package
 has `Iv44n/arcton` + `release.yml` registered as a trusted publisher on
@@ -165,9 +192,3 @@ way.
 ```bash
 bun scripts/publish.ts --dry-run   # what CI would publish, without publishing
 ```
-
-## Internal design notes
-
-`docs/` holds working notes that are not user documentation — open design
-questions and backlog. They are not a source of truth about what exists: the
-code and the tests are.

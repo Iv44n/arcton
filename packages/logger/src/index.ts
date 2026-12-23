@@ -4,5 +4,5 @@ export type {
   Logger,
   LoggerOptions,
   LogLevel
-} from './logger'
-export { createLogger, logger } from './logger'
+} from './logger.ts'
+export { createLogger, logger } from './logger.ts'

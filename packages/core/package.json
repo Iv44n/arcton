@@ -1,6 +1,6 @@
 {
   "name": "@arcton/core",
-  "version": "0.0.18",
+  "version": "0.0.19",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Iv44n/arcton.git",
@@ -27,7 +27,8 @@
     "dist",
     "!**/*.test.*",
     "!**/*.test-d.*",
-    "!**/__fixtures__"
+    "!**/__fixtures__",
+    "!**/test-support"
   ],
   "publishConfig": {
     "access": "public"

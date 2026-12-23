@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { Context } from '@arcton/contracts'
-import { createLogger, logger } from './logger'
+import { createLogger, logger } from './logger.ts'
 
 function captureSink(): { sink: (line: string) => void; lines: string[] } {
   const lines: string[] = []

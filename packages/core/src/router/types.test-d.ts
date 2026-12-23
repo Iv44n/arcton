@@ -11,8 +11,8 @@
 // from `bun test`'s file matching on purpose — `*.test.ts` doesn't pick up
 // the `.test-d.ts` suffix used here.
 
-import { Arcton } from '../index'
-import type { ExtractParams } from './types'
+import { Arcton } from '../index.ts'
+import type { ExtractParams } from './types.ts'
 
 // ── ExtractParams<Route> in isolation ───────────────────────────────────────
 
