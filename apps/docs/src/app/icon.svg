@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 84 84">
   <title>Arcton</title>
+  <style>path { fill: #0b0b0d } @media (prefers-color-scheme: dark) { path { fill: #f2f3f5 } }</style>
   <path
     fill-rule="evenodd"
     clip-rule="evenodd"
-    fill="#f0622f"
     d="M50 14 A36 36 0 1 1 50 86 A36 36 0 1 1 50 14 Z M56 24 A20 20 0 1 1 56 64 A20 20 0 1 1 56 24 Z"
   />
 </svg>

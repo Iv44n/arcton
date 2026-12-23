@@ -23,6 +23,15 @@ app.get('/users/:id', {
 
 app.listen({ port: 3000 })`;
 
+/** What a request can go through, by the line of `demoCode` it starts at. */
+export const demoStages = [
+  { line: 6, label: "app.use" },
+  { line: 10, label: "/health" },
+  { line: 12, label: "app.use" },
+  { line: 19, label: "params" },
+  { line: 20, label: "handler" },
+] as const;
+
 export interface DemoRequest {
   id: "health" | "anonymous" | "user" | "invalid";
   method: "GET";

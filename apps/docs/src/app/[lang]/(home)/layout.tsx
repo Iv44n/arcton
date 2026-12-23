@@ -8,9 +8,15 @@ export default async function Layout({
   children,
 }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
+  const options = baseOptions(lang);
 
   return (
-    <HomeLayout {...baseOptions(lang)}>
+    <HomeLayout
+      {...options}
+      className="landing dark bg-fd-background text-fd-foreground"
+      nav={{ ...options.nav, transparentMode: "top" }}
+      themeSwitch={{ enabled: false }}
+    >
       {children}
       <Footer locale={toLocale(lang)} />
     </HomeLayout>

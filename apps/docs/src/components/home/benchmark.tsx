@@ -68,7 +68,7 @@ export function Benchmark({ locale }: { locale: "en" | "es" }) {
   );
 
   return (
-    <Section title={t.title} description={t.description} beside>
+    <Section title={t.title} description={t.description}>
       <BenchmarkChart
         scenarios={scenarios}
         locale={locale}
@@ -77,7 +77,7 @@ export function Benchmark({ locale }: { locale: "en" | "es" }) {
       />
       <Link
         href={`/${locale}${docsRoute}/introduction/benchmarks`}
-        className="mt-8 inline-block font-medium text-fd-primary underline underline-offset-4 hover:no-underline"
+        className="mt-12 inline-block text-fd-foreground underline decoration-aqua underline-offset-8 hover:text-aqua"
       >
         {t.link}
       </Link>

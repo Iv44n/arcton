@@ -38,7 +38,7 @@ export function Footer({ locale }: { locale: "en" | "es" }) {
   const t = copy[locale];
 
   return (
-    <footer className="mt-auto border-fd-border border-t">
+    <footer className="mt-auto">
       <div className="mx-auto grid w-full max-w-(--fd-layout-width) gap-10 px-4 py-14 sm:grid-cols-[2fr_1fr_1fr]">
         <div>
           <Logo />

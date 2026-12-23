@@ -1,36 +1,37 @@
 import type { ReactNode } from "react";
-import { cn } from "@/lib/cn";
+
+export function Heading({
+  title,
+  description,
+}: {
+  title: string;
+  description: ReactNode;
+}) {
+  return (
+    <>
+      <h2 className="reveal max-w-[18ch] text-balance font-medium text-[clamp(1.875rem,3.6vw,3.25rem)] text-fd-foreground leading-[1.08] tracking-[-0.035em]">
+        {title}
+      </h2>
+      <p className="reveal mt-6 max-w-[58ch] text-fd-muted-foreground text-lg leading-relaxed">
+        {description}
+      </p>
+    </>
+  );
+}
 
 export function Section({
   title,
   description,
   children,
-  beside = false,
 }: {
   title: string;
   description: ReactNode;
   children: ReactNode;
-  /** Puts the text to the left of the content on wide screens. */
-  beside?: boolean;
 }) {
   return (
-    <section className="border-fd-border border-t">
-      <div
-        className={cn(
-          "mx-auto w-full max-w-(--fd-layout-width) px-4 py-20 lg:py-24",
-          beside && "lg:grid lg:grid-cols-[2fr_3fr] lg:gap-16",
-        )}
-      >
-        <div>
-          <h2 className="max-w-[24ch] text-balance font-semibold text-3xl text-fd-foreground leading-tight tracking-tight sm:text-4xl">
-            {title}
-          </h2>
-          <p className="mt-4 max-w-[62ch] text-fd-muted-foreground leading-relaxed">
-            {description}
-          </p>
-        </div>
-        <div className={cn("mt-10", beside && "lg:mt-0")}>{children}</div>
-      </div>
+    <section className="mx-auto w-full max-w-(--fd-layout-width) px-4 py-24 lg:py-32">
+      <Heading title={title} description={description} />
+      <div className="mt-14 lg:mt-16">{children}</div>
     </section>
   );
 }

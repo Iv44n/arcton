@@ -105,17 +105,17 @@ export function Included({ locale }: { locale: "en" | "es" }) {
 
   return (
     <Section title={t.title} description={t.description}>
-      <ul className="grid gap-x-12 md:grid-cols-2">
+      <ul>
         {t.items.map(([page, name, text]) => (
-          <li key={page} className="border-fd-border border-t">
+          <li key={page}>
             <Link
               href={`/${locale}${docsRoute}/${page}`}
-              className="group grid gap-x-6 gap-y-1 py-5 focus-visible:outline-2 focus-visible:outline-fd-ring sm:grid-cols-[9rem_1fr]"
+              className="group grid items-baseline gap-x-16 gap-y-1 py-4 focus-visible:outline-2 focus-visible:outline-fd-ring lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:py-5"
             >
-              <span className="font-display font-semibold text-fd-foreground text-lg leading-6 group-hover:text-fd-primary">
+              <span className="brighten font-display font-medium text-2xl text-fd-foreground leading-tight tracking-[-0.03em] transition-[translate] duration-300 group-hover:translate-x-3 motion-reduce:transition-none lg:text-[2.125rem]">
                 {name}
               </span>
-              <span className="text-fd-muted-foreground leading-6">
+              <span className="max-w-[52ch] text-fd-muted-foreground leading-relaxed">
                 <InlineCode>{text}</InlineCode>
               </span>
             </Link>

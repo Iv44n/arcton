@@ -39,11 +39,11 @@ const copy = {
   es: {
     title: "Cada request, en el orden en que lo escribiste",
     description:
-      "Arcton es un framework backend de TypeScript para Bun y Node.js. Tu archivo se lee de arriba abajo y el request también: cada ruta ejecuta lo que se registró antes que ella, y nada más.",
+      "Arcton es un framework backend de TypeScript para Bun y Node.js. Tu archivo se lee de arriba abajo y la request también: cada ruta ejecuta lo que se registró antes que ella, y nada más.",
     cta: "Comenzar",
     copyLabel: "Copiar comando",
     tracer: {
-      pick: "Envía un request",
+      pick: "Envía una request",
       code: "La app que lo responde",
       response: "Respuesta",
       requests: {
@@ -53,7 +53,7 @@ const copy = {
         },
         anonymous: {
           label: "Sin cabecera authorization",
-          why: "Devolver una respuesta termina ahí el request. La ruta no llega a ejecutarse.",
+          why: "Devolver una respuesta termina ahí la request. La ruta no llega a ejecutarse.",
         },
         health: {
           label: "Sin cabecera authorization",
@@ -81,32 +81,28 @@ export async function Hero({ locale }: { locale: "en" | "es" }) {
   const t = copy[locale];
 
   return (
-    <section className="mx-auto w-full max-w-(--fd-layout-width) px-4 pt-16 pb-20 lg:pt-24">
-      <h1 className="max-w-[20ch] text-balance font-semibold text-[clamp(2.5rem,7vw,5rem)] text-fd-foreground leading-[0.98] tracking-[-0.035em]">
-        {t.title}
-      </h1>
-      <div className="mt-7 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-        <p className="max-w-[58ch] text-fd-muted-foreground text-lg leading-relaxed">
+    <Tracer
+      lines={await highlightLines(demoCode)}
+      requests={demoRequests}
+      copy={t.tracer}
+    >
+      <div>
+        <h1 className="max-w-[16ch] text-balance font-medium text-[clamp(2.25rem,5.2vw,4.75rem)] text-fd-foreground leading-[1.02] tracking-[-0.045em]">
+          {t.title}
+        </h1>
+        <p className="mt-6 max-w-[46ch] text-fd-muted-foreground text-lg leading-relaxed">
           {t.description}
         </p>
-        <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <div className="mt-8 flex flex-wrap items-center gap-2">
           <Link
             href={`/${locale}${docsRoute}/getting-started/installation`}
-            className="inline-flex h-11 items-center rounded-md bg-fd-primary px-5 font-medium text-fd-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-fd-ring focus-visible:outline-offset-2"
+            className="inline-flex h-11 items-center rounded-full bg-fd-foreground px-6 font-medium text-fd-background transition-colors hover:bg-aqua focus-visible:outline-2 focus-visible:outline-fd-ring focus-visible:outline-offset-2"
           >
             {t.cta}
           </Link>
           <CopyCommand command="bun create arcton" label={t.copyLabel} />
         </div>
       </div>
-
-      <div className="mt-14">
-        <Tracer
-          lines={await highlightLines(demoCode)}
-          requests={demoRequests}
-          copy={t.tracer}
-        />
-      </div>
-    </section>
+    </Tracer>
   );
 }

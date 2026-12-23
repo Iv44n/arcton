@@ -3,6 +3,8 @@ import { Benchmark } from "@/components/home/benchmark";
 import { Hero } from "@/components/home/hero";
 import { Included } from "@/components/home/included";
 import { Mistakes } from "@/components/home/mistakes";
+import { Schema } from "@/components/home/schema";
+import { Start } from "@/components/home/start";
 import { i18n, toLocale } from "@/lib/i18n";
 import { appName } from "@/lib/shared";
 
@@ -25,9 +27,11 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   return (
     <>
       <Hero locale={locale} />
+      <Schema locale={locale} />
       <Mistakes locale={locale} />
       <Benchmark locale={locale} />
       <Included locale={locale} />
+      <Start locale={locale} />
     </>
   );
 }

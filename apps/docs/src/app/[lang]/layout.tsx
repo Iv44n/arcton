@@ -3,9 +3,9 @@ import { i18nProvider } from "fumadocs-ui/i18n";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata } from "next";
 import {
-  Familjen_Grotesk,
-  Hanken_Grotesk,
   JetBrains_Mono,
+  Zalando_Sans,
+  Zalando_Sans_Expanded,
 } from "next/font/google";
 import { translations } from "@/lib/layout.shared";
 import { appName, siteUrl } from "@/lib/shared";
@@ -16,17 +16,17 @@ export const metadata: Metadata = {
   title: { default: appName, template: `%s — ${appName}` },
 };
 
-const sans = Hanken_Grotesk({
+const sans = Zalando_Sans({
   subsets: ["latin"],
-  variable: "--font-hanken",
+  variable: "--font-body",
 });
-const display = Familjen_Grotesk({
+const display = Zalando_Sans_Expanded({
   subsets: ["latin"],
-  variable: "--font-familjen",
+  variable: "--font-wide",
 });
 const mono = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-jetbrains",
+  variable: "--font-code",
 });
 
 export default async function Layout({

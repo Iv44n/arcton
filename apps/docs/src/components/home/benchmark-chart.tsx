@@ -36,7 +36,7 @@ export function BenchmarkChart({
 
   return (
     <div>
-      <fieldset className="flex flex-wrap gap-1">
+      <fieldset className="flex flex-wrap gap-x-7 gap-y-3">
         <legend className="sr-only">{pick}</legend>
         {scenarios.map((s) => (
           <button
@@ -45,10 +45,10 @@ export function BenchmarkChart({
             aria-pressed={s.id === scenario.id}
             onClick={() => setSelected(s.id)}
             className={cn(
-              "rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fd-ring",
+              "py-1 transition-colors focus-visible:outline-2 focus-visible:outline-fd-ring focus-visible:outline-offset-4",
               s.id === scenario.id
-                ? "bg-fd-foreground text-fd-background"
-                : "text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-foreground",
+                ? "text-fd-foreground"
+                : "text-fd-muted-foreground hover:text-fd-foreground",
             )}
           >
             {s.label}
@@ -56,45 +56,36 @@ export function BenchmarkChart({
         ))}
       </fieldset>
 
-      <p className="mt-8 text-fd-muted-foreground text-sm">{unit}</p>
-      <dl className="mt-4 grid gap-y-3">
+      <dl className="mt-12">
         {scenario.results.map(({ name, perSecond }) => {
           const own = name === "Arcton";
           return (
             <div
               key={name}
-              className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-3"
+              className={cn(
+                "relative flex items-baseline justify-between gap-4 pt-5 pb-3",
+                own ? "text-fd-foreground" : "text-fd-muted-foreground",
+              )}
             >
-              <dt
-                className={cn(
-                  "text-sm",
-                  own
-                    ? "font-semibold text-fd-foreground"
-                    : "text-fd-muted-foreground",
-                )}
-              >
-                {name}
-              </dt>
-              <dd className="flex items-center gap-3 border-fd-border border-l">
-                <span
-                  aria-hidden
-                  className={cn(
-                    "h-5 rounded-r transition-[width] duration-300 motion-reduce:transition-none",
-                    own ? "bg-star-fill" : "bg-bar",
-                  )}
-                  // The widest bar leaves room for its own number.
-                  style={{
-                    width: `calc((100% - 5rem) * ${perSecond / longest})`,
-                  }}
-                />
-                <span className="text-fd-foreground text-sm tabular-nums">
-                  {format.format(perSecond)}
-                </span>
+              <dt className={cn("text-lg", own && "font-medium")}>{name}</dt>
+              <dd className="font-display text-lg tabular-nums">
+                {format.format(perSecond)}
               </dd>
+              <span
+                aria-hidden
+                className={cn(
+                  "grow-x absolute bottom-0 left-0 rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none",
+                  own
+                    ? "h-[3px] beam-x shadow-[0_0_20px_1px_rgb(160_235_215/0.45)]"
+                    : "h-px bg-linear-to-r from-white/15 to-white/70",
+                )}
+                style={{ width: `${(perSecond / longest) * 100}%` }}
+              />
             </div>
           );
         })}
       </dl>
+      <p className="mt-8 text-fd-muted-foreground text-sm">{unit}</p>
     </div>
   );
 }

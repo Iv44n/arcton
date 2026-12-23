@@ -16,15 +16,16 @@ export function ogImage(title: string, description?: string): ImageResponse {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: 72,
-        background: "#0a141f",
-        color: "#e4ebf2",
+        background:
+          "radial-gradient(circle at 100% 100%, #0f3a33 0%, #050506 45%)",
+        color: "#f2f3f5",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
         <svg width="52" height="52" viewBox="14 14 72 72" aria-hidden>
           <path
             fillRule="evenodd"
-            fill="#f0622f"
+            fill="#f2f3f5"
             d="M50 14 A36 36 0 1 1 50 86 A36 36 0 1 1 50 14 Z M56 24 A20 20 0 1 1 56 64 A20 20 0 1 1 56 24 Z"
           />
         </svg>
@@ -41,7 +42,7 @@ export function ogImage(title: string, description?: string): ImageResponse {
           {title}
         </div>
         {description && (
-          <div style={{ fontSize: 32, lineHeight: 1.4, color: "#9aabbc" }}>
+          <div style={{ fontSize: 32, lineHeight: 1.4, color: "#92949e" }}>
             {plain(description)}
           </div>
         )}
