@@ -1,9 +1,9 @@
 ---
 title: Arcton
-description: La función factory que crea una instancia de aplicación
+description: La función que crea una instancia de la aplicación
 ---
 
-Toda aplicación Arcton comienza con una sola llamada a esta función:
+Toda aplicación de Arcton comienza con una sola llamada a esta función:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -17,7 +17,7 @@ app.listen();
 
 ## Arcton()
 
-**Propósito:** crea una nueva instancia de aplicación — un [`ArctonApp`](./arcton-app.mdx) — sobre la que registras rutas, middleware y providers.
+**Propósito:** crea una nueva instancia de la aplicación — un [`ArctonApp`](./arcton-app.mdx) — en la que registras rutas, middleware y providers.
 
 **Firma**
 
@@ -39,11 +39,11 @@ declare function Arcton(config?: ArctonConfig): ArctonApp<{}>;
   }}
 />
 
-**Tipo de retorno:** un [`ArctonApp<{}>`](./arcton-app.mdx) sin contexto provisto todavía — [`provide()`](./arcton-app.mdx#provide) lo hace crecer a medida que registras providers.
+**Tipo de retorno:** un [`ArctonApp<{}>`](./arcton-app.mdx) todavía sin contexto añadido — [`provide()`](./arcton-app.mdx#provide) lo amplía a medida que registras providers.
 
-**Comportamiento:** cada llamada a `Arcton()` crea una instancia independiente, con su propio árbol de rutas, middleware global y body parsers. Llamarla más de una vez — por ejemplo, para construir un [module](../routing/modules.mdx) que luego se monta con `app.use(module)` — es la forma normal de componer una aplicación a partir de piezas más pequeñas.
+**Comportamiento:** cada llamada a `Arcton()` crea una instancia independiente, con su propio árbol de rutas, middleware global y parsers del body. Llamarla más de una vez — por ejemplo, para construir un [módulo](../routing/modules.mdx) que luego se monta con `app.use(module)` — es la forma normal de componer una aplicación a partir de piezas más pequeñas.
 
-**Errores:** ninguno directamente. Un `config.prefix` que no sea una ruta estática lanza una excepción en el momento de la construcción — ver `ArctonConfig` más abajo.
+**Errores:** ninguno directamente. Un `config.prefix` que no sea un path estático lanza un error al crear la instancia — ver `ArctonConfig` más abajo.
 
 ## ArctonConfig
 
@@ -63,16 +63,16 @@ interface ArctonConfig {
   type={{
     prefix: {
       description:
-        "Una ruta estática que se antepone a cada ruta y cada ruta ws registrada directamente en esta instancia.",
+        "Un path estático que se antepone a todas las rutas, incluidas las rutas ws, registradas directamente en esta instancia.",
       type: "string",
       default: "undefined",
     },
   }}
 />
 
-**Comportamiento:** `prefix` debe ser una ruta estática — un segmento `:param` o `*wildcard` lanza una excepción al crear la instancia. `'/'` y un `prefix` omitido equivalen a no tener prefix. Ver [Configuración de la app](../configuration/app-config.mdx) para la guía completa, incluyendo cómo se componen los prefixes entre modules montados.
+**Comportamiento:** `prefix` debe ser un path estático — un segmento `:param` o `*wildcard` lanza un error al crear la instancia. Usar `'/'` u omitir `prefix` equivale a no tener prefijo. Ver [Configuración de la app](../configuration/app-config.mdx) para la guía completa, que incluye cómo se combinan los prefijos de los módulos montados.
 
-**Errores:** un prefix no estático lanza `Prefix "<value>" must be a static path — dynamic/wildcard segments aren't supported (e.g. app.use('/api', mw), not app.use('/api/:id', mw))`. Ver [Errores de registro](../errors/registration-errors.mdx).
+**Errores:** un prefijo no estático lanza `Prefix "<value>" must be a static path — dynamic/wildcard segments aren't supported (e.g. app.use('/api', mw), not app.use('/api/:id', mw))`. Ver [Errores de registro](../errors/registration-errors.mdx).
 
 **Ejemplo**
 

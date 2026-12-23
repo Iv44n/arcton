@@ -1,15 +1,15 @@
 ---
-title: Errores no Capturados
-description: Qué pasa cuando un handler, provider o parser lanza una excepción
+title: Errores no capturados
+description: Qué pasa cuando un handler, un provider o un parser lanza una excepción
 ---
 
-## Un throw se convierte en un 500
+## Un error lanzado se convierte en un 500
 
 El propio pipeline de Arcton — providers, middleware, validación, el
-handler — nunca se traga una excepción. Si un handler, un
-[provider](../providers/overview.mdx), o un body parser personalizado
+handler — nunca silencia una excepción. Si un handler, un
+[provider](../providers/overview.mdx) o un parser del body personalizado
 registrado con `app.parser()` lanza una excepción, ese error se propaga
-hasta llegar al runtime adapter que sirve la request — a menos que la app
+hasta el adaptador del runtime que sirve la request, a menos que la app
 haya registrado un [manejador global de errores](./global-error-handler.mdx),
 que lo captura antes.
 
@@ -25,16 +25,16 @@ app.get("/risky", () => {
 app.listen();
 ```
 
-Una request a `/risky` aquí registra el error con `console.error` y
-responde con un `500` — los dos adapters que vienen con el framework se
-comportan así. Ver [Adapters](../api/adapters.mdx) para el mecanismo exacto
-en Bun y Node.
+Aquí, una request a `/risky` registra el error con `console.error` y
+responde con un `500`; los dos adaptadores incluidos se comportan así. Ver
+[Adaptadores](../api/adapters.mdx) para conocer el mecanismo exacto en Bun y
+Node.
 
-## Dos errores que el propio Arcton puede lanzar en tiempo de request
+## Dos errores que el propio Arcton puede lanzar durante una request
 
-Un par de checks propios de Arcton lanzan una excepción de forma síncrona
-mientras se construye una respuesta, y quedan sin capturar de la misma
-manera:
+Un par de comprobaciones propias de Arcton lanzan una excepción de forma
+síncrona mientras se construye una respuesta, y quedan sin capturar de la
+misma manera:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -49,18 +49,17 @@ app.get("/broken", (ctx) => {
 app.listen();
 ```
 
-Configurar un status fuera de `[200, 599]` lanza
+Asignar un status fuera de `[200, 599]` lanza
 `Invalid response status 999: must be an integer between 200 and 599` cuando la
-respuesta se materializa — el mismo resultado en 500 que cualquier otro
-throw no capturado. Asignar `ctx.response.status` después de que el body ya
-finalizó lanza por una razón distinta
-(`TypeError: Attempted to assign to readonly property.`) — ver el callout
-en [Respondiendo con errores](./responding-with-errors.mdx).
+respuesta se materializa, con el mismo resultado 500 que cualquier otro
+error no capturado. Asignar `ctx.response.status` cuando el body ya está
+finalizado lanza un error por otra razón
+(`TypeError: Attempted to assign to readonly property.`) — ver el recuadro
+de [Responder con errores](./responding-with-errors.mdx).
 
-Conviene envolver las partes de la aplicación que pueden fallar
-legítimamente — una llamada downstream, un parseo del que no se confía —
-con los patrones de
-[Respondiendo con errores](./responding-with-errors.mdx), o capturar todo en
-un solo lugar con un
-[manejador global de errores](./global-error-handler.mdx), en lugar de dejar
-que lleguen al adapter como un 500 sin más.
+Envuelve las partes de tu app que pueden fallar legítimamente, como una
+llamada a otro servicio o el análisis de datos en los que no confías, con los
+patrones de [Responder con errores](./responding-with-errors.mdx), o captura
+todo en un solo lugar con un
+[manejador global de errores](./global-error-handler.mdx), en vez de dejar
+que lleguen al adaptador como un 500 genérico.

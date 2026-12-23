@@ -1,12 +1,12 @@
 ---
-title: Global Error Handler
-description: Captura cualquier error no manejado en un solo lugar con app.onError()
+title: Manejador global de errores
+description: Usa app.onError() para capturar en un solo lugar cualquier error no manejado
 ---
 
-Los [errores no capturados](./uncaught-errors.mdx) llegan al adapter del
+Los [errores no capturados](./uncaught-errors.mdx) llegan al adaptador del
 runtime como un `500` genérico, a menos que algo los capture antes.
 `app.onError()` registra un único handler que captura cualquiera de esos
-errores — de un provider, un middleware, un parser de body o el propio
+errores — de un provider, un middleware, un parser del body o el propio
 handler de la ruta — antes de que lleguen tan lejos:
 
 ```ts
@@ -26,17 +26,17 @@ app.onError((err, ctx) => {
 app.listen();
 ```
 
-Un request a `/risky` ahora responde con lo que devuelve el handler en lugar
-del texto genérico del `500` del adapter. `onError()` es opt-in — una app
-que nunca lo llama sigue comportándose exactamente como describen los
-[errores no capturados](./uncaught-errors.mdx).
+Una request a `/risky` ahora responde con lo que devuelve ese handler en lugar
+del texto genérico del `500` del adaptador. `onError()` es opcional: una app
+que nunca lo llama sigue comportándose exactamente como se describe en
+[Errores no capturados](./uncaught-errors.mdx).
 
 ## El status por defecto es 500
 
 Si el handler no asigna `ctx.response.status` por su cuenta, la respuesta
-usa `500` por defecto. Asígnalo explícitamente para responder con otra
-cosa — por ejemplo, distinguiendo `HttpError` para reutilizar el status que
-ya trae:
+usa `500` por defecto. Asígnalo explícitamente para responder con otro
+status. Por ejemplo, puedes comprobar si es un `HttpError` para reutilizar el
+status que ya trae:
 
 ```ts
 import { Arcton, Http, HttpError } from "@arcton/core";
@@ -62,21 +62,21 @@ app.onError((err, ctx) => {
 app.listen();
 ```
 
-Un status ya asignado antes del throw — por ejemplo, por un middleware que
-corrió antes — se conserva si el handler nunca toca
-`ctx.response.status`; el valor por defecto de `500` solo se aplica cuando
-nada asignó un status en absoluto.
+Un status asignado antes durante la request, por ejemplo por un middleware
+que se ejecutó antes del error, se conserva si el handler no toca
+`ctx.response.status`; el valor por defecto `500` solo se aplica cuando
+nada asignó un status.
 
-Como cualquier handler, `onError()` puede devolver un valor plano (mapeado
-con las mismas reglas de [Response](../fundamentals/response.mdx)) o un
+Como cualquier handler, `onError()` puede devolver un valor simple (mapeado
+con las reglas habituales de [Respuesta](../fundamentals/response.mdx)) o un
 objeto `Response` directamente, que se envía sin cambios.
 
-## Los errores de validación también pasan por acá
+## Los errores de validación también pasan por aquí [#validation-errors-go-through-it-too]
 
-Un esquema de `params`, `query` o `body` que falla — o un body que Arcton no
-puede interpretar en absoluto — llega a `onError()` como un `ValidationError`:
+Un schema de `params`, `query` o `body` que falla, o un body que Arcton no
+puede interpretar, llega a `onError()` como un `ValidationError`:
 una subclase de `HttpError` cuyos `issues` son exactamente los que devolvió la
-librería de esquemas. Un `Content-Type` de body no soportado llega como un
+librería de schemas. Un `Content-Type` de body no soportado llega como un
 `HttpError` con status `415`, y un body chunked que supera
 [`maxBodySize`](../validation/body.mdx#limiting-the-body-size), como uno con
 status `413`. La excepción es un body cuyo `Content-Length` ya excede el límite:
@@ -105,29 +105,30 @@ app.listen();
 ```
 
 La respuesta de arriba es un `400` aunque el handler nunca asignó un status:
-para estos errores de request el status por defecto es el suyo propio
+para estos errores de la request, el status por defecto es el suyo propio
 (`400`, `413`, `415`) en lugar de `500`.
 
 Los errores de validación se responden justo donde ocurren, así que el
-middleware que envuelve la ruta — CORS, logging de requests — sigue viendo una
+middleware que envuelve la ruta (CORS, registro de requests) sigue viendo una
 respuesta normal después de `await next()`. Cualquier otro error lanzado
 atraviesa primero ese middleware.
 
-## Devolver nada declina el error
+## No devolver nada deja pasar el error
 
-`onError()` maneja un error devolviendo un valor o una `Response`. Si no
-devuelve nada, se aplica en su lugar el comportamiento por defecto de Arcton:
-un error de validación responde `400` con el [body de issues](../validation/validation-errors.mdx),
-un `Content-Type` no soportado responde un `415` vacío, un body demasiado grande
-un `413` vacío, y cualquier otro error
-se propaga al adapter exactamente como con ningún handler registrado. Eso
-hace de `onError()` un buen lugar para loguear todo y quedarte solo con las
-respuestas que te interesan.
+`onError()` maneja un error devolviendo un valor o un `Response`. Si no
+devuelve nada, se aplica el comportamiento por defecto de Arcton:
+un error de validación responde `400` con el
+[body de issues](../validation/validation-errors.mdx), un `Content-Type` no
+soportado responde un `415` vacío, un body demasiado grande un `413` vacío, y
+cualquier otro error se propaga al adaptador exactamente igual que si no
+hubiera ningún handler registrado. Eso hace de `onError()` un buen lugar para
+registrar todo en el log y encargarte solo de las respuestas que te interesan.
 
-## También corre para el fallback de 404/405
+## También se ejecuta para las respuestas 404/405
 
-El [middleware](../middleware/global.mdx) global corre incluso cuando nada
-matchea el request, así que `onError()` también cubre un throw ahí:
+El [middleware global](../middleware/global.mdx) se ejecuta incluso cuando
+nada coincide con la request, así que `onError()` también cubre un error
+lanzado ahí:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -146,28 +147,29 @@ app.onError((err, ctx) => ({ error: "Something went wrong" }));
 app.listen();
 ```
 
-## Es un único handler, a nivel de la app completa
+## Es un único handler para toda la app
 
-Solo existe un handler de `onError()` por app — registrar uno nuevo
-reemplaza al anterior — y solo se consulta el de la instancia cuyo propio
-`listen()` termina sirviendo el request. Si construyes parte de tu app como
-un módulo separado y lo montas con `app.use(módulo)`, un `onError()`
-registrado en ese módulo no tiene ningún efecto; los módulos componen
-rutas, middleware y providers dentro de la app que los monta, no un límite
-de errores independiente.
+Solo existe un handler de `onError()` por app: registrar otro reemplaza al
+anterior. Además, solo se consulta el de la instancia cuyo propio `listen()`
+termina sirviendo la request. Si construyes parte de tu app como un módulo
+separado y lo montas con `app.use(módulo)`, un `onError()` registrado en ese
+módulo no tiene ningún efecto; los módulos aportan rutas, middleware y
+providers a la app que los monta, no un límite de errores independiente.
 
-Para un límite acotado a una sola sección de la app, envuelve `next()` en un
-try/catch dentro de un [middleware con scope](../middleware/scoped.mdx) — ver
+Para un límite de errores que cubra una sola sección de la app, envuelve
+`next()` en un try/catch dentro de un
+[middleware con scope](../middleware/scoped.mdx) — ver
 [Capturar un error lanzado dentro de un middleware](./responding-with-errors.mdx#catch-a-thrown-error-inside-middleware).
 Los dos se combinan bien: un try/catch con scope maneja lo que reconoce y
-relanza el resto, que entonces llega a `onError()` como el catch-all final.
+vuelve a lanzar el resto, que llega entonces a `onError()` como última
+instancia.
 
 <Callout type="warn">
   Si el propio handler de `onError()` lanza un error, ese error no vuelve a
-  pasarle por su cuenta — se propaga de la misma forma en que lo haría un error
-  no capturado sin ningún handler registrado.
+  pasar por él: se propaga igual que un error no capturado sin ningún handler
+  registrado.
 </Callout>
 
 `err` está tipado como `unknown` porque en JavaScript se puede lanzar cualquier
-cosa: `throw undefined` también llega al handler. Acótalo con `instanceof` antes
-de leer una propiedad.
+cosa: `throw undefined` también llega al handler. Acota su tipo con
+`instanceof` antes de leer una propiedad.

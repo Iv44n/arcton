@@ -1,9 +1,9 @@
 ---
 title: Aplicación
-description: Crea una app de Arcton con `Arcton()` y descubre toda la superficie de una instancia de app.
+description: Crea una app de Arcton con `Arcton()` y descubre todo lo que ofrece una instancia de la app.
 ---
 
-Toda app de Arcton empieza igual — llama a `Arcton()` y obtienes un objeto sobre el que
+Toda app de Arcton empieza igual: llamas a `Arcton()` y obtienes un objeto en el que
 registras rutas y comportamiento:
 
 ```ts
@@ -16,7 +16,7 @@ app.get("/", () => ({ ok: true }));
 app.listen();
 ```
 
-Cada método de registro — `get`, `post`, `use`, `provide`, `parser` — devuelve la misma
+Cada método de registro (`get`, `post`, `use`, `provide`, `parser`) devuelve la misma
 app, así que las llamadas se pueden encadenar:
 
 ```ts
@@ -34,9 +34,9 @@ app
 app.listen();
 ```
 
-## Poniendo un prefix a una instancia
+## Agregar un prefijo a una instancia
 
-`Arcton()` recibe un config opcional con un solo campo, `prefix`:
+`Arcton()` recibe una configuración opcional con un solo campo, `prefix`:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -48,26 +48,26 @@ api.get("/status", () => ({ ok: true }));
 api.listen();
 ```
 
-`prefix` se aplica a cada ruta y ruta `ws` registrada directamente en esa instancia —
-en este caso, `GET /api/status`. Tiene que ser una ruta estática (sin segmento
-`:param` ni `*wildcard`), y `'/'` se comporta igual que omitirlo. La misma instancia
-en la que configuras un prefix es también la que montas como module dentro de otra
-app — ver [Modules](../routing/modules.mdx).
+`prefix` se aplica a cada ruta y a cada ruta `ws` registrada directamente en esa
+instancia; en este caso, `GET /api/status`. Tiene que ser un path estático (sin
+segmentos `:param` ni `*wildcard`), y `'/'` se comporta igual que omitirlo. La misma
+instancia en la que configuras un prefijo es también la que montas como módulo dentro
+de otra app. Consulta [Módulos](../routing/modules.mdx).
 
-## La superficie de la app
+## Los miembros de la app
 
-| Member                                                           | Qué hace                                                                                                                                           |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config`                                                         | el objeto `ArctonConfig` que le pasaste a `Arcton()`                                                                                               |
-| `get` / `post` / `put` / `delete` / `patch` / `head` / `options` | registra una ruta para ese método HTTP — ver [Métodos HTTP](../routing/http-methods.mdx)                                                           |
-| `ws`                                                             | registra una ruta de WebSocket — ver [WebSockets](../routing/websockets.mdx)                                                                       |
-| `use`                                                            | agrega middleware global o con scope de ruta, o monta un module — ver [Middleware](../middleware/overview.mdx) y [Modules](../routing/modules.mdx) |
-| `provide`                                                        | compone valores tipados sobre `ctx` — ver [Providers](../providers/overview.mdx)                                                                   |
-| `parser`                                                         | registra un parser de body para un `Content-Type` — ver [Parsers de Body](../validation/body-parsers.mdx)                                          |
-| `listen`                                                         | arranca el servidor — ver [Opciones de listen](../configuration/listen-options.mdx)                                                                |
+| Miembro                                                          | Qué hace                                                                                                                                                 |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config`                                                         | el objeto `ArctonConfig` que le pasaste a `Arcton()`                                                                                                     |
+| `get` / `post` / `put` / `delete` / `patch` / `head` / `options` | registra una ruta para ese método HTTP; consulta [Métodos HTTP](../routing/http-methods.mdx)                                                             |
+| `ws`                                                             | registra una ruta WebSocket; consulta [WebSockets](../routing/websockets.mdx)                                                                            |
+| `use`                                                            | agrega middleware global o con scope de path, o monta un módulo; consulta [Middleware](../middleware/overview.mdx) y [Módulos](../routing/modules.mdx)   |
+| `provide`                                                        | agrega valores tipados a `ctx`; consulta [Providers](../providers/overview.mdx)                                                                          |
+| `parser`                                                         | registra un parser del body para un `Content-Type`; consulta [Parsers del body](../validation/body-parsers.mdx)                                          |
+| `listen`                                                         | inicia el servidor; consulta [Opciones de listen](../configuration/listen-options.mdx)                                                                   |
 
 Cada método de ruta acepta un handler (con middleware opcional antes) o un objeto de
-opciones con esquemas de `params` / `query` / `body` — ver
-[Descripción general de validación](../validation/overview.mdx). Lo que pasa entre que
-llega un request y corre un handler es el tema de
-[Ciclo de vida de la request](./request-lifecycle.mdx).
+opciones con schemas de `params` / `query` / `body`. Consulta
+[Visión general de la validación](../validation/overview.mdx). Lo que ocurre entre la
+llegada de una request y la ejecución del handler se explica en
+[Ciclo de vida de una request](./request-lifecycle.mdx).

@@ -1,16 +1,16 @@
 ---
-title: Providers vs Middleware
+title: Providers o middleware
 description: Cuándo agregar valores tipados con provide() y cuándo usar use() para controlar el flujo alrededor de una request.
 ---
 
-`provide()` y `use()` corren ambos por request, en orden de registro, y se pueden
-mezclar libremente — pero existen para trabajos distintos.
+`provide()` y `use()` se ejecutan en cada request, en orden de registro, y se pueden
+mezclar libremente, pero cumplen funciones distintas.
 
-Un provider no tiene `next` y no puede cortar la cadena; lo que devuelve se mezcla
-sobre `ctx` y la cadena siempre continúa. El middleware recibe `next`, corre código
+Un provider no tiene `next` y no puede cortar la cadena; lo que devuelve se fusiona
+en `ctx` y la cadena siempre continúa. El middleware recibe `next`, ejecuta código
 antes y después de llamarlo, y puede cortar la cadena devolviendo un valor sin llamar
-a `next()` — deteniendo todo lo que sigue, incluyendo cualquier provider o handler
-que de otra forma correría.
+a `next()`. En ese caso se detiene todo lo que sigue, incluido cualquier provider o
+handler que de otro modo se ejecutaría.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -40,15 +40,15 @@ app
 app.listen();
 ```
 
-El `use()` de logging de arriba solo observa la request; no agrega nada al tipo de
-`ctx`. La llamada a `provide()` adjunta `user`, tipado, a todo lo que se registre
-después. El route middleware en `/profile` es la pieza que realmente puede rechazar
-la request — devolviendo `401` y sin llamar nunca a `next()` — algo que un provider no
-tiene ningún mecanismo para hacer.
+El `use()` del principio, que escribe en el log, solo observa la request; no agrega
+nada al tipo de `ctx`. La llamada a `provide()` agrega `user`, con su tipo, para todo
+lo que se registre después. El middleware de ruta en `/profile` es la pieza que
+realmente puede rechazar la request, devolviendo `401` sin llamar nunca a `next()`,
+algo que un provider no tiene forma de hacer.
 
-Recurre a `provide()` cuando estás adjuntando un valor tipado que todo lo que sigue
-debería poder leer. Recurre a `use()` cuando necesitas correr código alrededor del
-resto de la cadena, inspeccionar o reemplazar la response, o detener la request
-temprano. Ver [Descripción general de Providers](./overview.mdx) y
-[Descripción general de Middleware](../middleware/overview.mdx) para cada uno por
+Usa `provide()` cuando quieras agregar un valor tipado que todo lo que sigue deba
+poder leer. Usa `use()` cuando necesites ejecutar código alrededor del resto de la
+cadena, inspeccionar o reemplazar la respuesta, o detener la request antes de tiempo.
+Ver [Visión general de providers](./overview.mdx) y
+[Visión general de middleware](../middleware/overview.mdx) para conocer cada uno por
 separado.

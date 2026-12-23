@@ -1,10 +1,10 @@
 ---
-title: Middleware Overview
-description: Qué es un middleware en Arcton, el modelo onion, y las tres formas de agregar uno.
+title: Visión general de middleware
+description: Qué es un middleware en Arcton, el modelo de cebolla y las tres formas de agregar uno.
 ---
 
-Un middleware es una función que corre alrededor de tus handlers. Recibe
-el [context](../fundamentals/context.mdx) y una función `next`, y
+Un middleware es una función que se ejecuta alrededor de tus handlers.
+Recibe el [contexto](../fundamentals/context.mdx) y una función `next`, y
 decide qué pasa antes y después del resto de la cadena:
 
 ```ts
@@ -28,14 +28,14 @@ app.get("/", () => ({ ok: true }));
 app.listen();
 ```
 
-Todo lo que está antes de `await next()` corre a la entrada. Todo lo que
-está después corre a la salida, una vez que el handler y cada middleware
-interior terminaron.
+Todo lo que está antes de `await next()` se ejecuta a la entrada. Todo lo
+que está después se ejecuta a la salida, una vez que terminaron el handler y
+los middleware interiores.
 
 ## Sin `next` [#without-next]
 
-Un middleware que no tiene nada que hacer a la vuelta puede omitir `next`. No
-retornes nada para continuar, o retorna un valor para responder el request:
+Un middleware que no tiene nada que hacer a la salida puede omitir `next`. No
+devuelvas nada para continuar, o devuelve un valor para responder la request:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -54,33 +54,28 @@ app.get("/private", () => ({ secret: true }));
 app.listen();
 ```
 
-Además es la forma más rápida, porque nada tiene que esperar a que termine el
+Además, es la forma más rápida, porque nada tiene que esperar a que termine el
 handler. Con `async` funciona igual.
 
 <Callout>
   Tiene que declarar exactamente un parámetro, `ctx`. Uno que también declare
-  `next` debe llamarlo o retornar un valor — terminar sin hacer ninguna de las
-  dos cosas es un error, así que un `next()` olvidado nunca deja pasar un
+  `next` debe llamarlo o devolver un valor — terminar sin hacer ninguna de las
+  dos cosas es un error, así que un `next()` olvidado nunca deja pasar una
   request. Una función sin parámetros declarados, como `() => {}` o
   `(...args) => other(...args)`, sigue esa misma regla estricta.
 </Callout>
 
-## El onion
+## El modelo de cebolla
 
-El middleware se anida. Con dos registrados, el flujo a través de un
-request es:
+Los middleware se anidan. Con dos registrados, el recorrido de una request es:
 
-```text
-   ┌── middleware A ─────────────────────────┐
-   │   ┌── middleware B ──────────────────┐  │
-   │   │   ┌── handler ───────────────┐   │  │
-   │   │   │  retorna un valor        │   │  │
-   │   │   └──────────────────────────┘   │  │
-   │   │   después de await next()        │  │
-   │   └──────────────────────────────────┘  │
-   │   después de await next()               │
-   └─────────────────────────────────────────┘
-```
+<Flow
+  steps={[
+    { name: "middleware A", note: "código antes de await next()", after: "código después de await next()" },
+    { name: "middleware B", note: "código antes de await next()", after: "código después de await next()" },
+    { name: "handler", note: "devuelve un valor" },
+  ]}
+/>
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -107,15 +102,16 @@ app.get("/", () => {
 app.listen();
 ```
 
-Un request a `/` loguea `A: in`, `B: in`, `handler`, `B: out`, `A: out`.
+Una request a `/` escribe en el log `A: in`, `B: in`, `handler`, `B: out`,
+`A: out`.
 
 ## Tres formas de agregar uno
 
-| Forma                                | Aplica a                                                                   |
-| ------------------------------------ | -------------------------------------------------------------------------- |
-| `app.use(middleware)`                | cada ruta registrada después de la llamada, más las respuestas `404`/`405` |
-| `app.use('/admin', middleware)`      | rutas bajo ese path, registradas después de la llamada                     |
-| `app.get(path, middleware, handler)` | solo esa ruta                                                              |
+| Forma                                | Se aplica a                                                                       |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| `app.use(middleware)`                | todas las rutas registradas después de la llamada, más las respuestas `404`/`405` |
+| `app.use('/admin', middleware)`      | las rutas bajo ese path, registradas después de la llamada                        |
+| `app.get(path, middleware, handler)` | solo esa ruta                                                                     |
 
 ```ts
 import { Arcton, type Middleware } from "@arcton/core";
@@ -134,19 +130,21 @@ app.get("/health", requestId, () => ({ ok: true })); // route level
 app.listen();
 ```
 
-Cada forma tiene su propia página: [Global](./global.mdx),
-[Scoped](./scoped.mdx) y [Route level](./route-level.mdx).
+Cada forma tiene su propia página: [middleware global](./global.mdx),
+[middleware con scope](./scoped.mdx) y
+[middleware de ruta](./route-level.mdx).
 
 <Callout>
-  Qué middleware corre una ruta se decide cuando la ruta se registra, a partir
-  de las llamadas hechas antes de ella. [Execution order](./execution-order.mdx)
-  es la página para leer una vez que lo básico está claro.
+  Qué middleware ejecuta una ruta se decide al registrarla, a partir de las
+  llamadas hechas antes de ella. [Orden de ejecución](./execution-order.mdx) es
+  la página que conviene leer cuando tengas claro lo básico.
 </Callout>
 
-## Short-circuiting
+## Cortar la cadena
 
-Un middleware que retorna un valor sin llamar a `next()` responde el
-request por su cuenta, declare o no `next`. El handler y todo lo de adentro nunca corren:
+Un middleware que devuelve un valor sin llamar a `next()` responde la
+request por su cuenta, declare o no `next`. El handler y todas las capas
+interiores no llegan a ejecutarse:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -166,15 +164,15 @@ app.get("/private", () => ({ secret: true }));
 app.listen();
 ```
 
-El valor retornado pasa por el mismo
+El valor devuelto pasa por el mismo
 [mapeo de respuestas](../fundamentals/response.mdx) que el de un
-handler, así que retornar un objeto produce JSON y retornar un
-`Response` lo pasa directo.
+handler, así que devolver un objeto produce JSON y devolver un
+`Response` lo envía tal cual.
 
 ## Tipar un middleware
 
 `Middleware` se exporta desde `@arcton/core`. Declarar el tipo le
-da a un middleware independiente sus tipos de parámetro:
+da a un middleware independiente los tipos de sus parámetros:
 
 ```ts
 import type { Middleware } from "@arcton/core";
@@ -188,13 +186,13 @@ export const logger: Middleware = async (ctx, next) => {
 };
 ```
 
-Eso es un fragmento — impórtalo en un archivo que arme una app para
-correrlo.
+Es solo un fragmento — para ejecutarlo, impórtalo en un archivo que
+construya una app.
 
-## Middleware reusable
+## Middleware reutilizable
 
-Un middleware que toma opciones es simplemente una función que retorna
-uno:
+Un middleware que acepta opciones es simplemente una función que devuelve
+otro:
 
 ```ts
 import type { Middleware } from "@arcton/core";
@@ -210,4 +208,4 @@ export function requireHeader(name: string): Middleware {
 }
 ```
 
-Esa es la misma forma que usa [`@arcton/cors`](./cors.mdx).
+Es la misma estructura que usa [`@arcton/cors`](./cors.mdx).

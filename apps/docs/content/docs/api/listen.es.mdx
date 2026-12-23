@@ -1,6 +1,6 @@
 ---
 title: listen()
-description: Comienza a atender requests y devuelve un handle al servidor en ejecución
+description: Empieza a atender requests y devuelve un objeto para controlar el servidor en ejecución
 ---
 
 `listen()` es la última llamada en una aplicación Arcton:
@@ -17,11 +17,11 @@ const server = app.listen({ port: 3000 });
 console.log(`Listening on ${server.url}`);
 ```
 
-Ver [Opciones de listen](../configuration/listen-options.mdx) para la guía orientada al uso.
+Consulta [Opciones de listen](../configuration/listen-options.mdx) para ver la guía práctica.
 
 ## listen
 
-**Propósito:** inicia el servidor a través del [adapter](./adapters.mdx) elegido.
+**Propósito:** inicia el servidor con el [adaptador](./adapters.mdx) elegido.
 
 **Firma**
 
@@ -33,15 +33,15 @@ declare function listen(options?: ArctonListenOptions): ArctonServer;
 
 **Parámetros:** un `ArctonListenOptions` opcional, documentado más abajo.
 
-**Tipo de retorno:** [`ArctonServer`](#arctonserver) — un [`RuntimeServer`](#runtimeserver) que además se puede liberar con `await using`.
+**Tipo de retorno:** [`ArctonServer`](#arctonserver), un [`RuntimeServer`](#runtimeserver) que además se puede liberar con `await using`.
 
-**Comportamiento:** imprime un banner de arranque — la versión de Arcton, el nombre y versión del runtime, el `env`, y la URL de escucha — y luego devuelve un `ArctonServer`. Las rutas, y las llamadas a `use()` y `provide()` hechas después de `listen()`, no afectan a las requests que ya fluyen a través de rutas registradas antes, ya que el pipeline de cada ruta queda fijado en un snapshot al momento del registro. A menos que `gracefulShutdown` sea `false`, también registra el servidor devuelto en un coordinador de apagado process-wide, para que una `SIGTERM`/`SIGINT` lo drene — ver [Apagado elegante](../configuration/listen-options.mdx#graceful-shutdown).
+**Comportamiento:** imprime un banner de arranque (la versión de Arcton, el nombre y la versión del runtime, el `env` y la URL de escucha) y luego devuelve un `ArctonServer`. Las rutas y las llamadas a `use()` y `provide()` que se hagan después de `listen()` no afectan a las requests que ya pasan por rutas registradas antes, porque el pipeline de cada ruta queda fijado en el momento de registrarla. A menos que `gracefulShutdown` sea `false`, también registra el servidor devuelto en un coordinador de apagado común a todo el proceso, para que, al recibir `SIGTERM`/`SIGINT`, se espere a que terminen sus requests en curso. Consulta [Apagado ordenado](../configuration/listen-options.mdx#graceful-shutdown).
 
-**Errores:** si se registró alguna ruta [`ws()`](./arcton-app.mdx#ws) y el `capabilities.websocket` del adapter elegido es `false`, `listen()` lanza `Runtime "<adapter.name>" does not support WebSocket routes.`. Ambos adapters incluidos — [`bunAdapter` y `nodeAdapter`](./adapters.mdx) — soportan WebSockets, así que esto solo importa con un adapter personalizado. También lanza si `shutdownTimeout` o `maxBodySize` se pasan pero no son un número positivo y finito.
+**Errores:** si hay alguna ruta [`ws()`](./arcton-app.mdx#ws) registrada y el `capabilities.websocket` del adaptador elegido es `false`, `listen()` lanza `Runtime "<adapter.name>" does not support WebSocket routes.`. Los dos adaptadores incluidos, [`bunAdapter` y `nodeAdapter`](./adapters.mdx), son compatibles con WebSockets, así que esto solo importa con un adaptador personalizado. También lanza un error si se indica `shutdownTimeout` o `maxBodySize` con un valor que no sea un número positivo y finito.
 
 ## ArctonListenOptions
 
-**Propósito:** el objeto de opciones aceptado por `listen()`.
+**Propósito:** el objeto de opciones que acepta `listen()`.
 
 **Firma**
 
@@ -65,53 +65,53 @@ interface ArctonListenOptions {
   type={{
     port: {
       description:
-        "Puerto en el que escuchar. 0 elige un puerto libre — lee el real desde server.port/server.url.",
+        "Puerto en el que escuchar. 0 elige un puerto libre; lee el real en server.port/server.url.",
       type: "number",
       default: "3000",
     },
     hostname: {
-      description: "Hostname al que hacer bind.",
+      description: "Hostname en el que escuchar.",
       type: "string",
     },
     adapter: {
-      description: "El RuntimeAdapter usado para atender requests.",
+      description: "El RuntimeAdapter que se usa para atender las requests.",
       type: "RuntimeAdapter",
       default: "bunAdapter",
     },
     env: {
       description:
-        "Etiqueta la línea Environment del banner de arranque. Nada más la lee. NODE_ENV se lee cuando se ejecuta listen(), no al empaquetar la app.",
+        "Valor de la línea Environment del banner de arranque. No se usa para nada más. NODE_ENV se lee cuando se ejecuta listen(), no al generar el bundle de la app.",
       type: "string",
       default: "process.env.NODE_ENV ?? 'development'",
     },
     maxBodySize: {
       description:
-        "Tamaño máximo del body del request, en bytes, para toda ruta que no defina su propio maxBodySize. Un body más grande se responde con 413.",
+        "Tamaño máximo del body de la request, en bytes, para las rutas que no definan su propio maxBodySize. A un body más grande se responde con 413.",
       type: "number",
       default: "134217728 (128MB)",
     },
     gracefulShutdown: {
       description:
-        "Drena las requests en curso al recibir SIGTERM/SIGINT antes de llamar a process.exit().",
+        "Al recibir SIGTERM/SIGINT, espera a que terminen las requests en curso antes de llamar a process.exit().",
       type: "boolean",
       default: "true",
     },
     shutdownTimeout: {
       description:
-        "Tiempo máximo (ms) a esperar por requests en curso antes de forzar el cierre. Debe ser positivo y finito.",
+        "Tiempo máximo (ms) de espera a las requests en curso antes de forzar el cierre. Debe ser positivo y finito.",
       type: "number",
       default: "10000",
     },
   }}
 />
 
-**Comportamiento:** ver [Entorno](../configuration/environment.mdx) para lo que hace `env` (y solo eso), [Tipos de runtime](./runtime-types.mdx) para la interfaz `RuntimeAdapter`, y [Adapters](./adapters.mdx) para los valores `bunAdapter`/`nodeAdapter`.
+**Comportamiento:** consulta [Entorno](../configuration/environment.mdx) para saber qué hace `env` (y nada más que eso), [Tipos de runtime](./runtime-types.mdx) para la interfaz `RuntimeAdapter` y [Adaptadores](./adapters.mdx) para los valores `bunAdapter`/`nodeAdapter`.
 
-`gracefulShutdown` y `shutdownTimeout` controlan el manejo process-wide de `SIGTERM`/`SIGINT` descrito en [Apagado elegante](../configuration/listen-options.mdx#graceful-shutdown). `gracefulShutdown: false` excluye por completo a una llamada de `listen()` dada — útil cuando la aplicación anfitriona maneja las señales del proceso por su cuenta, ya que un apagado elegante termina llamando a `process.exit()`, lo que termina todo el proceso, no solo este servidor.
+`gracefulShutdown` y `shutdownTimeout` controlan el manejo de `SIGTERM`/`SIGINT` a nivel de proceso que se describe en [Apagado ordenado](../configuration/listen-options.mdx#graceful-shutdown). `gracefulShutdown: false` excluye por completo de ese manejo a una llamada concreta a `listen()`. Es útil cuando la aplicación anfitriona gestiona por su cuenta las señales del proceso, ya que un apagado ordenado acaba llamando a `process.exit()`, que termina todo el proceso y no solo este servidor.
 
 ## ArctonServer
 
-**Propósito:** el handle que devuelve `listen()` — un `RuntimeServer` más soporte para `await using`.
+**Propósito:** el objeto que devuelve `listen()` para controlar el servidor: un `RuntimeServer` compatible además con `await using`.
 
 **Firma**
 
@@ -123,7 +123,7 @@ interface ArctonServer extends RuntimeServer {
 }
 ```
 
-**Comportamiento:** liberar el servidor espera a `stop()` (sin `closeActiveConnections`), así que `await using` lo detiene al final del bloque, incluso si el bloque lanza un error. Es muy útil en tests. Igual que `stop()` sin argumentos, espera a que terminen las requests en curso — incluidas las responses en streaming abiertas, como SSE; llama a `server.stop(true)` en su lugar cuando haya que cortar los streams abiertos. El contrato de los adapters no cambia — [`RuntimeServer`](#runtimeserver) es lo que devuelve el `serve()` de un adapter, y `listen()` le agrega la liberación por encima.
+**Comportamiento:** al liberar el servidor se espera a `stop()` (sin `closeActiveConnections`), así que `await using` lo detiene al final del bloque, incluso si el bloque lanza un error. Resulta muy práctico en las pruebas. Igual que `stop()` sin argumentos, espera a que terminen las requests en curso, incluidas las respuestas en streaming abiertas, como SSE. Si necesitas cortar los streams abiertos, llama a `server.stop(true)`. El contrato de los adaptadores no cambia: [`RuntimeServer`](#runtimeserver) es lo que devuelve el `serve()` de un adaptador, y `listen()` le añade la liberación.
 
 **Ejemplo**
 
@@ -144,7 +144,7 @@ app.get("/", () => "ok");
 
 ## RuntimeServer
 
-**Propósito:** el handle de servidor que devuelve un adapter — la base de lo que devuelve `listen()`.
+**Propósito:** el objeto con el que un adaptador permite controlar el servidor; es la base de lo que devuelve `listen()`.
 
 **Firma**
 
@@ -160,18 +160,18 @@ interface RuntimeServer {
 
 <TypeTable
   type={{
-    port: { description: "El puerto vinculado.", type: "number" },
+    port: { description: "El puerto en el que escucha el servidor.", type: "number" },
     url: { description: "La URL completa de escucha.", type: "URL" },
     closeActiveConnections: {
       description:
-        "Se pasa a stop() — fuerza el cierre de las conexiones en curso en vez de esperarlas.",
+        "Se pasa a stop(). Fuerza el cierre de las conexiones en curso en vez de esperar a que terminen.",
       type: "boolean",
       default: "false",
     },
   }}
 />
 
-**Comportamiento:** `port` y `url` reflejan la dirección realmente vinculada — útil cuando `port: 0` eligió una libre. `stop()` apaga el servidor; los dos [adapters](./adapters.mdx) incluidos devuelven una `Promise<void>` que se resuelve cuando terminaron las requests en curso. Este es el tipo que se usa en toda la sección de [Testing](../testing/overview.mdx) para levantar un servidor en `port: 0`, ejercitarlo con llamadas `fetch` reales, y luego apagarlo.
+**Comportamiento:** `port` y `url` reflejan la dirección en la que el servidor escucha realmente, algo útil cuando `port: 0` ha elegido un puerto libre. `stop()` apaga el servidor; los dos [adaptadores](./adapters.mdx) incluidos devuelven una `Promise<void>` que se resuelve cuando han terminado las requests en curso. Este es el tipo que se usa en toda la sección de [Pruebas](../testing/overview.mdx) para iniciar un servidor en `port: 0`, probarlo con llamadas `fetch` reales y apagarlo al terminar.
 
 **Ejemplo**
 

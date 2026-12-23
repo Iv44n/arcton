@@ -1,14 +1,14 @@
 ---
 title: Estructura del proyecto
-description: Qué genera el scaffold para los templates de Bun y Node.js.
+description: Qué crea el generador de proyectos con las plantillas de Bun y Node.js.
 ---
 
-El scaffold de [instalación](./installation.mdx) copia uno de dos templates pequeños
-según el runtime que elijas. Ambos son intencionalmente mínimos — un archivo de código
-fuente, y ninguna dependencia más allá de los paquetes de Arcton y las herramientas de
-desarrollo.
+El generador de la [instalación](./installation.mdx) copia una de dos plantillas
+pequeñas según el runtime que elijas. Ambas son mínimas a propósito: un solo archivo de
+código fuente y ninguna dependencia más allá de los paquetes de Arcton y las
+herramientas de desarrollo.
 
-## Template de Bun
+## Plantilla de Bun
 
 ```text
 my-arcton-app/
@@ -29,11 +29,11 @@ app.get("/", () => {
 app.listen();
 ```
 
-`package.json` depende de `@arcton/core` y declara tres scripts —
-`dev`, `start` y `compile` — cubiertos en [Desarrollo](./development.mdx) y
+`package.json` depende de `@arcton/core` y declara tres scripts (`dev`, `start` y
+`compile`), que se explican en [Desarrollo](./development.mdx) y
 [Despliegue](./deployment.mdx).
 
-## Template de Node.js
+## Plantilla de Node.js
 
 ```text
 my-arcton-app/
@@ -56,14 +56,15 @@ app.get("/", () => {
 app.listen({ adapter: nodeAdapter });
 ```
 
-La única diferencia respecto al template de Bun es la dependencia extra
-`@arcton/adapter-node` y la opción `adapter: nodeAdapter` que se pasa a `listen()` — ver
-[Runtimes](../fundamentals/application.mdx) para entender por qué esa es la única línea
-que cambia. Acá `package.json` declara `dev`, `build` y `start`, y
-`tsconfig.json` configura el build de TypeScript que usa el script `build`.
+Las únicas diferencias con la plantilla de Bun son la dependencia adicional
+`@arcton/adapter-node` y la opción `adapter: nodeAdapter` que se pasa a `listen()`.
+Consulta [Aplicación](../fundamentals/application.mdx) para entender por qué esa es la
+única línea que cambia. En esta plantilla, `package.json` declara `dev`, `build` y
+`start`, y `tsconfig.json` configura la compilación de TypeScript que usa `build`.
 
-## Creciendo desde aquí
+## Crecer a partir de aquí
 
-Ambos templates son una app de Arcton normal — todo lo de
+Ambas plantillas son una app de Arcton normal: todo lo que se explica en
 [Fundamentos](../fundamentals/application.mdx),
-[Enrutamiento](../routing/overview.mdx) y más allá aplica directamente a `src/index.ts`.
+[Enrutamiento](../routing/overview.mdx) y las demás secciones se aplica directamente a
+`src/index.ts`.

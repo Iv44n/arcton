@@ -1,11 +1,11 @@
 ---
-title: Adapters
-description: Por qué servir es una capa separada, qué cubre el contrato del adapter, y qué deja afuera a propósito.
+title: Adaptadores
+description: Por qué servir es una capa separada, qué cubre el contrato del adaptador y qué deja fuera a propósito.
 ---
 
-Un adapter es la única parte de Arcton que habla con un runtime. Recibe
-una función estilo `fetch` y una lista de rutas WebSocket, arranca un
-servidor real, y retorna un handle.
+Un adaptador es la única parte de Arcton que habla con un runtime. Recibe
+una función al estilo de `fetch` y una lista de rutas WebSocket, arranca
+un servidor real y devuelve un objeto para controlarlo.
 
 ```ts
 import type { RuntimeServeOptions, RuntimeServer } from "@arcton/contracts";
@@ -22,77 +22,78 @@ Esa es toda la superficie entre Arcton y el mundo.
 
 ## Por qué existe este límite
 
-Bun y Node.js discrepan en casi todo a nivel de servidor: cómo arranca
-un servidor, cómo se representa un request, cómo se escribe una
-respuesta, cómo se expresa un upgrade de socket. Coinciden en `Request`
-y `Response`.
+Bun y Node.js difieren en casi todo a nivel de servidor: cómo arranca un
+servidor, cómo se representa una request, cómo se escribe una respuesta,
+cómo se expresa un upgrade de socket. Coinciden en `Request` y
+`Response`.
 
-Construir el límite justo en ese acuerdo mantiene el routing, el
-pipeline y el mapeo de respuestas independientes del runtime — lo cual
-significa que se escriben una vez, se testean una vez, y se comportan
-idéntico donde sea que corra la app. El trabajo por runtime se reduce
-a traducción, y cada adapter se mantiene como un paquete pequeño.
+Trazar el límite justo en ese punto en común mantiene el enrutamiento, el
+pipeline y el mapeo de respuestas independientes del runtime: se escriben
+una vez, se prueban una vez y se comportan de forma idéntica dondequiera
+que corra la app. El trabajo por runtime se reduce a traducir, y cada
+adaptador sigue siendo un paquete pequeño.
 
-También significa que agregar un runtime no toca el core. Cualquier
-cosa que pueda aceptar un `Request` y producir un `Response` puede
-respaldar un adapter.
+También significa que agregar un runtime no toca el núcleo. Cualquier
+cosa que pueda aceptar un `Request` y producir un `Response` puede servir
+de base para un adaptador.
 
-## De qué es responsable un adapter
+## De qué es responsable un adaptador
 
-- Arrancar un servidor en un puerto y hostname, y reportar el `port` y
-  la `url` reales — incluyendo el puerto real cuando se pidió `0`.
-- Convertir el request nativo del runtime en un `Request` estándar, y
-  escribir de vuelta un `Response` estándar, headers y body en stream
-  incluidos.
-- Hacer el upgrade de las rutas WebSocket que se le entregaron, y
-  traducir el socket del runtime a la interfaz de socket compartida.
+- Arrancar un servidor en un puerto y un hostname, e informar el `port` y
+  la `url` en los que quedó escuchando, incluido el puerto real cuando se
+  pidió `0`.
+- Convertir la request nativa del runtime en un `Request` estándar y
+  escribir de vuelta un `Response` estándar, con sus headers y su body en
+  streaming.
+- Hacer el upgrade de las rutas WebSocket que recibió y traducir el
+  socket del runtime a la interfaz de socket compartida.
 - Detenerse, con la opción de cerrar las conexiones activas.
-- Capturar cualquier cosa que se tire fuera del handler del request,
-  loguearla, y responder `500` — la última línea de defensa, para que
-  un runtime nunca vea un rejection sin manejar del código del usuario.
+- Capturar cualquier error que escape del handler de la request,
+  registrarlo en el log y responder `500`. Es la última línea de defensa,
+  para que un runtime nunca vea un rechazo de promesa sin manejar
+  procedente del código del usuario.
 
-## De qué no es responsable un adapter
+## De qué no es responsable un adaptador
 
-Un adapter no hace ningún routing. Cada request va directo al handler
-que le dio Arcton, sea cual sea el path — los propios tests de los
-adapters verifican exactamente eso. No sabe nada de middleware,
-providers, validation ni módulos, y nunca inspecciona el body de un
+Un adaptador no hace ningún enrutamiento. Cada request va directa al
+handler que le dio Arcton, sea cual sea el path; las propias pruebas de
+los adaptadores verifican exactamente eso. No sabe nada de middleware,
+providers, validación ni módulos, y nunca inspecciona el body de una
 request o de una respuesta.
 
-Mantener a los adapters así de delgados es lo que los hace
-intercambiables. Si un adapter empezara a tomar decisiones de routing,
-dos runtimes podrían responder el mismo request de manera distinta, y
-la promesa de que una app se comporta igual en todos lados dejaría de
-ser cierta silenciosamente.
+Mantener los adaptadores así de delgados es lo que los hace
+intercambiables. Si un adaptador empezara a tomar decisiones de
+enrutamiento, dos runtimes podrían responder a la misma request de manera
+distinta, y la promesa de que una app se comporta igual en todas partes
+dejaría de cumplirse sin que nadie lo notara.
 
-## Capabilities
+## Capacidades
 
-Algunas funcionalidades de runtime no se pueden emular. `capabilities`
-las describe, y hoy lleva una sola bandera, `websocket`.
+Algunas funcionalidades de un runtime no se pueden emular. `capabilities`
+las describe, y hoy contiene un solo indicador, `websocket`.
 
-Arcton la verifica en `listen()` en vez de en `ws()`, porque un módulo
+Arcton lo comprueba en `listen()` y no en `ws()`, porque un módulo
 montado después de una llamada a `ws()` todavía puede aportar rutas
-WebSocket — `listen()` es el primer momento en que se conoce el
-conjunto final. Verificar al arrancar significa que un desajuste falla
-de inmediato con un mensaje que nombra el runtime, en vez de en el
-primer intento de upgrade.
+WebSocket: `listen()` es el primer momento en que se conoce el conjunto
+final. Comprobarlo al arrancar significa que una incompatibilidad falla de
+inmediato, con un mensaje que nombra el runtime, y no en el primer
+intento de upgrade.
 
 ## Diferencias que siguen siendo visibles
 
-La abstracción cubre comportamiento, no cada detalle de la plataforma
-subyacente. Una diferencia llega hasta el usuario: `version`
-reporta la propia versión del runtime, así que su formato sigue al
-runtime.
+La abstracción cubre el comportamiento, no cada detalle de la plataforma
+subyacente. Una diferencia llega hasta el usuario: `version` informa la
+versión del propio runtime, así que su formato depende de él.
 
-`stop()` retorna una promesa en los dos adapters incluidos. El contrato
-lo tipa como `void | Promise<void>`, así que el adapter de un runtime que
-se detiene de forma síncrona puede no retornar nada; awaitearlo funciona
-en ambos casos. Ver
-[Runtime support](../introduction/runtime-support.mdx).
+`stop()` devuelve una promesa en los dos adaptadores incluidos. El
+contrato lo tipa como `void | Promise<void>`, así que el adaptador de un
+runtime que se detiene de forma síncrona puede no devolver nada; usar
+`await` funciona en ambos casos. Consulta
+[Runtimes compatibles](../introduction/runtime-support.mdx).
 
-## Escribir un adapter
+## Escribir un adaptador
 
-Implementa `RuntimeAdapter` y pásale la instancia a `listen()`:
+Implementa `RuntimeAdapter` y pasa la instancia a `listen()`:
 
 ```ts
 import type { RuntimeAdapter } from "@arcton/contracts";
@@ -113,7 +114,7 @@ export const myAdapter: RuntimeAdapter = {
 };
 ```
 
-La implementación de `serve()` tiene que llamar a `options.fetch` en
-cada request y escribir de vuelta el `Response` que sea que retorne.
-Ver [Runtime types](../api/runtime-types.mdx) para el contrato
+La implementación de `serve()` tiene que llamar a `options.fetch` en cada
+request y escribir el `Response` que devuelva. Consulta
+[Tipos de runtime](../api/runtime-types.mdx) para ver el contrato
 completo.

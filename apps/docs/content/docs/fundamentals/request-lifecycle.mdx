@@ -5,9 +5,22 @@ description: How a request moves from the router through validation to your hand
 
 Every request an Arcton app serves goes through the same sequence of stages:
 
-```text
-match → global steps (snapshot at registration) → validate → route middleware → handler → response mapping
-```
+<Flow
+  cases={[
+    { label: "Everything matches", result: "200" },
+    { label: "Invalid data", stop: 2, miss: 2, result: "400" },
+    { label: "A route middleware answers", stop: 3, miss: 3, result: "403" },
+    { label: "No such route", stop: 1, miss: 0, result: "404" },
+  ]}
+  leave="Response mapping"
+  steps={[
+    { name: "match", note: "method and path against the route tree" },
+    { name: "global steps", note: "the ones registered before the route", after: "after next()" },
+    { name: "validate", note: "params → query → body" },
+    { name: "route middleware", note: "the ones written on the route", after: "after next()" },
+    { name: "handler", note: "returns a value" },
+  ]}
+/>
 
 This page walks through each stage at a conceptual level and links to where
 it's covered in depth.

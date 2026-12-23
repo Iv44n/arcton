@@ -1,9 +1,9 @@
 ---
 title: ArctonApp
-description: La interfaz que devuelve Arcton() — la superficie sobre la que registras rutas, middleware y providers
+description: La interfaz que devuelve Arcton() — donde registras rutas, middleware y providers
 ---
 
-Todo método de registro en `ArctonApp` devuelve la app misma, por lo que las llamadas se encadenan:
+Todos los métodos de registro de `ArctonApp` devuelven la propia app, así que puedes encadenar las llamadas:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -15,7 +15,7 @@ app.get("/", () => "Hello, Arcton!").get("/health", () => ({ status: "ok" }));
 app.listen();
 ```
 
-`config` contiene exactamente el objeto `ArctonConfig` pasado a [`Arcton()`](./arcton.mdx#arctonconfig):
+`config` contiene exactamente el objeto `ArctonConfig` que se pasó a [`Arcton()`](./arcton.mdx#arctonconfig):
 
 ```ts
 import type { ArctonConfig } from "@arcton/core";
@@ -68,12 +68,12 @@ interface RouteMethod<TProvided> {
       type: "string",
     },
     args: {
-      description: "Cero o más route middleware, seguidos del handler.",
+      description: "Cero o más middleware de ruta, seguidos del handler.",
       type: "Middleware[]",
     },
     options: {
       description:
-        "Un objeto RouteOptions: esquemas de params/query/body más middleware y handler.",
+        "Un objeto RouteOptions: schemas de params/query/body más middleware y handler.",
       type: "RouteOptions",
     },
   }}
@@ -81,7 +81,7 @@ interface RouteMethod<TProvided> {
 
 **Tipo de retorno:** `ArctonApp<TProvided>` — la misma instancia, para encadenar llamadas.
 
-**Comportamiento:** en la primera forma de llamada, el argumento `path` tipa `ctx.params` automáticamente a partir del literal de la ruta (`'/users/:id'` da `{ id: string }`) — ver [Context](./context.mdx). La segunda forma de llamada ([`RouteOptions`](#routeoptions)) además valida `params`/`query`/`body` contra un schema antes de ejecutar el handler — ver [Tipos de validación](./validation-types.mdx).
+**Comportamiento:** en la primera forma de llamada, `ctx.params` se tipa automáticamente a partir del literal que pasas en `path` (`'/users/:id'` da `{ id: string }`) — ver [Contexto](./context.mdx). La segunda forma de llamada ([`RouteOptions`](#routeoptions)) además valida `params`/`query`/`body` contra un schema antes de ejecutar el handler — ver [Tipos de validación](./validation-types.mdx).
 
 **Errores:** registrar el mismo `(method, path)` dos veces lanza `Duplicate route: <METHOD> <path> is already registered`. Ver [Errores de registro](../errors/registration-errors.mdx).
 
@@ -103,15 +103,15 @@ app.listen();
 
 ## all
 
-**Propósito:** registra una ruta que matchea con todos los métodos HTTP que soporta Arcton — los mismos siete que `get`/`post`/etc. arriba, no un comodín para verbos arbitrarios o no estándar.
+**Propósito:** registra una ruta que responde a todos los métodos HTTP que admite Arcton — los mismos siete de `get`/`post`/etc. de arriba, no un comodín para verbos arbitrarios o no estándar.
 
 **Firma:** idéntica a [`RouteMethod<TProvided>`](#get-post-put-delete-patch-head-options) de arriba — las mismas dos formas de llamada, los mismos genéricos.
 
 **Tipo de retorno:** `ArctonApp<TProvided>`.
 
-**Comportamiento:** registra el mismo handler para `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` y `OPTIONS` en el path dado, en una sola llamada. Útil para delegar un path completo a un handler externo de Request/Response. Ver [Métodos HTTP](../routing/http-methods.mdx#every-method-on-one-path).
+**Comportamiento:** registra el mismo handler para `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` y `OPTIONS` en el path indicado, con una sola llamada. Es útil para delegar un path completo en un handler externo de Request/Response. Ver [Métodos HTTP](../routing/http-methods.mdx#every-method-on-one-path).
 
-**Errores:** comparte un mismo handler entre todos los métodos de ese path — registrar un método específico en el mismo path después (o antes) tira el mismo error de "Duplicate route" que registrar ese método dos veces. Ver [Registration errors](../errors/registration-errors.mdx).
+**Errores:** todos los métodos de ese path comparten un mismo handler — registrar un método específico en el mismo path después (o antes) lanza el mismo error "Duplicate route" que registrar ese método dos veces. Ver [Errores de registro](../errors/registration-errors.mdx).
 
 **Ejemplo**
 
@@ -129,7 +129,7 @@ app.listen();
 
 ## RouteOptions
 
-**Propósito:** el objeto de opciones aceptado por la segunda forma de llamada de `get`/`post`/etc., para rutas que necesitan validación de la request.
+**Propósito:** el objeto de opciones que acepta la segunda forma de llamada de `get`/`post`/etc., para rutas que necesitan validar la request.
 
 **Firma**
 
@@ -169,31 +169,31 @@ interface RouteOptions<Route, TProvided, PSchema, QSchema, BSchema> {
     },
     body: {
       description:
-        "Un Standard Schema que valida el body de la request ya parseado (solo application/json); { schema, optional } para aceptar también una request sin body; o { content, optional } para aceptar exactamente los media types listados, cada uno con su propio schema.",
+        "Un Standard Schema que valida el body de la request ya interpretado (solo application/json); { schema, optional } para aceptar también una request sin body; o { content, optional } para aceptar exactamente los media types listados, cada uno con su propio schema.",
       type: "StandardSchemaV1 | { schema: StandardSchemaV1; optional?: boolean } | { content: Record<string, StandardSchemaV1>; optional?: boolean }",
       default: "undefined",
     },
     response: {
       description:
-        "Qué responde esta ruta, por código de status. Comprueba el tipo que devuelve el handler; no se valida en runtime.",
+        "Qué responde esta ruta, por código de estado. Comprueba el tipo que devuelve el handler; no se valida en tiempo de ejecución.",
       type: "ResponseSchemas",
       default: "undefined",
     },
     detail: {
       description:
-        "Metadata de documentación — operationId, summary, tags, etc.",
+        "Metadatos de documentación — operationId, summary, tags, etc.",
       type: "RouteDetail",
       default: "undefined",
     },
     maxBodySize: {
       description:
-        "Tamaño máximo del body para esta ruta, en bytes. Reemplaza el maxBodySize de listen() para ella, en cualquier dirección. Un body más grande se responde con 413 antes de que corra el handler.",
+        "Tamaño máximo del body para esta ruta, en bytes. Reemplaza para ella el maxBodySize de listen(), tanto para subirlo como para bajarlo. Un body más grande se responde con 413 antes de que se ejecute el handler.",
       type: "number",
       default: "listen()'s maxBodySize",
     },
     middleware: {
       description:
-        "Route middleware, que se ejecuta después de la validación, lo más cerca posible del handler.",
+        "Middleware de ruta, que se ejecuta después de la validación, justo antes del handler.",
       type: "Middleware[]",
       default: "[]",
     },
@@ -204,11 +204,11 @@ interface RouteOptions<Route, TProvided, PSchema, QSchema, BSchema> {
   }}
 />
 
-**Comportamiento:** la validación se ejecuta en el orden params → query → body; el primer fallo corta la cadena de inmediato con un `400`. La salida del schema reemplaza el campo correspondiente de `ctx`. `ctx.body` solo existe (y solo pasa el chequeo de tipos) en una ruta que declara `body`; con `optional: true`, una request sin body se salta la validación y `ctx.body` es `undefined` (tipado `Output | undefined`) — ver [Bodies opcionales](../validation/body.mdx#optional-bodies). Con `content`, solo se aceptan los media types listados (`415` en otro caso) y `ctx.contentType` guarda el que coincidió — ver [Aceptar media types específicos](../validation/body.mdx#accepting-specific-media-types). Ver [Tipos de validación](./validation-types.mdx) y [Errores de validación](../validation/validation-errors.mdx).
+**Comportamiento:** la validación se ejecuta en el orden params → query → body; el primer fallo corta la cadena con un `400`. La salida del schema reemplaza el campo correspondiente de `ctx`. `ctx.body` solo existe (y solo supera la comprobación de tipos) en una ruta que declara `body`; con `optional: true`, una request sin body omite la validación y `ctx.body` es `undefined` (tipado `Output | undefined`) — ver [Bodies opcionales](../validation/body.mdx#optional-bodies). Con `content`, solo se aceptan los media types indicados (`415` en otro caso) y `ctx.contentType` contiene el que coincidió — ver [Aceptar media types específicos](../validation/body.mdx#accepting-specific-media-types). Ver [Tipos de validación](./validation-types.mdx) y [Errores de validación](../validation/validation-errors.mdx).
 
-`params` tiene que encajar con el path: un schema que exige una key para la que el path no tiene segmento es un error de compilación, porque todos los requests recibirían un `400`.
+`params` tiene que encajar con el path: un schema que exige una clave para la que el path no tiene segmento es un error de compilación, porque todas las requests recibirían un `400`.
 
-`response` lo comprueba el compilador: en cuanto declara un status 2xx, el handler tiene que devolver lo que describe alguno de sus schemas, o bien un `Response`, un stream o un `Blob`. `detail` es solo documentación. Ver [`ResponseSchemas`](#responseschemas) y [`RouteDetail`](#routedetail) más abajo. Ninguno de los dos lo lee el pipeline de requests, así que en runtime no se valida ni se quita nada del valor (ver [Response](../fundamentals/response.mdx) para lo que sí determina la respuesta). Ambos se leen a través de [`routesOf()`](#routesof) desde cualquier cosa que documente o inspeccione una app — ver [OpenAPI & Scalar](../integrations/openapi.mdx).
+`response` lo comprueba el compilador: en cuanto declara un status 2xx, el handler tiene que devolver lo que describe alguno de sus schemas, o bien un `Response`, un stream o un `Blob`. `detail` es solo documentación. Ver [`ResponseSchemas`](#responseschemas) y [`RouteDetail`](#routedetail) más abajo. El pipeline de la request no lee ninguno de los dos, así que en tiempo de ejecución no se valida ni se quita nada del valor (ver [Respuesta](../fundamentals/response.mdx) para saber qué determina la respuesta). Cualquier herramienta que documente o inspeccione una app los lee a través de [`routesOf()`](#routesof) — ver [OpenAPI y Scalar](../integrations/openapi.mdx).
 
 **Ejemplo**
 
@@ -239,7 +239,7 @@ import type { StandardSchemaV1 } from "@arcton/core";
 type ResponseSchemas = StandardSchemaV1 | Record<number, StandardSchemaV1>;
 ```
 
-**Comportamiento:** un `StandardSchemaV1` suelto es un atajo para `{ 200: schema }` — ambas formas se distinguen en runtime comprobando la key `'~standard'`, ya que un mapa de status → schema nunca la tiene. En cualquier caso, se normaliza a `Record<number, StandardSchemaV1>` antes de llegar a [`RouteRecord.response`](./openapi.mdx#routerecord). El tipo que devuelve el handler se comprueba contra la salida de los schemas; un mapa sin ningún status 2xx, como `{ 404: schema }`, lo deja sin comprobar. Para un status sin body, usa un schema de `undefined`.
+**Comportamiento:** un único `StandardSchemaV1` es una forma abreviada de `{ 200: schema }` — ambas formas se distinguen en tiempo de ejecución comprobando la clave `'~standard'`, que un mapa de status → schema nunca tiene. En cualquier caso, el valor se normaliza a `Record<number, StandardSchemaV1>` antes de llegar a [`RouteRecord.response`](./openapi.mdx#routerecord). El tipo que devuelve el handler se comprueba contra la salida de los schemas; con un mapa sin ningún status 2xx, como `{ 404: schema }`, no se comprueba. Para un status sin body, usa un schema de `undefined`.
 
 **Ejemplo**
 
@@ -268,7 +268,7 @@ app.listen();
 
 ## `RouteDetail`
 
-**Propósito** — la metadata de documentación que acepta `RouteOptions.detail`.
+**Propósito** — los metadatos de documentación que acepta `RouteOptions.detail`.
 
 **Firma**
 
@@ -293,7 +293,7 @@ interface RouteDetail {
       default: "undefined",
     },
     summary: {
-      description: "Un resumen breve de qué hace la ruta.",
+      description: "Un resumen breve de lo que hace la ruta.",
       type: "string",
       default: "undefined",
     },
@@ -303,12 +303,12 @@ interface RouteDetail {
       default: "undefined",
     },
     tags: {
-      description: "Agrupa esta ruta con otras que comparten un tag.",
+      description: "Agrupa esta ruta con otras que comparten una etiqueta.",
       type: "string[]",
       default: "undefined",
     },
     deprecated: {
-      description: "Marca la ruta como deprecada.",
+      description: "Marca la ruta como obsoleta.",
       type: "boolean",
       default: "undefined",
     },
@@ -320,7 +320,7 @@ interface RouteDetail {
   }}
 />
 
-**Comportamiento:** cada campo es solo documentación — ninguno cambia cómo se matchea, valida o maneja un request. Los cinco primeros se mapean directamente a los campos del mismo nombre de una operación de OpenAPI; `hide` deja la ruta fuera del documento — ver [OpenAPI & Scalar](../integrations/openapi.mdx).
+**Comportamiento:** todos los campos son solo documentación — ninguno cambia cómo se busca la ruta de una request, ni cómo se valida o se maneja. Los cinco primeros corresponden directamente a los campos del mismo nombre de una operación de OpenAPI; `hide`, en cambio, deja la ruta fuera del documento — ver [OpenAPI y Scalar](../integrations/openapi.mdx).
 
 **Ejemplo**
 
@@ -356,13 +356,13 @@ declare function ws<TProvided, Data = undefined>(
 ): ArctonApp<TProvided>;
 ```
 
-**Parámetros:** `path` — se compara exactamente; debe ser estático, sin segmentos `:param`/`*wildcard` (una barra final se normaliza). `handler` — un `WebSocketHandler<Data>`; `Data` se infiere de lo que devuelve `upgrade`.
+**Parámetros:** `path` — debe coincidir exactamente; tiene que ser estático, sin segmentos `:param`/`*wildcard` (la barra final se ignora). `handler` — un `WebSocketHandler<Data>`; `Data` se infiere de lo que devuelve `upgrade`.
 
 **Tipo de retorno:** `ArctonApp<TProvided>`.
 
-**Comportamiento:** las rutas ws se comparan por path exacto y no pasan por middleware, providers ni `onError()`. Controla el acceso en `upgrade`, que corre en el handshake antes de aceptar el socket.
+**Comportamiento:** las rutas ws se buscan por path exacto y no pasan por middleware, providers ni `onError()`. Controla el acceso en `upgrade`, que se ejecuta en el handshake antes de aceptar el socket.
 
-**Errores:** un segmento `:param` o `*wildcard`, un `/` inicial ausente o un `//` lanza una excepción al registrar; un path literal también se rechaza en compilación. Ver [Registration errors](../errors/registration-errors.mdx#websocket-paths) y [WebSockets](../routing/websockets.mdx) para la guía completa.
+**Errores:** un segmento `:param` o `*wildcard`, la falta de la `/` inicial o un `//` lanzan un error al registrar la ruta; si el path es un literal, también se rechaza al compilar. Ver [Errores de registro](../errors/registration-errors.mdx#websocket-paths) y [WebSockets](../routing/websockets.mdx) para la guía completa.
 
 **`WebSocketHandler<Data>`**
 
@@ -394,7 +394,7 @@ interface WebSocketConnection<Data = undefined> {
 }
 ```
 
-- `origins` — orígenes de navegador que pueden abrir el socket; cualquier otro recibe un `403` antes de que corra `upgrade`. Un handshake sin header `Origin` no se verifica.
+- `origins` — orígenes de navegador que pueden abrir el socket; cualquier otro recibe un `403` antes de que se ejecute `upgrade`. Un handshake sin header `Origin` no se comprueba.
 - `upgrade` — el valor devuelto pasa a ser `ws.data`. Lanza un error `Http.*` o devuelve un `Response` para rechazar la conexión con ese status; cualquier otro error lanzado es un `500`.
 
 **Ejemplo**
@@ -415,7 +415,7 @@ app.listen();
 
 ## use
 
-**Propósito:** registra middleware global, middleware con scope, o monta un [module](../routing/modules.mdx). Tres overloads, distinguidos por los argumentos que se pasan.
+**Propósito:** registra middleware global o middleware con scope, o monta un [módulo](../routing/modules.mdx). Tiene tres sobrecargas, que se distinguen por los argumentos que pasas.
 
 **Firma**
 
@@ -430,17 +430,17 @@ declare function use<TProvided>(
 declare function use<TProvided, M>(app: ArctonApp<M>): ArctonApp<TProvided>;
 ```
 
-**Parámetros:** `middleware` — una función [`Middleware`](./middleware-types.mdx#middleware). `scope` — una ruta estática; el middleware solo se aplica a las rutas en esa ruta o debajo de ella. `app` — otra instancia de `ArctonApp` para montar como module.
+**Parámetros:** `middleware` — una función [`Middleware`](./middleware-types.mdx#middleware). `scope` — un path estático; el middleware solo se aplica a las rutas que están en ese path o por debajo de él. `app` — otra instancia de `ArctonApp` para montar como módulo.
 
 **Tipo de retorno:** `ArctonApp<TProvided>`.
 
 **Comportamiento:**
 
 - `use(middleware)` registra middleware global — ver [Middleware global](../middleware/global.mdx).
-- `use(scope, middleware)` se selecciona por ruta en el momento del registro, comparando el path propio de la ruta contra `scope` — ver [Middleware con scope](../middleware/scoped.mdx).
-- `use(module)` fusiona el árbol de rutas ya construido del module dentro del árbol de esta app, en el momento del registro — ver [Modules](../routing/modules.mdx).
+- `use(scope, middleware)` se decide para cada ruta al registrarla, comparando su path con `scope` — ver [Middleware con scope](../middleware/scoped.mdx).
+- `use(module)` incorpora el árbol de rutas ya construido del módulo al árbol de esta app, en el momento del registro — ver [Módulos](../routing/modules.mdx).
 
-**Errores:** un argumento objeto que no sea un `ArctonApp` lanza `use() expects a middleware function, a (scope, middleware) pair, or an Arcton app to mount`. Un `scope` no estático lanza el mismo error de "must be a static path" que un `ArctonConfig.prefix` no estático. Ver [Errores de registro](../errors/registration-errors.mdx).
+**Errores:** un argumento de tipo objeto que no sea un `ArctonApp` lanza `use() expects a middleware function, a (scope, middleware) pair, or an Arcton app to mount`. Un `scope` no estático lanza el mismo error "must be a static path" que un `ArctonConfig.prefix` no estático. Ver [Errores de registro](../errors/registration-errors.mdx).
 
 **Ejemplo**
 
@@ -467,7 +467,7 @@ app.listen();
 
 ## provide
 
-**Propósito:** compone contexto tipado sobre `ctx`, de forma plana, para cada middleware y handler registrado después.
+**Propósito:** agrega contexto tipado directamente en `ctx` para todos los middleware y handlers registrados después.
 
 **Firma**
 
@@ -481,13 +481,13 @@ declare function provide<
 >(fn: ProvideFn<TProvided, R>): ArctonApp<TProvided & R>;
 ```
 
-**Parámetros:** `fn` — una [`ProvideFn`](./middleware-types.mdx#providefn) que devuelve el objeto a fusionar sobre `ctx`.
+**Parámetros:** `fn` — una [`ProvideFn`](./middleware-types.mdx#providefn) que devuelve el objeto que se fusiona con `ctx`.
 
-**Tipo de retorno:** `ArctonApp<TProvided & R>` — la app, con su tipo de contexto provisto ampliado por `R`.
+**Tipo de retorno:** `ArctonApp<TProvided & R>` — la app, con el tipo de su contexto ampliado con `R`.
 
 **Comportamiento:** ver [Providers](../providers/overview.mdx) para la guía completa.
 
-**Errores:** volver a proveer una key que ya está en `TProvided`, o una de `request`/`params`/`query`/`response`/`body`/`contentType`, es un error de compilación (vía [`ReservedKeys`](./middleware-types.mdx#reservedkeys)) — no lanza una excepción en runtime.
+**Errores:** volver a agregar una clave que ya está en `TProvided`, o una de `request`/`params`/`query`/`response`/`body`/`contentType`, es un error de compilación (mediante [`ReservedKeys`](./middleware-types.mdx#reservedkeys)) — no lanza un error en tiempo de ejecución.
 
 **Ejemplo**
 
@@ -505,7 +505,7 @@ app.listen();
 
 ## parser
 
-**Propósito:** registra un body parser personalizado para un media type exacto.
+**Propósito:** registra un parser del body personalizado para un media type exacto.
 
 **Firma**
 
@@ -518,11 +518,11 @@ declare function parser<TProvided>(
 ): ArctonApp<TProvided>;
 ```
 
-**Parámetros:** `mediaType` — se compara sin distinguir mayúsculas de minúsculas, ignorando parámetros como `; charset=`. `parser` — un [`BodyParser`](./validation-types.mdx#bodyparser).
+**Parámetros:** `mediaType` — se compara sin distinguir mayúsculas de minúsculas e ignorando parámetros como `; charset=`. `parser` — un [`BodyParser`](./validation-types.mdx#bodyparser).
 
 **Tipo de retorno:** `ArctonApp<TProvided>`.
 
-**Comportamiento:** reemplaza un parser incorporado para el mismo media type, si existe uno. Registrar el mismo media type de nuevo reemplaza al parser anterior — es una tabla plana sin orden ni semántica de snapshot, a diferencia de `use()`/`provide()`. Solo se consulta para una ruta que declara un schema `body`, y registrar un parser no hace que una ruta acepte su media type — hay que listarlo en `body.content`. Ver [Body parsers](../validation/body-parsers.mdx).
+**Comportamiento:** reemplaza el parser incorporado para el mismo media type, si existe. Volver a registrar el mismo media type reemplaza el parser anterior — es una tabla simple, en la que el orden no importa y no se guarda una copia fija al registrar cada ruta, a diferencia de `use()`/`provide()`. Solo se consulta en las rutas que declaran un schema de `body`, y registrar un parser no hace que una ruta acepte su media type — hay que indicarlo en `body.content`. Ver [Parsers del body](../validation/body-parsers.mdx).
 
 **Ejemplo**
 
@@ -541,7 +541,7 @@ app.listen();
 
 ## onError
 
-**Propósito:** registra un handler para un error que de otro modo quedaría sin capturar — de un provider, un middleware, la validación, o el propio handler de la ruta.
+**Propósito:** registra un handler para los errores que de otro modo quedarían sin capturar — de un provider, un middleware, la validación o el propio handler de la ruta.
 
 **Firma**
 
@@ -562,7 +562,7 @@ declare function onError<TProvided>(
 
 **Tipo de retorno:** `ArctonApp<TProvided>`.
 
-**Comportamiento:** solo un handler a la vez — una llamada posterior reemplaza a la anterior — y solo se consulta el de la instancia cuyo propio `listen()` termina sirviendo el request; uno registrado en un módulo montado con `use()` no tiene ningún efecto. Devolver un valor o una `Response` maneja el error; no devolver nada lo declina, y se aplica el comportamiento por defecto de Arcton (`400`/`413`/`415` para un `ValidationError`, un body demasiado grande o un `Content-Type` de body no soportado; en cualquier otro caso el error se propaga al adapter). `ctx.response.status` usa `500` por defecto (`400`/`413`/`415` para esos errores de request) si el handler no asigna uno, sin sobrescribir un status que algún paso ya haya asignado antes del throw. Si el propio handler lanza un error, ese error se propaga de la misma forma en que lo haría un error no capturado sin ningún handler registrado. Sin `onError()`, un error no capturado se sigue propagando al adapter del runtime tal como describe [Errores no capturados](../errors/uncaught-errors.mdx) — esto es opt-in. Ver [Global error handler](../errors/global-error-handler.mdx) para la guía completa.
+**Comportamiento:** solo hay un handler a la vez — una llamada posterior reemplaza a la anterior — y solo se consulta el de la instancia cuyo `listen()` atiende la request; uno registrado en un módulo montado con `use()` no tiene ningún efecto. Si devuelve un valor o un `Response`, el error queda resuelto; si no devuelve nada, se aplica el comportamiento por defecto de Arcton (`400`/`413`/`415` para un `ValidationError`, un body demasiado grande o un `Content-Type` de body no soportado; en cualquier otro caso el error se propaga al adaptador). `ctx.response.status` es `500` por defecto (`400`/`413`/`415` para esos errores de la request) si el handler no asigna otro, y no sobrescribe un status que algún paso haya asignado antes de que se lanzara el error. Si el propio handler lanza un error, ese error se propaga igual que un error no capturado cuando no hay ningún handler registrado. `onError()` es opcional: sin él, un error no capturado se sigue propagando al adaptador del runtime tal como se describe en [Errores no capturados](../errors/uncaught-errors.mdx). Ver [Manejador global de errores](../errors/global-error-handler.mdx) para la guía completa.
 
 **Ejemplo**
 
@@ -602,11 +602,11 @@ import type { ArctonListenOptions, RuntimeServer } from "@arcton/core";
 declare function listen(options?: ArctonListenOptions): RuntimeServer;
 ```
 
-**Comportamiento:** ver [`listen()`](./listen.mdx) para la referencia completa, incluyendo el `RuntimeServer` devuelto.
+**Comportamiento:** ver [`listen()`](./listen.mdx) para la referencia completa, que incluye el `RuntimeServer` devuelto.
 
 ## `routesOf()`
 
-**Propósito:** la vista de solo lectura de cada ruta registrada en una app — los schemas y la metadata que declaró cada una, y su path final (con prefijo). Lo que permite que un paquete fuera de `@arcton/core` — [`@arcton/openapi`](./openapi.mdx), o cualquier otra cosa que documente o inspeccione una app — vea los contratos de las rutas sin que la app exponga directamente su router o su pipeline.
+**Propósito:** la vista de solo lectura de cada ruta registrada en una app — los schemas y los metadatos que declaró cada una, y su path final (con prefijo). Es lo que permite que un paquete externo a `@arcton/core` — [`@arcton/openapi`](./openapi.mdx), o cualquier otro que documente o inspeccione una app — vea los contratos de las rutas sin que la app exponga directamente su router o su pipeline.
 
 **Firma**
 
@@ -620,9 +620,9 @@ declare function routesOf<T>(app: ArctonApp<T>): readonly RouteRecord[];
 
 **Tipo de retorno:** `readonly RouteRecord[]` — ver [`RouteRecord`](./openapi.mdx#routerecord).
 
-**Comportamiento:** un record por cada método bajo el que se registró una ruta — `app.all()` produce siete, nunca un record de "cualquier método" — en el orden de registro, cada uno con su path final (con todo prefijo de montaje ya aplicado). Los records propios de un module se incluyen una vez que se monta con `use()`, con el mismo prefijo que su árbol de rutas; llamar a `routesOf()` sobre el module mismo sigue devolviendo sus records solo con su propio prefijo, sin verse afectado por dónde termine montándose. Una ruta `ws()` no produce ningún record, al no tener contrato que describir. Las respuestas que da un middleware `openapi()` nunca se incluyen, así que un documento nunca se documenta a sí mismo.
+**Comportamiento:** un registro por cada método con el que se registró una ruta — `app.all()` produce siete, nunca uno de "cualquier método" — en el orden en que se registraron, cada uno con su path final (con todos los prefijos de montaje ya aplicados). Los registros de un módulo se incluyen una vez montado con `use()`, con el mismo prefijo que su árbol de rutas; llamar a `routesOf()` con el propio módulo sigue devolviendo sus registros solo con su prefijo, sin importar dónde se monte después. Una ruta `ws()` no produce ningún registro, porque no tiene un contrato que describir. Las respuestas que da un middleware `openapi()` nunca se incluyen, así que un documento nunca se documenta a sí mismo.
 
-**Errores:** lanza `routesOf() expects an Arcton app` para cualquier cosa que no sea una.
+**Errores:** lanza `routesOf() expects an Arcton app` para cualquier valor que no sea una app.
 
 **Ejemplo**
 
@@ -654,4 +654,4 @@ type HttpMethod =
   "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | "HEAD" | "OPTIONS";
 ```
 
-**Comportamiento:** se usa en cualquier lugar donde un método necesite nombrarse fuera de llamar directamente a `app.get`/`app.post`/etc. — por ejemplo, el header `Allow` en una respuesta `405` lista los `HttpMethod` que sí soporta la ruta encontrada. Ver [Métodos HTTP](../routing/http-methods.mdx).
+**Comportamiento:** se usa siempre que hay que nombrar un método sin llamar directamente a `app.get`/`app.post`/etc. — por ejemplo, el header `Allow` de una respuesta `405` enumera los `HttpMethod` que sí admite la ruta que coincide. Ver [Métodos HTTP](../routing/http-methods.mdx).

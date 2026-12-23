@@ -1,36 +1,30 @@
 ---
-title: Architecture Overview
-description: Cómo fluye un request de Arcton desde el runtime, pasando por el adapter, el router y el pipeline, hasta tu handler.
+title: Vista previa de la arquitectura
+description: Cómo viaja una request de Arcton desde el runtime hasta tu handler, pasando por el adaptador, el router y el pipeline.
 ---
 
 Una aplicación de Arcton tiene cuatro capas. Esta página es el mapa; cada
-capa tiene una página más profunda bajo
+capa tiene una página más detallada en
 [Arquitectura](../architecture/overview.mdx).
 
-```text
-        Bun  /  Node.js                    el runtime
-               │
-        RuntimeAdapter                     @arcton/adapter-bun | @arcton/adapter-node
-               │  Request
-               ▼
-          route tree                       matchea method + pathname
-               │  handler + params
-               ▼
-        pipeline (steps)                   middleware · providers · validation
-               │  valor retornado
-               ▼
-       response mapping                    valor → Response
-```
+<Flow
+  steps={[
+    { name: "Bun / Node.js", note: "el runtime" },
+    { name: "RuntimeAdapter", note: "@arcton/adapter-bun | @arcton/adapter-node" },
+    { name: "árbol de rutas", note: "busca el método y el pathname" },
+    { name: "pipeline", note: "middleware · providers · validación" },
+    { name: "mapeo de la respuesta", note: "valor → Response" },
+  ]}
+/>
 
-## El adapter es dueño del runtime
+## El adaptador se encarga del runtime
 
-`listen()` le entrega al adapter una función estilo `fetch` y una lista de
-rutas WebSocket. El adapter levanta un servidor real, convierte lo que sea
-que use el runtime en un `Request` estándar, y escribe de vuelta el
-`Response`.
+`listen()` le entrega al adaptador una función al estilo de `fetch` y una lista
+de rutas WebSocket. El adaptador inicia un servidor real, convierte lo que use
+el runtime en un `Request` estándar y escribe de vuelta el `Response`.
 
 Como ese es todo el contrato, la misma aplicación corre en Bun o en Node.js
-cambiando una sola opción:
+con solo cambiar una opción:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -43,64 +37,69 @@ app.get("/", () => ({ ok: true }));
 app.listen({ adapter: nodeAdapter });
 ```
 
-## El router matchea paths
+## El router busca la ruta que coincide
 
-Las rutas se guardan en un árbol. Cada nodo tiene un map de hijos
-estáticos más un slot dinámico y un slot wildcard, así que seguir un path
-es una serie de búsquedas directas en vez de un escaneo sobre una lista de
-patrones.
+Las rutas se guardan en un árbol. Cada nodo tiene un mapa de hijos estáticos,
+un hueco dinámico y un hueco wildcard, así que recorrer un path es una serie de
+búsquedas directas en lugar de un recorrido por una lista de patrones.
 
-El matching prueba estático, después dinámico, después wildcard, y hace
-backtracking cuando una rama llega a un callejón sin salida. Ver
-[Precedence](../routing/precedence.mdx) para lo que eso significa cuando
-escribes rutas que se solapan, y [Router](../architecture/router.mdx) para
-por qué el árbol tiene esta forma.
+La búsqueda prueba primero lo estático, después lo dinámico y por último el
+wildcard, y retrocede (backtracking) cuando una rama no lleva a ninguna parte.
+Consulta [Precedencia de rutas](../routing/precedence.mdx) para ver qué implica
+esto cuando escribes rutas que se solapan, y
+[El router por dentro](../architecture/router.mdx) para saber por qué el árbol
+tiene esta forma.
 
-## El pipeline se resuelve cuando te registras
+## El pipeline se resuelve al registrar la ruta
 
 Cuando registras una ruta, Arcton captura el middleware y los providers que
 existen en ese momento y guarda la cadena ya terminada junto con la ruta.
-Nada se vuelve a resolver por request, y ninguna búsqueda en tiempo de
-request puede cambiar qué middleware corre una ruta.
+Nada se vuelve a resolver en cada request, y ninguna búsqueda durante la request
+puede cambiar qué middleware ejecuta una ruta.
 
 El orden dentro de esa cadena siempre es:
 
-```text
-global middleware → validation → route middleware → handler
-```
+<Flow
+  steps={[
+    { name: "middleware global", after: "después de next()" },
+    { name: "validación" },
+    { name: "middleware de ruta", after: "después de next()" },
+    { name: "handler" },
+  ]}
+/>
 
-con cada middleware envolviendo al siguiente, así que el código posterior a
-`next()` se desenrolla en orden inverso. Ver
-[Execution order](../middleware/execution-order.mdx).
+Cada middleware envuelve al siguiente, así que el código posterior a `next()`
+se ejecuta en orden inverso. Consulta
+[Orden de ejecución](../middleware/execution-order.mdx).
 
-## Las respuestas se mapean a partir de valores
+## Las respuestas se obtienen a partir de valores
 
-Lo que sea que el handler retorne se mapea a un `Response`: objetos a
-JSON, strings a texto, tipos binarios a `application/octet-stream`, un
-`Response` directo sin tocar. `ctx.response` lleva el status y los headers
-acumulados en el camino. Ver [Response](../fundamentals/response.mdx).
+Lo que devuelve el handler se convierte en un `Response`: los objetos en JSON,
+los strings en texto y los tipos binarios en `application/octet-stream`; un
+`Response` pasa sin cambios. `ctx.response` lleva el status y los headers
+acumulados por el camino. Consulta [Respuesta](../fundamentals/response.mdx).
 
 ## Los módulos se fusionan en un solo árbol
 
-`app.use(module)` injerta el árbol de rutas de un módulo en el árbol del
-padre en tiempo de registro, combinando prefixes y envolviendo los
-handlers montados con el middleware del padre. Después de montar hay un
-solo árbol y una sola búsqueda por request, sin importar cómo se organizó
-la aplicación en el código fuente.
+`app.use(module)` injerta el árbol de rutas de un módulo en el del padre en el
+momento del registro: combina los prefijos y envuelve los handlers montados con
+el middleware del padre. Una vez montado, hay un solo árbol y una sola búsqueda
+por request, sin importar cómo esté organizada la aplicación en el código
+fuente.
 
-Ver [Modules](../routing/modules.mdx) y
-[Module composition](../architecture/module-composition.mdx).
+Consulta [Módulos](../routing/modules.mdx) y
+[Composición de módulos](../architecture/module-composition.mdx).
 
 ## Paquetes
 
-| Paquete                | Rol                                                              |
+| Paquete                | Función                                                          |
 | ---------------------- | ---------------------------------------------------------------- |
-| `@arcton/core`         | `Arcton()`, routing, pipeline, mapeo de respuestas               |
-| `@arcton/contracts`    | los tipos que comparten ambos lados, re-exportados por core      |
-| `@arcton/adapter-bun`  | sirve sobre Bun                                                  |
-| `@arcton/adapter-node` | sirve sobre Node.js                                              |
+| `@arcton/core`         | `Arcton()`, enrutamiento, pipeline y mapeo de la respuesta       |
+| `@arcton/contracts`    | los tipos que comparten ambos lados, reexportados por el núcleo  |
+| `@arcton/adapter-bun`  | sirve la aplicación en Bun                                       |
+| `@arcton/adapter-node` | sirve la aplicación en Node.js                                   |
 | `@arcton/cors`         | middleware de CORS                                               |
-| `@arcton/logger`       | middleware de logging de requests                                |
-| `@arcton/openapi`      | documento OpenAPI y página de docs de tus rutas                  |
-| `arcton`               | el CLI que scaffoldea un proyecto                                |
-| `create-arcton`        | el mismo scaffolder, para `bun create arcton`                    |
+| `@arcton/logger`       | middleware de registro de logs de las requests                   |
+| `@arcton/openapi`      | documento OpenAPI y página de documentación de tus rutas         |
+| `arcton`               | la CLI que genera un proyecto                                    |
+| `create-arcton`        | el mismo generador de proyectos, para `bun create arcton`        |

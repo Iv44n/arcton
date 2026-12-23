@@ -1,12 +1,12 @@
 ---
 title: OpenAPI
-description: La factory openapi() y sus opciones, de @arcton/openapi.
+description: La función openapi() y sus opciones, de @arcton/openapi.
 ---
 
 ## Resumen
 
-Sirve un documento OpenAPI 3.1 y una UI de Scalar que lo lee, generados a
-partir de `params`/`query`/`body`/`response`/`detail` propios de cada ruta:
+Sirve un documento OpenAPI 3.1 y una interfaz de Scalar que lo lee, generados
+a partir de los `params`/`query`/`body`/`response`/`detail` de cada ruta:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -21,13 +21,13 @@ app.use(openapi({ info: { title: "API", version: "1.0.0" } }));
 app.listen();
 ```
 
-Ver [OpenAPI & Scalar](../integrations/openapi.mdx) para la guía orientada
-al uso.
+Consulta [OpenAPI y Scalar](../integrations/openapi.mdx) para ver la guía
+práctica.
 
 ## `openapi()`
 
-**Propósito** — construye el middleware que sirve el documento y la página
-de Scalar. Se registra con `app.use()`.
+**Propósito** — crea el middleware que sirve el documento y la página de
+Scalar. Se registra con `app.use()`.
 
 **Firma**
 
@@ -39,27 +39,26 @@ function openapi(options: OpenAPIOptions): RouteAwareMiddleware;
 
 **Parámetros**
 
-| Parámetro | Tipo             | Descripción                                            |
-| --------- | ---------------- | ------------------------------------------------------ |
-| `options` | `OpenAPIOptions` | Requerido — como mínimo, `info`. Ver abajo cada campo. |
+| Parámetro | Tipo             | Descripción                                                               |
+| --------- | ---------------- | ------------------------------------------------------------------------- |
+| `options` | `OpenAPIOptions` | Obligatorio; como mínimo, `info`. Todos los campos se detallan más abajo. |
 
 **Tipo de retorno** — un [`RouteAwareMiddleware`](#routeawaremiddleware).
 
-**Comportamiento** — responde los requests `GET` al documento
-(`document.path`, por defecto `/openapi.json`) y, salvo que se pase
-`docs: false`, a una página de Scalar (`docs.path`, por defecto `/docs`) que
-carga el documento por URL en vez de embeber una segunda copia. Todo otro
-request sigue a `next()`. El documento se construye una sola vez, en el
-primer request que lo pide — con todos los modules ya montados — y nunca por
-request. Corre en orden de registro como cualquier middleware, así que uno
-registrado después de un middleware de autenticación queda protegido por él.
+**Comportamiento** — responde a las requests `GET` al documento
+(`document.path`, por defecto `/openapi.json`) y, salvo que se pase `docs:
+false`, a una página de Scalar (`docs.path`, por defecto `/docs`) que carga el
+documento por URL en vez de incrustar una segunda copia. Todas las demás
+requests continúan con `next()`. El documento se construye una sola vez, en la
+primera request que lo pide y con todos los módulos ya montados, nunca en cada
+request. Se ejecuta en orden de registro como cualquier middleware, así que si
+se registra después de un middleware de autenticación queda protegido por él.
 
-**Errores** — no hay error de registro: una ruta en alguno de los mismos
-paths queda tapada si `openapi()` se registró antes que ella, y responde con
+**Errores** — no hay error de registro: una ruta en uno de esos mismos paths
+queda oculta si `openapi()` se registró antes que ella, y responde con
 normalidad si se registró después. Usar `openapi()` en cualquier lugar que no
-sea `app.use()` (el middleware propio de una ruta, por ejemplo) lanza
-`openapi() must be registered with app.use()` en el primer request al
-documento.
+sea `app.use()` (por ejemplo, en el middleware de una ruta) lanza `openapi()
+must be registered with app.use()` en la primera request al documento.
 
 **Ejemplo**
 
@@ -102,25 +101,25 @@ interface OpenAPIOptions extends DocumentOptions {
 
 **Campos**
 
-| Campo           | Tipo                     | Default           | Descripción                                                                                                                                       |
-| --------------- | ------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `info`          | `OpenAPIInfo`            | —                 | Requerido — ver [`DocumentOptions`](#documentoptions).                                                                                            |
-| `servers`       | `object[]`               | —                 | Ver [`DocumentOptions`](#documentoptions).                                                                                                        |
-| `tags`          | `object[]`               | —                 | Ver [`DocumentOptions`](#documentoptions).                                                                                                        |
-| `security`      | `object[]`               | —                 | Ver [`DocumentOptions`](#documentoptions).                                                                                                        |
-| `document.path` | `string`                 | `'/openapi.json'` | Dónde se sirve el documento en sí.                                                                                                                |
-| `docs`          | `ScalarOptions \| false` | `{}`              | Las opciones propias de Scalar — ver [`ScalarOptions`](#scalaroptions) — más `path` (default `'/docs'`). `false` sirve solo el documento, sin UI. |
+| Campo           | Tipo                     | Por defecto       | Descripción                                                                                                                                        |
+| --------------- | ------------------------ | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `info`          | `OpenAPIInfo`            | —                 | Obligatorio. Ver [`DocumentOptions`](#documentoptions).                                                                                            |
+| `servers`       | `object[]`               | —                 | Ver [`DocumentOptions`](#documentoptions).                                                                                                         |
+| `tags`          | `object[]`               | —                 | Ver [`DocumentOptions`](#documentoptions).                                                                                                         |
+| `security`      | `object[]`               | —                 | Ver [`DocumentOptions`](#documentoptions).                                                                                                         |
+| `document.path` | `string`                 | `'/openapi.json'` | Dónde se sirve el propio documento.                                                                                                                |
+| `docs`          | `ScalarOptions \| false` | `{}`              | Las opciones de Scalar (ver [`ScalarOptions`](#scalaroptions)), más `path` (por defecto `'/docs'`). `false` sirve solo el documento, sin interfaz. |
 
 **Comportamiento** — `document` y `docs` se mantienen separados de
-`info`/`servers`/`tags`/`security` a propósito: un lado describe la API, el
-otro describe la UI que la lee. Ver [Configurar los
+`info`/`servers`/`tags`/`security` a propósito: un lado describe la API y el
+otro, la interfaz que la lee. Consulta [Configurar los
 paths](../integrations/openapi.mdx#configuring-the-paths) y [Configurar
 Scalar](../integrations/openapi.mdx#configuring-scalar).
 
 ## `OpenAPIInfo`
 
-**Propósito** — el objeto `info` del documento — el único campo requerido
-de `OpenAPIOptions`.
+**Propósito** — el objeto `info` del documento, el único campo obligatorio de
+`OpenAPIOptions`.
 
 **Firma**
 
@@ -135,21 +134,20 @@ interface OpenAPIInfo {
 
 **Campos**
 
-| Campo         | Tipo     | Descripción                                                                                                                       |
-| ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `title`       | `string` | El nombre de la API.                                                                                                              |
-| `version`     | `string` | La versión propia de la API — no está relacionada con la versión del spec de OpenAPI (`3.1.0`, siempre asignada automáticamente). |
-| `description` | `string` | Opcional.                                                                                                                         |
+| Campo         | Tipo     | Descripción                                                                                                                        |
+| ------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | `string` | El nombre de la API.                                                                                                               |
+| `version`     | `string` | La versión de tu API. No está relacionada con la versión de la especificación OpenAPI (`3.1.0`, siempre asignada automáticamente). |
+| `description` | `string` | Opcional.                                                                                                                          |
 
 **Comportamiento** — cualquier otro campo de `info` de OpenAPI
-(`termsOfService`, `contact`, `license`, ...) se acepta a través del index
-signature y se pasa directo al documento, sin validar.
+(`termsOfService`, `contact`, `license`, ...) se acepta mediante la firma de
+índice y se pasa directamente al documento, sin validar.
 
 ## `DocumentOptions`
 
-**Propósito** — los campos a nivel de documento que extiende
-`OpenAPIOptions`; también lo que recibe [`buildDocument()`](#builddocument)
-por sí mismo.
+**Propósito** — los campos a nivel de documento que extiende `OpenAPIOptions`;
+también es lo que recibe directamente [`buildDocument()`](#builddocument).
 
 **Firma**
 
@@ -164,21 +162,20 @@ interface DocumentOptions {
 
 **Campos**
 
-| Campo      | Tipo          | Descripción                                                       |
-| ---------- | ------------- | ----------------------------------------------------------------- |
-| `info`     | `OpenAPIInfo` | Ver [`OpenAPIInfo`](#openapiinfo).                                |
-| `servers`  | `object[]`    | Server Objects de OpenAPI, pasados tal cual se dan.               |
-| `tags`     | `object[]`    | Tag Objects de OpenAPI, pasados tal cual se dan.                  |
-| `security` | `object[]`    | Security Requirement Objects de OpenAPI, pasados tal cual se dan. |
+| Campo      | Tipo          | Descripción                                                        |
+| ---------- | ------------- | ------------------------------------------------------------------ |
+| `info`     | `OpenAPIInfo` | Ver [`OpenAPIInfo`](#openapiinfo).                                 |
+| `servers`  | `object[]`    | Server Objects de OpenAPI, que se pasan sin cambios.               |
+| `tags`     | `object[]`    | Tag Objects de OpenAPI, que se pasan sin cambios.                  |
+| `security` | `object[]`    | Security Requirement Objects de OpenAPI, que se pasan sin cambios. |
 
-**Comportamiento** — `servers`/`tags`/`security` se copian al documento tal
-cual cuando están presentes, y se omiten por completo en caso contrario —
-ninguno de los tres tiene un valor por defecto.
+**Comportamiento** — `servers`/`tags`/`security` se copian sin cambios en el
+documento cuando están presentes y, si no, se omiten por completo. Ninguno de
+los tres tiene un valor por defecto.
 
 ## `ScalarOptions`
 
-**Propósito** — la configuración propia de Scalar, bajo
-`OpenAPIOptions.docs`.
+**Propósito** — la configuración de Scalar, dentro de `OpenAPIOptions.docs`.
 
 **Firma**
 
@@ -193,25 +190,25 @@ interface ScalarOptions {
 
 **Campos**
 
-| Campo           | Tipo     | Default                  | Descripción                                                                                                                                                                                        |
-| --------------- | -------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pageTitle`     | `string` | `'Scalar API Reference'` | El `<title>` de la página `/docs`.                                                                                                                                                                 |
-| `cdn`           | `string` | jsDelivr                 | Desde dónde se carga el bundle de JS de Scalar — asígnalo para apuntar a un build self-hosted.                                                                                                     |
-| `version`       | `string` | `'1.78.1'`               | La versión exacta de `@scalar/api-reference` que se carga desde jsDelivr, p. ej. `'1.79.0'`; el default lo fija cada release de `@arcton/openapi`. No se puede combinar con `cdn`; cualquier cosa que no sea una versión exacta lanza un error al llamar a `openapi()`. |
-| `configuration` | `object` | `{}`                     | El objeto de configuración propio de Scalar (theme, sidebar, auth, ...) — ver la [documentación de configuración de Scalar](https://guides.scalar.com/scalar/scalar-api-references/configuration). |
+| Campo           | Tipo     | Por defecto              | Descripción                                                                                                                                                                                                                                                                     |
+| --------------- | -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pageTitle`     | `string` | `'Scalar API Reference'` | El `<title>` de la página `/docs`.                                                                                                                                                                                                                                              |
+| `cdn`           | `string` | jsDelivr                 | Desde dónde se carga el bundle de JS de Scalar. Cámbialo para apuntar a un build alojado por ti.                                                                                                                                                                                |
+| `version`       | `string` | `'1.78.1'`               | La versión exacta de `@scalar/api-reference` que se carga desde jsDelivr, p. ej. `'1.79.0'`; cada versión de `@arcton/openapi` fija el valor por defecto. No se puede combinar con `cdn`; cualquier valor que no sea una versión exacta lanza un error al llamar a `openapi()`. |
+| `configuration` | `object` | `{}`                     | El objeto de configuración de Scalar (tema, barra lateral, autenticación, ...). Ver la [documentación de configuración de Scalar](https://guides.scalar.com/scalar/scalar-api-references/configuration).                                                                        |
 
-**Comportamiento** — `configuration.url` siempre se asigna automáticamente,
-a partir de `OpenAPIOptions.document.path` — la página lee el documento por
-URL, así que nunca embebe una segunda copia. Cualquier `url` pasado en
-`configuration` se sobrescribe.
+**Comportamiento** — `configuration.url` siempre se asigna automáticamente a
+partir de `OpenAPIOptions.document.path`: la página lee el documento por URL,
+así que nunca incrusta una segunda copia. Si pasas una `url` en
+`configuration`, se sobrescribe.
 
 ## `buildDocument()`
 
 **Propósito** — la función de más bajo nivel que `openapi()` llama
-internamente: convierte un conjunto de route records directamente en un
-objeto de documento OpenAPI, sin integración HTTP. Útil para escribir el
-documento a un archivo en build time, o para testear qué produce un
-conjunto de rutas sin levantar un servidor.
+internamente: convierte un conjunto de registros de ruta directamente en un
+objeto de documento OpenAPI, sin integración HTTP. Es útil para escribir el
+documento en un archivo al compilar o para probar qué produce un conjunto de
+rutas sin iniciar un servidor.
 
 **Firma**
 
@@ -226,10 +223,10 @@ function buildDocument(
 
 **Parámetros**
 
-| Parámetro | Tipo                     | Descripción                                                               |
-| --------- | ------------------------ | ------------------------------------------------------------------------- |
-| `records` | `readonly RouteRecord[]` | Típicamente el resultado de [`routesOf(app)`](./arcton-app.mdx#routesof). |
-| `options` | `DocumentOptions`        | Ver [`DocumentOptions`](#documentoptions) arriba.                         |
+| Parámetro | Tipo                     | Descripción                                                                |
+| --------- | ------------------------ | -------------------------------------------------------------------------- |
+| `records` | `readonly RouteRecord[]` | Normalmente, el resultado de [`routesOf(app)`](./arcton-app.mdx#routesof). |
+| `options` | `DocumentOptions`        | Ver [`DocumentOptions`](#documentoptions) más arriba.                      |
 
 **Tipo de retorno** — un documento OpenAPI 3.1 plano, serializable a JSON.
 
@@ -252,11 +249,11 @@ await Bun.write("openapi.json", JSON.stringify(document, null, 2));
 
 ## `RouteRecord`
 
-**Propósito** — lo que declaró una ruta, guardado junto al árbol de rutas
-para que sobreviva después del registro — el árbol en sí solo guarda
-handlers ya compuestos. Se lee a través de
-[`routesOf(app)`](./arcton-app.mdx#routesof); es también lo que recibe el
-lo que lee un [`RouteAwareMiddleware`](#routeawaremiddleware).
+**Propósito** — lo que declaró una ruta, guardado junto al árbol de rutas para
+que siga disponible después de registrarla, ya que el árbol solo guarda
+handlers ya compuestos. Se lee con
+[`routesOf(app)`](./arcton-app.mdx#routesof); también es lo que lee un
+[`RouteAwareMiddleware`](#routeawaremiddleware).
 
 **Firma**
 
@@ -278,19 +275,20 @@ interface RouteRecord {
 
 **Campos**
 
-| Campo                   | Tipo                               | Descripción                                                                                                                                                                  |
-| ----------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `method`                | `HttpMethod`                       | Un método concreto — `app.all()` produce un record por cada método que registra, nunca un record de "cualquier método".                                                      |
-| `path`                  | `string`                           | El path final de la ruta, con todo prefijo de montaje ya aplicado.                                                                                                           |
-| `params`/`query`/`body` | `StandardSchemaV1`                 | Las instancias de schema originales, no una forma convertida — ver [`StandardSchemaV1`](./validation-types.mdx#standardschemav1).                                            |
-| `bodyContent`           | `Record<string, StandardSchemaV1>` | Se define en lugar de `body` cuando la ruta lista los media types que acepta (keys en minúsculas, sin parámetros). Cada uno pasa a ser una entrada de `requestBody.content`. |
-| `bodyOptional`          | `boolean`                          | `true` cuando la ruta acepta una request sin body — su `requestBody` se documenta sin `required`.                                                                            |
-| `response`              | `Record<number, StandardSchemaV1>` | Normalizado desde `RouteOptions.response` — siempre indexado por status, incluso cuando se dio un schema suelto.                                                             |
-| `detail`                | `RouteDetail`                      | Ver [`RouteDetail`](./arcton-app.mdx#routedetail).                                                                                                                           |
+| Campo                   | Tipo                               | Descripción                                                                                                                                                                      |
+| ----------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `method`                | `HttpMethod`                       | Un método concreto. `app.all()` produce un registro por cada método que registra, nunca uno de "cualquier método".                                                               |
+| `path`                  | `string`                           | El path final de la ruta, con todos los prefijos de montaje ya aplicados.                                                                                                        |
+| `params`/`query`/`body` | `StandardSchemaV1`                 | Las instancias originales de los schemas, no una versión convertida. Ver [`StandardSchemaV1`](./validation-types.mdx#standardschemav1).                                          |
+| `bodyContent`           | `Record<string, StandardSchemaV1>` | Se define en lugar de `body` cuando la ruta enumera los media types que acepta (claves en minúsculas, sin parámetros). Cada uno pasa a ser una entrada de `requestBody.content`. |
+| `bodyOptional`          | `boolean`                          | `true` cuando la ruta acepta una request sin body; su `requestBody` se documenta sin `required`.                                                                                 |
+| `response`              | `Record<number, StandardSchemaV1>` | Normalizado a partir de `RouteOptions.response`. Siempre está indexado por status, incluso cuando se indicó un schema suelto.                                                    |
+| `detail`                | `RouteDetail`                      | Ver [`RouteDetail`](./arcton-app.mdx#routedetail).                                                                                                                               |
 
-**Comportamiento** — una ruta `ws()` no produce ningún record, al no tener
-contrato que describir. Ver [`routesOf()`](./arcton-app.mdx#routesof) para
-cómo se componen los records entre modules montados.
+**Comportamiento** — una ruta `ws()` no produce ningún registro, porque no
+tiene un contrato que describir. Consulta
+[`routesOf()`](./arcton-app.mdx#routesof) para ver cómo se componen los
+registros entre módulos montados.
 
 ## `RouteAwareMiddleware`
 
@@ -306,7 +304,7 @@ interface RouteAwareMiddleware extends Middleware {
 ```
 
 **Comportamiento** — cuando se pasa a `use()` (con scope o sin él), la app
-llama a `bindRoutes` una sola vez con un lector de su propio
-`RouteRecord[]`. El lector es vivo, así que llamarlo en tiempo de request ve
-todo module montado hasta ese momento; `@arcton/core` nunca necesita saber
-qué paquete hay del otro lado.
+llama a `bindRoutes` una sola vez con una función que lee sus propios
+`RouteRecord[]`. La lectura siempre está actualizada, así que al llamarla
+durante una request ve todos los módulos montados hasta ese momento;
+`@arcton/core` nunca necesita saber qué paquete hay al otro lado.

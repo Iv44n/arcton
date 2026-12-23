@@ -1,18 +1,18 @@
 ---
-title: Params y Query
-description: Valida los params de ruta y los query strings con un esquema y lee el resultado transformado desde `ctx`.
+title: Params y query
+description: Valida los params de ruta y el query string con un schema y lee el resultado convertido desde `ctx`.
 ---
 
-Sin un esquema, `ctx.params` viene del literal de ruta y `ctx.query` es
-`Record<string, string>` — ver [Context](../fundamentals/context.mdx),
+Sin un schema, `ctx.params` viene del literal de la ruta y `ctx.query` es
+`Record<string, string>`; consulta [Contexto](../fundamentals/context.mdx),
 [Parámetros de ruta](../routing/path-parameters.mdx) y
-[Parámetros de query](../routing/query-parameters.mdx). Declarar un esquema de
-`params` o `query` reemplaza el que sea con el output propio del esquema, coerciones
-incluidas.
+[Parámetros de query](../routing/query-parameters.mdx). Declarar un schema de
+`params` o de `query` reemplaza el valor correspondiente con la salida del propio
+schema, conversiones incluidas.
 
 ## Params
 
-Los params de ruta siempre llegan como strings — un esquema de `params` es la forma
+Los params de ruta siempre llegan como strings; un schema de `params` es la forma
 de convertir `:id` en algo más útil:
 
 ```ts
@@ -31,13 +31,14 @@ app.get("/users/:id", {
 app.listen();
 ```
 
-`ctx.params.id` está tipado y valuado como `number`, así que las operaciones
-aritméticas sobre él simplemente funcionan.
+`ctx.params.id` es un `number` tanto en el tipo como en el valor, así que puedes
+hacer operaciones aritméticas con él directamente.
 
 ## Query
 
-Los valores de query también son strings, y a menudo opcionales — un esquema de
-query es donde conviertes `?limit=10` en un number real con un default real:
+Los valores de la query también son strings, y a menudo opcionales. En un schema de
+query es donde conviertes `?limit=10` en un número de verdad, con un valor por
+defecto de verdad:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -56,12 +57,12 @@ app.get("/search", {
 app.listen();
 ```
 
-`limit` se mantiene como `number | undefined` porque es opcional — el fallback con
-`??` pasa en el handler.
+`limit` sigue siendo `number | undefined` porque es opcional; el valor por defecto
+se aplica en el handler con `??`.
 
 ## Orden
 
 Cuando una ruta declara ambos, `params` se valida antes que `query`, y cualquiera de
-los dos puede cortar la cadena con `400` antes de que corra el otro — ver
-[Descripción general de validación](./overview.mdx) y
+los dos puede cortar la cadena con un `400` antes de que se ejecute el otro; consulta
+[Visión general de la validación](./overview.mdx) y
 [Errores de validación](./validation-errors.mdx).

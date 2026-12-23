@@ -1,12 +1,12 @@
 ---
-title: Route Precedence
-description: Qué ruta gana cuando varias podrían matchear, cómo funciona el backtracking, y por qué un método que no coincide corta la búsqueda.
+title: Precedencia de rutas
+description: Qué ruta gana cuando varias podrían coincidir, cómo funciona el retroceso (backtracking) y por qué un método que no coincide detiene la búsqueda.
 ---
 
-Cuando más de una ruta podría matchear un request, Arcton sigue dos
-reglas: **static gana a dynamic gana a wildcard**, aplicadas un segmento
-a la vez, con backtracking cuando una rama llega a un callejón sin
-salida.
+Cuando más de una ruta podría coincidir con una request, Arcton sigue dos
+reglas: **lo estático gana a lo dinámico, y lo dinámico gana al wildcard**,
+segmento a segmento, con retroceso (backtracking) cuando una rama llega a un
+callejón sin salida.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -20,38 +20,41 @@ app.get("/users/*path", (ctx) => `anything else: ${ctx.params.path}`);
 app.listen();
 ```
 
-| Request            | Gana           | Por qué                                                 |
-| ------------------ | -------------- | ------------------------------------------------------- |
-| `GET /users/me`    | `/users/me`    | primero se prueba un segmento static                    |
-| `GET /users/42`    | `/users/:id`   | no hay static `42`, así que se lo lleva el slot dynamic |
-| `GET /users/a/b/c` | `/users/*path` | más segmentos de los que `:id` puede contener           |
+| Request            | Gana           | Por qué                                                       |
+| ------------------ | -------------- | ------------------------------------------------------------- |
+| `GET /users/me`    | `/users/me`    | primero se prueba el segmento estático                        |
+| `GET /users/42`    | `/users/:id`   | no hay un `42` estático, así que lo captura el hueco dinámico |
+| `GET /users/a/b/c` | `/users/*path` | hay más segmentos de los que `:id` puede contener             |
 
 El orden de registro no importa. Mover `/users/me` al final del archivo
-no cambia nada — la precedencia es una propiedad del path, no de cuándo
+no cambia nada: la precedencia es una propiedad del path, no de cuándo
 lo escribiste.
 
-## El matching recorre el path
+## La búsqueda recorre el path
 
-Arcton guarda las rutas en un árbol, un nodo por segmento. En cada nodo
-prueba primero el hijo static, después el slot dynamic, después el slot
-wildcard.
+Arcton guarda las rutas en un árbol, con un nodo por segmento. En cada nodo
+prueba primero el hijo estático, después el hueco dinámico y por último el
+hueco wildcard.
 
-Para `GET /users/42` contra las rutas de arriba:
+Para `GET /users/42` con las rutas anteriores:
 
-```text
-/users/42
-  ├─ "users"  → existe un hijo static         ✓ desciende
-  └─ "42"     → ¿hijo static "me"?            ✗
-               ¿slot dynamic ":id"?           ✓ captura id="42", desciende
-               el nodo tiene un handler GET   ✓ match
-```
+<Flow
+  enter="GET /users/42"
+  leave="/users/:id"
+  steps={[
+    { name: "'users'", note: "existe un hijo estático con ese texto: desciende" },
+    { name: "'42' = 'me'?", note: "el único hijo estático tiene otro texto", miss: true },
+    { name: "'42' → :id", note: "el hueco dinámico captura id = '42'" },
+    { name: "GET", note: "el nodo tiene un handler para el método" },
+  ]}
+/>
 
-## Backtracking
+## Retroceso (backtracking)
 
-Si una rama matchea por un tiempo y después llega a un callejón sin
-salida, Arcton retrocede y prueba el siguiente slot en el punto donde
-todavía tenía opciones, descartando los parámetros que esa rama
-abandonada haya capturado.
+Si una rama coincide durante un tramo y después llega a un callejón sin
+salida, Arcton retrocede y prueba el siguiente hueco en el punto donde
+todavía tenía opciones, descartando los parámetros que haya capturado la
+rama abandonada.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -66,19 +69,19 @@ app.listen();
 
 | Request      | Resultado                                                                    |
 | ------------ | ---------------------------------------------------------------------------- |
-| `GET /a/x/c` | `deep: x` — la rama dynamic llega hasta `c` y matchea                        |
-| `GET /a/x/y` | `rest: x/y` — `y` no es `c`, así que el matching retrocede hacia el wildcard |
+| `GET /a/x/c` | `deep: x` — la rama dinámica llega hasta `c` y coincide                      |
+| `GET /a/x/y` | `rest: x/y` — `y` no es `c`, así que la búsqueda retrocede hasta el wildcard |
 
 La `b` capturada al entrar en la rama abandonada se descarta, así que el
-handler que finalmente corre nunca ve un parámetro de un path que no
-matcheó.
+handler que finalmente se ejecuta nunca ve un parámetro de un path que no
+coincidió.
 
 ## Un método que no coincide termina la búsqueda
 
-El backtracking aplica a _paths_, no a métodos. Una vez que el matching
-llega a un nodo que tiene handlers, ese nodo responde — con el handler
-para este método si lo tiene, y con `405` si no lo tiene. Arcton no
-sigue buscando otro patrón de path que resulte soportar el método.
+El retroceso se aplica a los _paths_, no a los métodos. Una vez que la
+búsqueda llega a un nodo que tiene handlers, ese nodo responde: con el
+handler para este método si lo tiene, y con `405` si no. Arcton no sigue
+buscando otro patrón de path que admita el método.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -97,16 +100,16 @@ app.listen();
 | `POST /users/42` | `200`                  |
 | `POST /users/me` | `405` con `Allow: GET` |
 
-`POST /users/me` llega al nodo `/users/me`, que solo responde `GET`, así
-que retorna `405` — aunque `/users/:id` hubiera aceptado el `POST`.
+`POST /users/me` llega al nodo `/users/me`, que solo responde a `GET`, así
+que devuelve `405`, aunque `/users/:id` habría aceptado el `POST`.
 
 <Callout>
-  El path más específico que matchea es el que responde. Si un path static
-  debería aceptar los mismos métodos que la ruta dynamic de al lado, registra
-  esos métodos también en el path static.
+  Responde el path más específico que coincide. Si un path estático debería
+  aceptar los mismos métodos que la ruta dinámica que tiene al lado, registra
+  esos métodos también en el path estático.
 </Callout>
 
-Haciendo que el ejemplo de arriba responda a ambos:
+Para que el ejemplo anterior responda a ambos:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -120,17 +123,17 @@ app.post("/users/:id", (ctx) => `updated ${ctx.params.id}`);
 app.listen();
 ```
 
-## Ningún match
+## Sin coincidencias
 
-Cuando ningún path del árbol matchea, la respuesta es `404` con un body
-JSON `{ code: 'NOT_FOUND', message: 'Not Found' }` — ver
-[HTTP errors](../api/http-errors.mdx). El middleware global igual corre
-sobre ella, que es como los headers de logging y CORS llegan a esas
-respuestas — ver [Global middleware](../middleware/global.mdx).
+Cuando ningún path del árbol coincide, la respuesta es `404` con un body
+JSON `{ code: 'NOT_FOUND', message: 'Not Found' }`; consulta
+[Errores HTTP](../api/http-errors.mdx). El middleware global se ejecuta
+igualmente sobre ella, y así es como los logs y los headers de CORS llegan
+a esas respuestas; consulta [Middleware global](../middleware/global.mdx).
 
 ## Los wildcards necesitan algo que capturar
 
-Un wildcard matchea uno o más segmentos, nunca cero:
+Un wildcard coincide con uno o más segmentos, nunca con cero:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -144,4 +147,4 @@ app.listen();
 ```
 
 Sin esa primera ruta, `GET /files` sería un `404`, porque `*path` no
-tiene nada que capturar.
+tendría nada que capturar.

@@ -48,29 +48,16 @@ and you change exactly the routes below it.
 
 For a matched route:
 
-```text
-       request
-          │
-          ▼
-   ┌─ match path + method ───────────────┐
-   │                                     │
-   ▼                                     │
-global middleware      (in registration order, outermost first)
-   │                                     │
-   ▼                                     │
-validation             (params → query → body)
-   │                                     │
-   ▼                                     │
-route middleware       (in the order written, innermost)
-   │                                     │
-   ▼                                     │
-handler                                  │
-   │                                     │
-   └─ unwind: route mw → global mw ──────┘
-          │
-          ▼
-   response mapping
-```
+<Flow
+  leave="Response mapping"
+  steps={[
+    { name: "match", note: "path and method" },
+    { name: "global middleware", note: "in registration order, outermost first", after: "last to finish" },
+    { name: "validation", note: "params → query → body" },
+    { name: "route middleware", note: "in the order written, innermost", after: "first to finish" },
+    { name: "handler" },
+  ]}
+/>
 
 Seen in code:
 

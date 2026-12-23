@@ -1,9 +1,9 @@
 ---
-title: Opciones de Listen
-description: Configura el puerto, hostname, adapter y la etiqueta de entorno que se pasan a app.listen().
+title: Opciones de listen
+description: Configura el puerto, el hostname, el adaptador y la etiqueta de entorno que se pasan a app.listen().
 ---
 
-## Levantar un servidor
+## Arrancar un servidor
 
 `app.listen()` recibe un objeto de opciones opcional y devuelve un
 `ArctonServer`:
@@ -28,7 +28,7 @@ Todos los campos son opcionales:
       default: "3000",
     },
     hostname: {
-      description: "Hostname al que hacer bind.",
+      description: "Hostname en el que escuchar.",
       type: "string",
     },
     adapter: {
@@ -43,27 +43,27 @@ Todos los campos son opcionales:
     },
     maxBodySize: {
       description:
-        "Tamaño máximo del body del request, en bytes, para toda ruta que no defina su propio maxBodySize. Un body más grande se responde con 413.",
+        "Tamaño máximo del body de la request, en bytes, para toda ruta que no defina su propio maxBodySize. Un body más grande se responde con 413.",
       type: "number",
       default: "134217728 (128MB)",
     },
     gracefulShutdown: {
       description:
-        "Drena las requests en curso al recibir SIGTERM/SIGINT antes de salir — ver Apagado elegante más abajo.",
+        "Al recibir SIGTERM/SIGINT, espera a que terminen las requests en curso antes de salir. Consulta Apagado ordenado más abajo.",
       type: "boolean",
       default: "true",
     },
     shutdownTimeout: {
       description:
-        "Tiempo máximo (ms) a esperar por requests en curso antes de forzar el cierre.",
+        "Tiempo máximo (ms) de espera para las requests en curso antes de forzar el cierre.",
       type: "number",
       default: "10000",
     },
   }}
 />
 
-Llamar a `app.listen()` sin argumentos arranca en el puerto 3000 usando el
-adapter de Bun:
+Llamar a `app.listen()` sin argumentos arranca en el puerto 3000 con el
+adaptador de Bun:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -78,7 +78,7 @@ app.listen();
 ## Elegir un puerto libre
 
 Pasar `port: 0` le pide al sistema operativo un puerto libre en vez de uno
-fijo. Lee el puerto real desde el servidor que te devuelve:
+fijo. Lee el puerto real en el servidor devuelto:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -95,13 +95,13 @@ console.log(server.url); // e.g. http://localhost:54231/
 server.stop();
 ```
 
-Este es exactamente el patrón que se usa para testear una app real de punta a
-punta — consulta [Resumen de testing](../testing/overview.mdx).
+Este es exactamente el patrón que se usa para probar una app real de extremo
+a extremo; consulta [Pruebas](../testing/overview.mdx).
 
-## Elegir un adapter
+## Elegir un adaptador
 
 `adapter` selecciona qué runtime sirve la app. El valor por defecto es
-`bunAdapter`. Pasa `nodeAdapter` para correr sobre Node.js en su lugar:
+`bunAdapter`. Para ejecutar la app en Node.js, pasa `nodeAdapter`:
 
 ```ts
 import { nodeAdapter } from "@arcton/adapter-node";
@@ -114,17 +114,16 @@ app.get("/", () => "Hello, Arcton!");
 app.listen({ adapter: nodeAdapter });
 ```
 
-Consulta [Adapters](../api/adapters.mdx) para saber qué es un adapter, y
-[Soporte de runtime](../introduction/runtime-support.mdx) para las
-diferencias concretas entre los dos adapters que vienen incluidos.
+Consulta [Adaptadores](../api/adapters.mdx) para saber qué es un adaptador, y
+[Runtimes compatibles](../introduction/runtime-support.mdx) para ver las
+diferencias concretas entre los dos adaptadores incluidos.
 
 ## El banner de inicio y el servidor devuelto
 
-`listen()` imprime un banner de inicio — la
-versión de Arcton, el nombre y la versión del runtime, la etiqueta de
-entorno y la URL en la que está escuchando. La opción `env` controla
-solamente esa etiqueta; consulta [Entorno](./environment.mdx) para los
-detalles.
+`listen()` imprime un banner de inicio con la versión de Arcton, el nombre y
+la versión del runtime, la etiqueta de entorno y la URL en la que está
+escuchando. La opción `env` controla solo esa etiqueta; consulta
+[Entorno](./environment.mdx) para ver los detalles.
 
 Devuelve un `ArctonServer`, un `RuntimeServer` que además se puede liberar con `await using`:
 
@@ -140,8 +139,8 @@ interface ArctonServer extends RuntimeServer {
 }
 ```
 
-`stop()` devuelve una promesa en los dos adapters incluidos. Se resuelve cuando
-terminaron las requests en curso:
+`stop()` devuelve una promesa en los dos adaptadores incluidos. Se resuelve
+cuando han terminado las requests en curso:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -171,17 +170,17 @@ app.get("/", () => "Hello, Arcton!");
 } // detenido aquí
 ```
 
-Consulta [listen()](../api/listen.mdx) para la referencia completa de la
+Consulta [listen()](../api/listen.mdx) para ver la referencia completa de la
 API.
 
-## Apagado elegante
+## Apagado ordenado [#graceful-shutdown]
 
-Por defecto, `listen()` drena el servidor al recibir `SIGTERM`/`SIGINT` en
-vez de dejar la terminación en manos del comportamiento por defecto del
-runtime: deja de aceptar conexiones nuevas, espera a que las requests en
-curso terminen (hasta `shutdownTimeout`, 10 segundos por defecto), y luego
-sale del proceso. Si una request sigue en curso una vez agotado el timeout,
-las conexiones activas se cierran a la fuerza en su lugar.
+Por defecto, al recibir `SIGTERM`/`SIGINT`, `listen()` apaga el servidor de
+forma ordenada en vez de dejar la terminación en manos del comportamiento por
+defecto del runtime: deja de aceptar conexiones nuevas, espera a que terminen
+las requests en curso (hasta `shutdownTimeout`, 10 segundos por defecto) y
+luego sale del proceso. Si alguna request sigue en curso cuando se agota ese
+tiempo, las conexiones activas se cierran a la fuerza.
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -193,12 +192,12 @@ app.get("/", () => "Hello, Arcton!");
 app.listen({ shutdownTimeout: 5000 });
 ```
 
-`gracefulShutdown` está pensado para aplicaciones donde Arcton es dueño del
-ciclo de vida del proceso — al recibir la señal, llama a `process.exit()`,
-que termina _todo_ el proceso, no solo este servidor. Ponlo en `false`
-cuando la aplicación anfitriona maneja las señales del proceso por su
-cuenta (por ejemplo, Arcton incrustado dentro de un proceso más grande, o
-un runtime donde las señales del sistema operativo no tienen sentido):
+`gracefulShutdown` está pensado para aplicaciones donde Arcton controla el
+ciclo de vida del proceso: al recibir la señal, llama a `process.exit()`, que
+termina _todo_ el proceso, no solo este servidor. Ponlo en `false` cuando la
+aplicación anfitriona maneje las señales del proceso por su cuenta (por
+ejemplo, si Arcton está integrado en un proceso más grande, o en un runtime
+donde las señales del sistema operativo no tienen sentido):
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -208,5 +207,5 @@ const app = Arcton();
 app.listen({ gracefulShutdown: false });
 ```
 
-Una segunda `SIGTERM`/`SIGINT` recibida mientras ya se está apagando se
-ignora — no inicia un segundo drenaje concurrente.
+Una segunda señal `SIGTERM`/`SIGINT` recibida durante el apagado se ignora: no
+inicia un segundo apagado en paralelo.

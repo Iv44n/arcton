@@ -6,20 +6,15 @@ description: How an Arcton request flows from the runtime through the adapter, t
 An Arcton application has four layers. This page is the map; each layer has a
 deeper page under [Architecture](../architecture/overview.mdx).
 
-```text
-        Bun  /  Node.js                    the runtime
-               │
-        RuntimeAdapter                     @arcton/adapter-bun | @arcton/adapter-node
-               │  Request
-               ▼
-          route tree                       match method + pathname
-               │  handler + params
-               ▼
-        pipeline (steps)                   middleware · providers · validation
-               │  returned value
-               ▼
-       response mapping                    value → Response
-```
+<Flow
+  steps={[
+    { name: "Bun / Node.js", note: "the runtime" },
+    { name: "RuntimeAdapter", note: "@arcton/adapter-bun | @arcton/adapter-node" },
+    { name: "route tree", note: "matches method and pathname" },
+    { name: "pipeline", note: "middleware · providers · validation" },
+    { name: "response mapping", note: "value → Response" },
+  ]}
+/>
 
 ## The adapter owns the runtime
 
@@ -61,9 +56,14 @@ a route runs.
 
 The order inside that chain is always:
 
-```text
-global middleware → validation → route middleware → handler
-```
+<Flow
+  steps={[
+    { name: "global middleware", after: "after next()" },
+    { name: "validation" },
+    { name: "route middleware", after: "after next()" },
+    { name: "handler" },
+  ]}
+/>
 
 with each middleware wrapping the next, so post-`next()` code unwinds in
 reverse. See [Execution order](../middleware/execution-order.mdx).

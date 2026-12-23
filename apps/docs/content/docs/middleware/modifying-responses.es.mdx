@@ -1,11 +1,11 @@
 ---
-title: Modifying Responses
-description: Asignar headers y status desde el middleware, reemplazar el body después de next(), y cuándo la respuesta se vuelve final.
+title: Modificar respuestas
+description: Asignar headers y status desde el middleware, reemplazar el body después de next() y cuándo la respuesta pasa a ser definitiva.
 ---
 
-`ctx.response` lleva el status y los headers que se van a usar para la
-respuesta. El middleware puede leerlo y cambiarlo a la entrada y a la
-salida:
+`ctx.response` contiene el status y los headers que se van a usar en la
+respuesta. El middleware puede leerlos y cambiarlos tanto a la entrada como
+a la salida:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -46,14 +46,14 @@ app.listen();
 ```
 
 Los cambios de headers funcionan tanto antes como después de
-`await next()`, y ambos envían las cookies de arriba. Asignar un
-header que el handler también asigna hace que gane la escritura más
-tardía, así que un middleware que corre después de `next()` puede
-sobrescribir al handler.
+`await next()`, y en ambos casos se envían las cookies de arriba. Si asignas
+un header que el handler también asigna, prevalece la última escritura, así
+que un middleware que se ejecuta después de `next()` puede sobrescribir lo
+que hizo el handler.
 
 ## Status
 
-Asigna `ctx.response.status` antes de que el body se produzca — en el
+Asigna `ctx.response.status` antes de que se produzca el body — en el
 handler, o en un middleware antes de `await next()`:
 
 ```ts
@@ -73,14 +73,14 @@ app.listen();
 
 <Callout type="warn">
   El status queda fijo una vez que se produce el body de la respuesta. Asignar
-  `ctx.response.status` después de `await next()` tira un `TypeError`. Para
-  cambiar un status a la salida, retorna un valor nuevo o un `Response` en su
-  lugar — mira abajo.
+  `ctx.response.status` después de `await next()` lanza un `TypeError`. Para
+  cambiar el status a la salida, devuelve un valor nuevo o un `Response`, como
+  se muestra más abajo.
 </Callout>
 
 ## Reemplazar el body después de next()
 
-Retornar un valor después de `await next()` reemplaza el body. Los
+Devolver un valor después de `await next()` reemplaza el body. Los
 headers y el status acumulados hasta ese momento se conservan:
 
 ```ts
@@ -101,8 +101,8 @@ app.listen();
 
 El cliente recibe el objeto envoltorio.
 
-Para reemplazar también el status, retorna un `Response`. Gana sin
-condiciones — no se fusiona ningún header de `ctx.response`:
+Para reemplazar también el status, devuelve un `Response`. Este prevalece por
+completo: no se fusiona ningún header de `ctx.response`:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -130,8 +130,8 @@ app.listen();
 
 ## Cortar la cadena
 
-Retornar un valor **sin** llamar a `next()` responde el request de
-inmediato, y nada más de la cadena corre:
+Devolver un valor **sin** llamar a `next()` responde la request de
+inmediato, y no se ejecuta nada más de la cadena:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -151,8 +151,8 @@ app.get("/private", () => ({ secret: true }));
 app.listen();
 ```
 
-Un corte de cadena también puede retornar un valor simple, que se
-mapea de la misma forma que el valor de retorno de un handler:
+Al cortar la cadena también puedes devolver un valor simple, que se
+mapea igual que el valor que devuelve un handler:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -195,7 +195,7 @@ app.listen();
 
 ## Ejemplo completo
 
-Timing, un request id y cookies juntos:
+Medición de tiempo, un id de request y cookies, todo junto:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -226,5 +226,5 @@ app.get("/", (ctx) => {
 app.listen();
 ```
 
-Para ver cómo un valor retornado se convierte en un `Response`, mira
-[Response](../fundamentals/response.mdx).
+Para ver cómo un valor devuelto se convierte en un `Response`, consulta
+[Respuesta](../fundamentals/response.mdx).

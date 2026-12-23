@@ -1,11 +1,11 @@
 ---
-title: Testing de middleware
-description: Testea un Middleware de forma aislada con un ctx armado a mano y un next falso.
+title: Probar middleware
+description: Prueba un Middleware de forma aislada con un ctx construido a mano y un next falso.
 ---
 
-Un [`Middleware`](../api/middleware-types.mdx) no es más que una función `(ctx, next) => ...`. Eso significa que se puede testear directamente, sin servidor ni ruta: se arma un `ctx` mínimo a mano, se le pasa un `next` falso, y se verifica qué hizo el middleware.
+Un [`Middleware`](../api/middleware-types.mdx) no es más que una función `(ctx, next) => ...`. Eso significa que puedes probarlo directamente, sin servidor ni ruta: construye a mano un `ctx` mínimo, pásale un `next` falso y verifica qué hizo el middleware.
 
-## Un helper `makeCtx`
+## Una función auxiliar `makeCtx`
 
 ```ts
 import type { Context } from "@arcton/core";
@@ -20,9 +20,9 @@ function makeCtx(request: Request): Context {
 }
 ```
 
-Esto construye el `Context` mínimo que necesita un middleware: el `request` entrante, `params`/`query` vacíos, y un `response` nuevo con `Headers` vacíos. Se puede reutilizar para cualquier middleware bajo test, no solo uno específico de tu app.
+Esto construye el `Context` mínimo que necesita un middleware: el `request` entrante, `params`/`query` vacíos y un `response` nuevo con `Headers` vacíos. Reutilízala con cualquier middleware que quieras probar, no solo con los específicos de tu app.
 
-## Testeando un middleware que llama a `next()`
+## Probar un middleware que llama a `next()`
 
 ```ts
 import { expect, test } from "bun:test";
@@ -54,9 +54,9 @@ test("cors adds Access-Control-Allow-Origin for an allowed origin", async () => 
 });
 ```
 
-## Testeando un middleware que corta la cadena
+## Probar un middleware que corta la cadena
 
-Un middleware que devuelve un valor sin llamar a `next()` corta la cadena del pipeline. Hay que verificar que `next` nunca se llamó e inspeccionar el valor devuelto directamente:
+Un middleware que devuelve un valor sin llamar a `next()` corta la cadena del pipeline. Verifica que `next` nunca se llamó e inspecciona directamente el valor devuelto:
 
 ```ts
 import { expect, test } from "bun:test";
@@ -95,9 +95,9 @@ test("a real preflight short-circuits with a 204 Response", async () => {
 });
 ```
 
-## Testeando tu propio middleware
+## Probar tu propio middleware
 
-La misma técnica aplica a cualquier middleware que escribas, no solo a uno incluido en el framework:
+La misma técnica sirve para cualquier middleware que escribas, no solo para los incluidos:
 
 ```ts
 import { expect, test } from "bun:test";
@@ -130,4 +130,4 @@ test("withRequestId sets a header before calling next", async () => {
 });
 ```
 
-`Context` se importa como tipo desde `@arcton/core`. Esto testea la función de middleware de forma aislada, desacoplada del routing y del resto del pipeline — para un test de punta a punta que corre un middleware como parte de un request real, ver [Testing routes](./testing-routes.mdx).
+`Context` se importa como tipo desde `@arcton/core`. Esto prueba la función de middleware de forma aislada, desacoplada del enrutamiento y del resto del pipeline. Para una prueba de extremo a extremo que ejecute un middleware como parte de una request real, consulta [Probar rutas](./testing-routes.mdx).

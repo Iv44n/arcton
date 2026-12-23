@@ -1,129 +1,127 @@
 ---
 title: Pipeline
-description: Por qué middleware, providers y validation comparten una única secuencia ordenada, y por qué cada ruta guarda su propia copia de ella.
+description: Por qué middleware, providers y validación comparten una única secuencia ordenada, y por qué cada ruta guarda su propia copia de ella.
 ---
 
-Todo lo que pasa entre matchear una ruta y llamar a su handler es una
-sola lista de steps. Hay tres tipos:
+Todo lo que ocurre entre encontrar la ruta que coincide y llamar a su
+handler es una sola lista de pasos. Hay tres tipos:
 
-| Step       | Comportamiento                                                                  |
-| ---------- | ------------------------------------------------------------------------------- |
-| middleware | onion completo: recibe `next`, puede cortar la cadena, corre código a la salida |
-| provider   | fusiona su resultado en el context y continúa, sin `next` propio                |
-| validation | valida params, query y body, reemplazándolos con la salida validada             |
+| Paso       | Comportamiento                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------ |
+| middleware | modelo de cebolla completo: recibe `next`, puede cortar la cadena, ejecuta código al salir |
+| provider   | fusiona su resultado con el contexto y continúa, sin un `next` propio                      |
+| validación | valida params, query y body, y los reemplaza por la salida validada                        |
 
-Viven en una única secuencia en orden de registro. Cuando se registra una
-ruta, esa secuencia se compila en una sola función que corre los steps en
+Viven en una única secuencia, en orden de registro. Cuando se registra una
+ruta, esa secuencia se compila en una sola función que ejecuta los pasos en
 ese orden.
 
 ## Por qué una sola secuencia
 
-La alternativa es una fase por cada cosa: correr todos los providers,
-después todas las validations, después todo el middleware. Eso se ve
-bien en un diagrama y está mal en la práctica, porque un provider
-seguido depende de algo que hizo un middleware, o de algo que hizo
-otro provider.
+La alternativa es una fase por cada tarea: ejecutar todos los providers,
+después todas las validaciones y después todo el middleware. Eso queda
+bien en un diagrama y falla en la práctica, porque un provider a menudo
+depende de algo que hizo un middleware, o de algo que hizo otro provider.
 
-Mantener una sola lista significa que el orden en que escribiste algo
-es el orden en que corre. También significa que hay exactamente una
-regla que aprender en vez de una tabla de precedencia entre distintas
-cosas.
+Mantener una sola lista significa que el orden en que escribiste es el
+orden en que se ejecuta. También significa que hay exactamente una regla
+que aprender, en vez de una tabla de precedencia entre tareas.
 
-Los tres tipos de step igual difieren donde tienen que hacerlo: un
-provider no tiene `next` porque "correr el resto de la cadena" no es
-una decisión que le corresponda tomar — esa distinción es toda la
-diferencia entre [providers y middleware](../providers/providers-vs-middleware.mdx).
+Los tres tipos de paso siguen siendo distintos donde deben serlo: un
+provider no tiene `next` porque "ejecutar el resto de la cadena" no es una
+decisión que le corresponda. Esa distinción es toda la diferencia entre
+[providers y middleware](../providers/providers-vs-middleware.mdx).
 
-## Por qué la secuencia se saca como snapshot por ruta
+## Por qué cada ruta guarda una copia fija de la secuencia
 
-Cuando se registra una ruta, la lista actual de steps se compone con el
-handler, desde el handler hacia afuera, en una sola función. Esa función
-es lo que guarda la ruta. Los requests nunca leen una lista compartida y
+Cuando se registra una ruta, la lista actual de pasos se compone con el
+handler, desde el handler hacia fuera, en una sola función. Esa función es
+lo que guarda la ruta. Las requests nunca leen una lista compartida y
 mutable.
 
-Esto es lo que hace que el orden de registro tenga sentido: una ruta
-corre los steps que existían cuando se creó, y nada registrado después
-puede alcanzarla. La alternativa — leer una lista en vivo en tiempo de
-request — significaría que una llamada a `use()` al final de un
-archivo cambiaría silenciosamente rutas del principio, y rompería la
-correspondencia con el sistema de tipos.
+Esto es lo que da sentido al orden de registro: una ruta ejecuta los pasos
+que existían cuando se creó, y nada registrado después puede alcanzarla.
+La alternativa, leer una lista viva en cada request, significaría que una
+llamada a `use()` al final de un archivo cambiaría silenciosamente las
+rutas del principio, y rompería la correspondencia con el sistema de
+tipos.
 
-Esa correspondencia es la ganancia real. `ctx` se tipa a partir de los
-providers registrados antes del handler, y esos son exactamente los
-providers que corren, porque la acumulación a nivel de tipos y la
-cadena compilada salen de la misma secuencia leída de la misma manera. No
-hay ninguna aproximación conservadora de ningún lado.
+Esa correspondencia es el verdadero beneficio. `ctx` se tipa a partir de
+los providers registrados antes del handler, y esos son exactamente los
+providers que se ejecutan, porque la acumulación a nivel de tipos y la
+cadena compilada salen de la misma secuencia, leída de la misma manera. No
+hay ninguna aproximación conservadora en ninguno de los dos lados.
 
-De este snapshot se siguen dos consecuencias:
+De esta copia fija se derivan dos consecuencias:
 
 - Los scopes de path se resuelven aquí, no en el router. Cuando se
-  registra una ruta, se conserva el middleware con scope bajo cuyo
-  path está esa ruta, y se descarta el resto. El matcher nunca se
-  entera de que los scopes existen — ver [Router](./router.mdx).
-- Una ruta sin ningún step directamente se salta el pipeline y llama
-  al handler, así que una ruta simple no cuesta más que la función que
-  envuelve.
+  registra una ruta, se conserva el middleware con scope cuyo path la
+  abarca y se descarta el resto. La búsqueda de la ruta nunca se entera de
+  que los scopes existen; consulta
+  [El router por dentro](./router.mdx).
+- Una ruta sin ningún paso se salta el pipeline por completo y llama
+  directamente al handler, así que una ruta simple no cuesta más que la
+  función que envuelve.
 
-## Dónde se ubica la validation
+## Dónde se ubica la validación
 
-La validation se inserta después de los steps globales y antes del
+La validación se inserta después de los pasos globales y antes del
 middleware de ruta. Esa posición es deliberada:
 
-- El middleware global corre primero, así que las cosas transversales
-  como CORS y logging aplican incluso a requests que fallan la
-  validation.
-- El middleware de ruta corre después, así que ve los valores ya
-  validados y convertidos — un middleware de ruta que lee `ctx.body`
-  recibe el body ya parseado y tipado, no uno crudo.
+- El middleware global se ejecuta primero, así que las tareas
+  transversales como CORS y los logs se aplican incluso a las requests que
+  no pasan la validación.
+- El middleware de ruta se ejecuta después, así que ve los valores ya
+  validados y convertidos: un middleware de ruta que lee `ctx.body` recibe
+  el body ya interpretado y tipado, no uno en crudo.
 
-Un schema que falla corta la cadena por el mismo mecanismo que usa un
-middleware cuando retorna sin llamar a `next()`. Hay un solo camino de
-corte de cadena, no un caso especial para la validation.
+Un schema que falla corta la cadena con el mismo mecanismo que usa un
+middleware cuando devuelve un valor sin llamar a `next()`. Hay una sola
+forma de cortar la cadena, no un caso especial para la validación.
 
 ## Materializar la respuesta
 
-`ctx.response` empieza como un objeto simple que guarda un status y
-headers. En el momento en que un body se finaliza en cualquier capa,
-Arcton lo mapea a un `Response` real y lo guarda de vuelta en
+`ctx.response` empieza como un objeto simple que guarda un status y unos
+headers. En el momento en que se finaliza un body en cualquier capa,
+Arcton lo convierte en un `Response` real y lo guarda de vuelta en
 `ctx.response`.
 
-Materializar en cada capa, en vez de una sola vez al final, es lo que
-le permite a un middleware mutar headers después de `await next()` y
-que el cambio sobreviva — incluso cuando una capa interior retornó un
-`Response` crudo, que de otro modo hubiera descartado todo lo
-acumulado a su alrededor.
+Materializar en cada capa, y no una sola vez al final, es lo que permite
+que un middleware modifique los headers después de `await next()` y que el
+cambio se conserve, incluso cuando una capa interior devolvió un
+`Response` en crudo, que de otro modo habría descartado todo lo acumulado
+a su alrededor.
 
-El trade-off es visible en la API: un `Response` real expone headers
-mutables pero un status de solo lectura, así que un status solo puede
-asignarse antes de que el body se finalice. Esa es una restricción
-real que el diseño acepta en vez de esconder — ver
-[Modifying responses](../middleware/modifying-responses.mdx).
+La contrapartida es visible en la API: un `Response` real expone headers
+mutables pero un status de solo lectura, así que el status solo puede
+asignarse antes de que se finalice el body. Es una restricción real que el
+diseño acepta en vez de ocultar; consulta
+[Modificar respuestas](../middleware/modifying-responses.mdx).
 
 ## 404 y 405
 
-Esas respuestas no tienen ninguna ruta matcheada, así que no hay
-ningún snapshot por ruta que usar. Arcton junta el middleware global
-sin scope una sola vez, cuando se llama a `listen()`, y lo compila
-alrededor de un handler de fallback con la misma maquinaria.
+Esas respuestas no tienen una ruta que coincida, así que no hay ninguna
+copia fija por ruta que usar. Arcton reúne el middleware global sin scope
+una sola vez, cuando se llama a `listen()`, y lo compila alrededor de un
+handler de reserva con la misma maquinaria.
 
 El middleware con scope, el middleware de ruta y los providers quedan
-excluidos porque cada uno de ellos pertenece a una ruta que, por
-definición, no matcheó. El middleware global sí se incluye porque las
-cosas que viven ahí — CORS, logging, request ids — tienen que cubrir
-cada respuesta HTTP para ser correctas en absoluto. Ver
-[Execution order](../middleware/execution-order.mdx).
+excluidos porque cada uno pertenece a una ruta que, por definición, no
+coincidió. El middleware global sí se incluye porque las tareas que viven
+ahí (CORS, logs, ids de request) tienen que cubrir todas las respuestas
+HTTP para ser correctas. Consulta
+[Orden de ejecución](../middleware/execution-order.mdx).
 
 ## Qué cuesta el pipeline
 
-Por request, en una ruta con steps: una llamada a la función compilada,
-un objeto de context, y un mapeo del valor retornado. Por request en una
-ruta sin steps: el context, la llamada al handler y el mapeo.
+Por request, en una ruta con pasos: una llamada a la función compilada, un
+objeto de contexto y una conversión del valor devuelto. Por request, en una
+ruta sin pasos: el contexto, la llamada al handler y la conversión.
 
-Nada espera si no hace falta. Un handler síncrono en una ruta sin steps, o
+Nada espera si no hace falta. Un handler síncrono en una ruta sin pasos, o
 solo con providers síncronos, produce su `Response` sin crear ninguna
-promesa. El middleware y la validation siempre son asíncronos.
+promesa. El middleware y la validación siempre son asíncronos.
 
-El trabajo que no está ahí es justamente el punto. Ninguna búsqueda de
-qué middleware aplica, ningún matching de scopes, ninguna composición
-de la cadena de una ruta por request — todo eso ya pasó una sola vez, al
-registrarse.
+Lo importante es el trabajo que no está ahí. No se busca qué middleware se
+aplica, no se comparan scopes ni se compone la cadena de una ruta en cada
+request: todo eso ya ocurrió una sola vez, en el registro.

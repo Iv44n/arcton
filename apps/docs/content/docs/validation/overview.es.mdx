@@ -1,10 +1,10 @@
 ---
-title: Descripción general de validación
-description: Valida params, query y body con un Standard Schema, y lee el resultado ya transformado directamente desde `ctx`.
+title: Visión general de la validación
+description: Valida params, query y body con un Standard Schema, y lee el resultado ya convertido directamente desde `ctx`.
 ---
 
 Cualquier método HTTP también acepta un objeto de opciones en lugar de un handler
-simple, lo que te permite adjuntar un esquema a `params`, `query` y/o `body`:
+simple, lo que te permite asociar un schema a `params`, `query` y/o `body`:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -39,30 +39,31 @@ app.post("/users/:id/orders", {
 app.listen();
 ```
 
-`ctx.params.id` aquí es un `number`, no un `string` — la validación reemplaza
-`ctx.params`, `ctx.query` y `ctx.body` con el output del esquema, así que las
-coerciones y transformaciones son lo que el handler realmente ve.
+Aquí `ctx.params.id` es un `number`, no un `string`: la validación reemplaza
+`ctx.params`, `ctx.query` y `ctx.body` con la salida del schema, así que lo que
+el handler ve realmente son los valores ya convertidos y transformados.
 
 ## Funciona cualquier Standard Schema
 
-`params`, `query` y `body` aceptan cada uno cualquier
-[Standard Schema](https://standardschema.dev/) — Zod 3.24+, Valibot y ArkType lo
+`params`, `query` y `body` aceptan cualquier
+[Standard Schema](https://standardschema.dev/). Zod 3.24+, Valibot y ArkType lo
 implementan, así que cualquiera de ellos funciona aquí. Los ejemplos de esta sección
-usan Valibot; mantén la consistencia con la librería de esquemas que elijas para un
-proyecto.
+usan Valibot; en cada proyecto, usa siempre la misma librería de schemas que hayas
+elegido.
 
 ## Orden y corte de la cadena
 
-La validación corre **params → query → body**, en ese orden. El primer esquema que
-falla responde de inmediato con `400` y nada más abajo en la cadena — ni el route
-middleware ni el handler — corre. Ver [Errores de validación](./validation-errors.mdx)
-para la forma exacta de la response.
+La validación se ejecuta en este orden: **params → query → body**. El primer schema
+que falla responde de inmediato con `400` y no se ejecuta nada de lo que viene
+después, ni el middleware de ruta ni el handler. Consulta
+[Errores de validación](./validation-errors.mdx) para ver la forma exacta de la
+respuesta.
 
-La validación de body solo corre para una ruta que declaró un esquema de `body`, y
-solo después de que el body de la request fue parseado según su `Content-Type` — ver
-[Parsers de Body](./body-parsers.mdx). El middleware global corre antes que todo
-esto, así que siempre ve el `ctx.params` / `ctx.query` crudo, sin transformar — ver
-[Orden de ejecución](../middleware/execution-order.mdx).
+La validación del body solo se ejecuta en una ruta que haya declarado un schema de
+`body`, y solo después de analizar el body de la request según su `Content-Type`;
+consulta [Parsers del body](./body-parsers.mdx). El middleware global se ejecuta antes
+que todo esto, así que siempre ve `ctx.params` y `ctx.query` originales, sin convertir;
+consulta [Orden de ejecución](../middleware/execution-order.mdx).
 
-Para una mirada más profunda a cada parte, ver
-[Params y Query](./params-and-query.mdx) y [Body](./body.mdx).
+Para ver cada parte en detalle, consulta
+[Params y query](./params-and-query.mdx) y [Body](./body.mdx).

@@ -1,28 +1,28 @@
 ---
-title: Errores de Registro
-description: Las verificaciones que Arcton hace sobre las rutas y el middleware antes de que llegue cualquier request
+title: Errores de registro
+description: Las comprobaciones que Arcton hace sobre tus rutas y middleware antes de que llegue cualquier request
 ---
 
-## Se verifica una sola vez, en el momento de registro
+## Se comprueba una sola vez, en el registro
 
-Construir el árbol de rutas ocurre una sola vez, cuando el módulo carga —
-al llamar a `.get()`/`.post()`/etc., `.use()`, `.ws()`, o al propio
+El árbol de rutas se construye una sola vez, cuando se carga tu módulo:
+al llamar a `.get()`/`.post()`/etc., `.use()`, `.ws()` o al propio
 `Arcton({ prefix })`. Arcton valida cada una de estas llamadas de inmediato
-y lanza una excepción de forma síncrona si algo está mal, así un error
-falla rápido al arrancar en lugar de convertirse en un match confuso en
-tiempo de request.
+y lanza una excepción de forma síncrona si algo está mal, así que un error
+se detecta al arrancar en lugar de convertirse en una coincidencia confusa
+durante una request.
 
-Algunas de las verificaciones de path de abajo — falta de `/` inicial, un
-segmento vacío, un nombre de parámetro duplicado y un wildcard mal ubicado —
+Algunas de las comprobaciones de path de esta página (falta la `/` inicial, un
+segmento vacío, un nombre de parámetro duplicado y un wildcard mal ubicado)
 también las detecta TypeScript cuando el path es un string literal, por eso los
 ejemplos llevan un `@ts-expect-error`. Ver
-[Detectado en compilación](../routing/overview.mdx#caught-at-compile-time).
-Un path construido en tiempo de ejecución (tipado `string`) solo se verifica al
-registrarlo, con los mensajes de abajo.
+[Detectado al compilar](../routing/overview.mdx#caught-at-compile-time).
+Un path construido en tiempo de ejecución (tipado como `string`) solo se
+comprueba al registrarlo, con los mensajes que aparecen a continuación.
 
 ## Ruta duplicada
 
-Registrar el mismo método y path dos veces lanza:
+Registrar el mismo método y path dos veces lanza un error:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -63,8 +63,9 @@ Conflicting parameter name: "userId" conflicts with "id" at same position
 ```
 
 Un segmento dinámico y uno wildcard en la misma posición no entran en
-conflicto entre sí — solo lo hacen dos segmentos dinámicos, o dos wildcard,
-con nombres distintos. Ver [Precedencia](../routing/precedence.mdx).
+conflicto entre sí; solo lo hacen dos segmentos dinámicos, o dos wildcard,
+con nombres distintos. Ver
+[Precedencia de rutas](../routing/precedence.mdx).
 
 ## Nombre de parámetro inválido
 
@@ -85,7 +86,7 @@ app.listen();
 Invalid dynamic parameter name ":1id" in route "/users/:1id": must start with a letter and contain only letters, digits or "_"
 ```
 
-La misma verificación, con "wildcard" en lugar de "dynamic", aplica a los
+La misma comprobación, con "wildcard" en lugar de "dynamic", se aplica a los
 segmentos `*name`.
 
 ## Nombre de parámetro duplicado en una misma ruta
@@ -128,7 +129,7 @@ Wildcard segment must be the last segment in route "/files/*path/edit"
 
 ## Formato del path
 
-Todo path de ruta debe empezar con `/` y no puede contener un segmento
+El path de toda ruta debe empezar con `/` y no puede contener un segmento
 vacío:
 
 ```ts
@@ -161,10 +162,10 @@ app.listen();
 Route path must not contain empty segments ("//"): "/users//profile"
 ```
 
-## Prefixes y scopes estáticos
+## Prefijos y scopes estáticos
 
-`ArctonConfig.prefix` y el `scope` en `use(scope, middleware)` deben ser
-ambos paths estáticos — sin segmentos `:param` ni `*wildcard`:
+`ArctonConfig.prefix` y el `scope` de `use(scope, middleware)` deben ser
+paths estáticos, sin segmentos `:param` ni `*wildcard`:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -194,11 +195,11 @@ app.listen();
 Scope "/users/:id" must be a static path — dynamic/wildcard segments aren't supported (e.g. app.use('/api', mw), not app.use('/api/:id', mw))
 ```
 
-## Paths de WebSocket
+## Paths de WebSocket [#websocket-paths]
 
 El path de un [`ws()`](../routing/websockets.mdx) debe ser estático, porque las
-rutas WebSocket se matchean por pathname exacto. Un segmento `:param` o
-`*wildcard` lanza una excepción:
+rutas WebSocket se buscan por pathname exacto. Un segmento `:param` o
+`*wildcard` lanza un error:
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -227,9 +228,9 @@ must start with "/"`, `WebSocket path must not contain empty segments ("//")`).
 
 ## use() con el argumento incorrecto
 
-`use()` acepta una función de middleware, un par `(scope, middleware)`, o
-una app de Arcton para montar como módulo — cualquier otra cosa lanza una
-excepción:
+`use()` acepta una función de middleware, un par `(scope, middleware)` o
+una app de Arcton para montar como módulo; cualquier otra cosa lanza un
+error:
 
 ```ts
 import { Arcton } from "@arcton/core";
