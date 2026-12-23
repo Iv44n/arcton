@@ -5,7 +5,7 @@ import type {
   RouteHandler,
   StandardSchemaV1
 } from '@arcton/contracts'
-import { ValidationError } from '../errors'
+import { ValidationError } from '../http/errors'
 import { fakeSchema, rejectingSchema } from '../test-support/schema'
 import { bindErrorDispatch, compilePipeline, type Step } from './pipeline'
 

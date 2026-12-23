@@ -11,14 +11,16 @@ import {
   isRequestError,
   UnsupportedMediaTypeError,
   ValidationError
-} from '../errors'
-import { mapResponse, primeIterable } from '../router/serialize'
+} from '../http/errors'
+import { mapResponse } from '../http/response'
+import { primeIterable } from '../http/stream'
+import { isThenable } from '../utils/is-thenable'
 import {
   DEFAULT_BODY_MEDIA_TYPE,
   NO_PARSERS,
   normalizeMediaType,
   parseBody
-} from './body'
+} from '../http/body-parser'
 
 export type ErrorDispatch = (err: unknown, ctx: Context) => Promise<Response>
 
@@ -352,13 +354,4 @@ function compileBodyCheck(
     target.body = outputOf(isThenable(result) ? await result : result)
     if (byMediaType) target.contentType = mediaType
   }
-}
-
-// The same rule `await` uses to decide whether to wait on a value.
-function isThenable<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
-  return (
-    value !== null &&
-    (typeof value === 'object' || typeof value === 'function') &&
-    typeof (value as { then?: unknown }).then === 'function'
-  )
 }

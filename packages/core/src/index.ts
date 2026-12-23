@@ -20,26 +20,21 @@ import type {
   StandardSchemaV1
 } from '@arcton/contracts'
 import pkg from '../package.json' with { type: 'json' }
-import { defaultErrorResponse, Http, isRequestError } from './errors'
-import {
-  DEFAULT_MAX_BODY_SIZE,
-  enforceBodyLimit,
-  normalizeMediaType
-} from './middleware/body'
+import { defaultErrorResponse, Http, isRequestError } from './http/errors'
+import { DEFAULT_MAX_BODY_SIZE, enforceBodyLimit } from './http/body-limit'
+import { normalizeMediaType } from './http/body-parser'
 import {
   compilePipeline,
   ERROR_DISPATCH,
   type ErrorDispatch,
   type Step
 } from './middleware/pipeline'
-import { pathnameOf, parseQuery, queryOf } from './router/match'
+import { pathnameOf, parseQuery, queryOf } from './http/url'
 import { parse, type Segment } from './router/parse'
 import { createRouter } from './router/router'
-import {
-  createResponseContext,
-  mapResponse,
-  primeIterable
-} from './router/serialize'
+import { createResponseContext, mapResponse } from './http/response'
+import { primeIterable } from './http/stream'
+import { isThenable } from './utils/is-thenable'
 import { graftTree, type RouteNode } from './router/tree'
 import type { ExtractParams, ValidPath, ValidWsPath } from './router/types'
 import {
@@ -68,7 +63,7 @@ export {
   HttpError,
   PayloadTooLargeError,
   ValidationError
-} from './errors'
+} from './http/errors'
 export type {
   WebSocketConnection,
   WebSocketContext,
@@ -478,15 +473,6 @@ function getInternal(value: object): InternalState | undefined {
 // is so no adapter has to implement disposal.
 export interface ArctonServer extends RuntimeServer {
   [Symbol.asyncDispose](): Promise<void>
-}
-
-// Same rule `await` applies to decide whether a value needs unwrapping.
-function isThenable(value: unknown): value is PromiseLike<Body | void> {
-  return (
-    (typeof value === 'object' || typeof value === 'function') &&
-    value !== null &&
-    typeof (value as { then?: unknown }).then === 'function'
-  )
 }
 
 // A class, not a literal with accessors: that has no fixed shape under

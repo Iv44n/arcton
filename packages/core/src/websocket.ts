@@ -2,7 +2,7 @@ import type {
   RuntimeWebSocket,
   RuntimeWebSocketHandler
 } from '@arcton/contracts'
-import { HttpError } from './errors'
+import { HttpError } from './http/errors'
 
 export interface WebSocketContext {
   readonly request: Request
