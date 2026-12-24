@@ -1,31 +1,34 @@
 #!/usr/bin/env node
-import type { RuntimeAdapter } from '@arcton/contracts'
 import { runCreate } from './commands/create.ts'
+import { runScript } from './commands/run.ts'
+
+const USAGE = `Usage: arcton <command>
+
+Commands:
+  create [name]  Create a new project
+  dev            Run the "dev" script of the project in this directory
+  start          Run the "start" script of the project in this directory
+
+Options:
+  -h, --help     Show this help`
 
 const [command, ...rest] = process.argv.slice(2)
 
-// Picks the adapter by actual runtime, not @arcton/core's Bun-default.
-async function resolveAdapter(): Promise<RuntimeAdapter> {
-  if (typeof Bun !== 'undefined') {
-    return (await import('@arcton/adapter-bun')).bunAdapter
-  }
-  return (await import('@arcton/adapter-node')).nodeAdapter
-}
-
 switch (command) {
-  case 'create': {
+  case 'create':
     await runCreate(rest)
     break
-  }
   case 'dev':
-  case 'start': {
-    // Lazy — create shouldn't depend on @arcton/core's loadability.
-    const { Arcton } = await import('@arcton/core')
-    const app = Arcton()
-    const server = app.listen({ adapter: await resolveAdapter() })
-    console.log(`Arcton listening on ${server.url}`)
+  case 'start':
+    await runScript(command, rest)
     break
-  }
+  case undefined:
+  case 'help':
+  case '-h':
+  case '--help':
+    console.log(USAGE)
+    break
   default:
-    console.log('Usage: arcton <create|dev|start>')
+    console.error(`Unknown command "${command}".\n\n${USAGE}`)
+    process.exitCode = 1
 }
