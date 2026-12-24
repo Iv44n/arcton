@@ -53,3 +53,25 @@ test('a circular reference does not throw and is marked instead', () => {
   )
   expect(parsed.circular.self).toBe('[Circular]')
 })
+
+test('the same object in two places is written twice, not marked circular', () => {
+  const user = { id: 1 }
+  const line = serializeRecord({
+    level: 'info',
+    time: 't',
+    msg: 'x',
+    author: user,
+    err: new Error('boom'),
+    editors: [user, user]
+  })
+
+  expect(JSON.parse(line)).toMatchObject({
+    author: { id: 1 },
+    editors: [{ id: 1 }, { id: 1 }]
+  })
+})
+
+test('a bigint is written as a string instead of throwing', () => {
+  const line = serializeRecord({ level: 'info', time: 't', msg: 'x', id: 10n })
+  expect(JSON.parse(line).id).toBe('10')
+})

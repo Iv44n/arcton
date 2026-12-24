@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, spyOn, test } from 'bun:test'
 import { bunAdapter } from './index.ts'
 
 test('bunAdapter serves the fetch handler and exposes url/port', async () => {
@@ -73,4 +73,34 @@ test('bunAdapter auto-upgrades a registered websocket route and exchanges messag
 
   ws.close()
   server.stop()
+})
+
+test('bunAdapter gives idleTimeout to Bun in seconds, and leaves its default alone', async () => {
+  const serve = spyOn(Bun, 'serve')
+  try {
+    for (const idleTimeout of [undefined, 0, 1000, 1500, 255_000]) {
+      await bunAdapter
+        .serve({ port: 0, idleTimeout, fetch: () => new Response('ok') })
+        .stop()
+    }
+    expect(serve.mock.calls.map(([options]) => options.idleTimeout)).toEqual([
+      undefined,
+      0,
+      1,
+      2,
+      255
+    ])
+  } finally {
+    serve.mockRestore()
+  }
+})
+
+test('bunAdapter rejects an idleTimeout Bun has no room for', () => {
+  expect(() =>
+    bunAdapter.serve({
+      port: 0,
+      idleTimeout: 300_000,
+      fetch: () => new Response('ok')
+    })
+  ).toThrow(/can't wait longer than 255000 ms/)
 })

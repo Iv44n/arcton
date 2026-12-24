@@ -63,6 +63,9 @@ export const nodeAdapter: RuntimeAdapter = {
       }
     })
 
+    if (options.idleTimeout !== undefined) {
+      server.setTimeout(options.idleTimeout)
+    }
     server.on('upgrade', webSockets.upgrade)
     server.listen(requestedPort, options.hostname)
 

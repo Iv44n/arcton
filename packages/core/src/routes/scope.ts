@@ -15,12 +15,12 @@ export function matchesScope(path: string, scope: string): boolean {
   return base === '' || path === base || path.startsWith(`${base}/`)
 }
 
-// `undefined` and `'/'` both collapse to `''` — one case downstream instead
-// of two.
+// `undefined` and `'/'` both collapse to `''`, and `/api/` means `/api`: joined
+// as is, its routes would become `/api//users`.
 export function normalizePrefix(prefix?: string): string {
   if (!prefix || prefix === '/') return ''
   assertStaticPath(prefix, 'Prefix')
-  return prefix
+  return prefix.replace(/\/$/, '')
 }
 
 export function joinPrefix(prefix: string, path: string): string {
