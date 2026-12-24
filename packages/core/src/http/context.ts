@@ -12,6 +12,17 @@ export function errorDispatchOf(ctx: Context): ErrorDispatch | undefined {
   return (ctx as { [ERROR_DISPATCH]?: ErrorDispatch })[ERROR_DISPATCH]
 }
 
+export type ErrorHeaders = (headers: Headers) => void
+
+// What a middleware wants on the response to an error, which it can't reach
+// after next() because that rejects. Symbol.for: @arcton/cors sets it without
+// depending on core.
+const ERROR_HEADERS = Symbol.for('arcton.errorHeaders')
+
+export function errorHeadersOf(ctx: Context): ErrorHeaders | undefined {
+  return (ctx as { [ERROR_HEADERS]?: ErrorHeaders })[ERROR_HEADERS]
+}
+
 // A class, not a literal with accessors: that has no fixed shape under
 // `bun compile` and costs ~600 ns per request.
 export class RequestContext implements Context {

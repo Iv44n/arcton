@@ -41,6 +41,10 @@ const RUN_DEV_COMMAND: Record<PackageManager, string> = {
   npm: 'npm run dev'
 }
 
+// tsx needs esbuild's build script, and pnpm 12 fails the install until each
+// one is allowed.
+const PNPM_WORKSPACE = 'allowBuilds:\n  esbuild: true\n'
+
 // shell: true on Windows so npm/pnpm/bun's .cmd shims resolve.
 function run(command: string, args: string[], cwd: string): Promise<void> {
   return new Promise((resolvePromise, reject) => {
@@ -197,6 +201,9 @@ export async function runCreate(argv: string[]): Promise<void> {
     pkg.name = projectDirName
     await resolveLatestVersions(pkg)
     await writeFile(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`)
+    if (runtime === 'node' && packageManager === 'pnpm') {
+      await writeFile(join(targetDir, 'pnpm-workspace.yaml'), PNPM_WORKSPACE)
+    }
 
     scaffoldSpinner.stop('Project created')
   } catch (error) {
