@@ -1,10 +1,11 @@
 import { levelLabel } from './colors.ts'
-import type { LogRecord } from './record.ts'
+import { type LogRecord, stringify } from './record.ts'
 
 function formatValue(value: unknown): string {
   if (value instanceof Error) return `${value.name}: ${value.message}`
   if (typeof value === 'string') return value
-  return JSON.stringify(value)
+  if (typeof value === 'bigint') return String(value)
+  return stringify(value)
 }
 
 export function formatPretty(record: LogRecord): string {

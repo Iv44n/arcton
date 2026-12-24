@@ -56,3 +56,19 @@ test('a non-string, non-error field falls back to JSON', () => {
 
   expect(line).toContain('count: 2')
 })
+
+test('circular data, a bigint and a nested Error do not throw', () => {
+  const circular: Record<string, unknown> = { a: 1, err: new Error('boom') }
+  circular.self = circular
+  const line = formatPretty({
+    level: 'info',
+    time: '2026-09-14T16:00:00.000Z',
+    msg: 'hello',
+    circular,
+    id: 10n
+  })
+
+  expect(line).toContain('"self":"[Circular]"')
+  expect(line).toContain('"message":"boom"')
+  expect(line).toContain('id: 10')
+})

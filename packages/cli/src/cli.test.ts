@@ -52,16 +52,46 @@ test('an unknown command fails', async () => {
 test('create --help shows help instead of creating a project', async () => {
   for (const args of [['--help'], ['-h'], ['my-app', '--help']]) {
     const { out, code } = await arcton(['create', ...args])
-    expect(out).toContain('arcton create [name]')
+    expect(out).toContain('arcton create [name] [options]')
     expect(out).not.toContain('Runtime')
     expect(code).toBe(0)
   }
 })
 
 test('create rejects a name that starts with a dash', async () => {
-  const { out, code } = await arcton(['create', '--template'])
-  expect(out).toContain('Invalid project name "--template"')
+  const { err, code } = await arcton(['create', '--', '-app'])
+  expect(err).toContain('Invalid project name "-app"')
   expect(code).toBe(1)
+})
+
+test('create rejects options it does not understand', async () => {
+  const cases: [string[], string][] = [
+    [['app', '--template'], '--template'],
+    [['app', '--runtime', 'deno'], '--runtime must be one of bun, node'],
+    [['app', '--pm', 'yarn'], '--pm must be one of bun, pnpm, npm'],
+    [['app', '--install', '--no-install'], 'not both'],
+    [['one', 'two'], 'Expected one project name']
+  ]
+  for (const [args, message] of cases) {
+    const { err, code } = await arcton(['create', ...args])
+    expect(err).toContain(message)
+    expect(code).toBe(1)
+  }
+})
+
+test('create without a terminal says what it needs instead of asking', async () => {
+  const { out, err, code } = await arcton(['create', 'app', '--pm', 'npm'])
+  expect(err).toContain('Give --runtime, --install or --no-install, or --yes')
+  expect(out).toBe('')
+  expect(code).toBe(1)
+})
+
+test('create without a terminal never overwrites a directory', async () => {
+  const dir = await project('taken', { 'notes.txt': 'mine' })
+  const { out, code } = await arcton(['create', 'taken', '--yes'])
+  expect(out).toContain('taken already exists and is not empty')
+  expect(code).toBe(1)
+  expect(await Bun.file(join(dir, 'package.json')).exists()).toBe(false)
 })
 
 test('dev and start run the script of the project, with its arguments and exit code', async () => {

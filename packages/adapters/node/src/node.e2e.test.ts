@@ -60,3 +60,11 @@ test('Node: drain() runs once a backpressured socket can take more', async () =>
   expect(await drained).toBe('drained')
   ws.close()
 })
+
+test('idleTimeout closes a request that stays quiet, and no other', async () => {
+  const url = firstLine.split(' ')[2]!
+  expect(await (await fetch(url)).text()).toBe('ok')
+
+  const slow = await fetch(new URL('/slow', url)).catch(() => 'closed')
+  expect(slow).toBe('closed')
+})

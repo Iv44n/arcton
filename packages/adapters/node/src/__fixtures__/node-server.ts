@@ -3,7 +3,13 @@ import { nodeAdapter } from '../index.ts'
 const server = nodeAdapter.serve({
   port: 0,
   hostname: '127.0.0.1',
-  fetch: () => new Response('ok'),
+  idleTimeout: 1000,
+  fetch: async request => {
+    if (new URL(request.url).pathname === '/slow') {
+      await new Promise(resolve => setTimeout(resolve, 1500))
+    }
+    return new Response('ok')
+  },
   websocket: [
     {
       path: '/drain',

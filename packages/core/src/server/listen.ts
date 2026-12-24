@@ -18,6 +18,14 @@ export interface ArctonListenOptions {
   /** Max request body size in bytes. Defaults to 128MB (Bun.serve's own default). */
   maxBodySize?: number
   /**
+   * Max time (ms) a connection may go without sending or receiving anything
+   * before it is closed, including while a handler is still working. `0`
+   * never closes it. Otherwise at least 1000; Bun accepts up to 255000.
+   *
+   * Defaults to the runtime's own: 10 seconds on Bun, no limit on Node.js.
+   */
+  idleTimeout?: number
+  /**
    * Drains in-flight requests on SIGTERM/SIGINT before exiting, process-wide.
    * On signal, it stops accepting new connections, waits (up to
    * `shutdownTimeout`), then calls `process.exit()` — ending the whole
@@ -45,7 +53,7 @@ export interface ArctonServer extends RuntimeServer {
 const shutdownCoordinator = createShutdownCoordinator()
 
 function assertListenOptions(
-  { maxBodySize, shutdownTimeout }: ArctonListenOptions,
+  { idleTimeout, maxBodySize, shutdownTimeout }: ArctonListenOptions,
   registry: RouteRegistry,
   adapter: RuntimeAdapter
 ): void {
@@ -53,6 +61,16 @@ function assertListenOptions(
   if (registry.websocketRoutes.length > 0 && !adapter.capabilities.websocket) {
     throw new Error(
       `Runtime "${adapter.name}" does not support WebSocket routes.`
+    )
+  }
+  // The minimum catches a value meant as seconds, the unit Bun.serve takes.
+  if (
+    idleTimeout !== undefined &&
+    idleTimeout !== 0 &&
+    !(Number.isFinite(idleTimeout) && idleTimeout >= 1000)
+  ) {
+    throw new Error(
+      `idleTimeout is in milliseconds: it must be 0 (no limit) or at least 1000, got ${idleTimeout}.`
     )
   }
   if (
@@ -87,6 +105,7 @@ export function listen(
     websocket: registry.websocketRoutes,
     // The server-level cap has to admit the largest body any route accepts.
     maxBodySize: Math.max(maxBodySize, registry.largestBodyLimit),
+    idleTimeout: options.idleTimeout,
     fetch: dispatcher.fetch,
     routes: dispatcher.routes
   })

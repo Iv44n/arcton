@@ -16,6 +16,13 @@ export async function sendWebResponse(
   response: Response,
   res: ServerResponse
 ): Promise<void> {
+  // The client left, or idleTimeout closed the connection, before the handler
+  // answered.
+  if (res.destroyed) {
+    await response.body?.cancel()
+    return
+  }
+
   res.statusCode = response.status
   writeWebHeaders(response.headers, res)
 

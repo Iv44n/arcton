@@ -105,6 +105,10 @@ respuesta) se comporta igual. Solo cambia el adaptador.
 | ----------------- | --------------------- | ---------------------------------------- |
 | Paquete           | `@arcton/adapter-bun` | `@arcton/adapter-node`                   |
 | `adapter.version` | `Bun.version`         | la versión de Node.js sin la `v` inicial |
+| Conexiones en silencio | se cierran a los 10 s | no se cierran |
+
+Cambia cuánto dura una conexión en silencio con
+[`idleTimeout`](../configuration/listen-options.mdx#idle-timeout).
 
 `stop()` funciona igual en ambos: deja de aceptar conexiones y devuelve una
 promesa que se resuelve cuando terminan las requests en curso, así que úsalo con

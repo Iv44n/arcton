@@ -37,7 +37,7 @@ declare function listen(options?: ArctonListenOptions): ArctonServer;
 
 **Behavior:** prints a startup banner — the Arcton version, the runtime name and version, the `env`, and the listening URL — then returns an `ArctonServer`. Routes, `use()`, and `provide()` calls made after `listen()` don't affect requests already flowing through routes registered before it, since each route's pipeline is snapshotted at registration time. Unless `gracefulShutdown` is `false`, it also registers the returned server with a process-wide shutdown coordinator so a `SIGTERM`/`SIGINT` drains it — see [Graceful shutdown](../configuration/listen-options.mdx#graceful-shutdown).
 
-**Errors:** if any [`ws()`](./arcton-app.mdx#ws) route is registered and the chosen adapter's `capabilities.websocket` is `false`, `listen()` throws `Runtime "<adapter.name>" does not support WebSocket routes.`. Both shipped adapters — [`bunAdapter` and `nodeAdapter`](./adapters.mdx) — support WebSockets, so this only matters with a custom adapter. It also throws if `shutdownTimeout` or `maxBodySize` is provided but isn't a positive, finite number.
+**Errors:** if any [`ws()`](./arcton-app.mdx#ws) route is registered and the chosen adapter's `capabilities.websocket` is `false`, `listen()` throws `Runtime "<adapter.name>" does not support WebSocket routes.`. Both shipped adapters — [`bunAdapter` and `nodeAdapter`](./adapters.mdx) — support WebSockets, so this only matters with a custom adapter. It also throws if `shutdownTimeout` or `maxBodySize` is provided but isn't a positive, finite number, or if `idleTimeout` isn't `0` or at least `1000`; the Bun adapter also throws above `255000`. See [Slow responses and quiet streams](../configuration/listen-options.mdx#idle-timeout).
 
 ## ArctonListenOptions
 
@@ -54,6 +54,7 @@ interface ArctonListenOptions {
   adapter?: RuntimeAdapter;
   env?: string;
   maxBodySize?: number;
+  idleTimeout?: number;
   gracefulShutdown?: boolean;
   shutdownTimeout?: number;
 }
@@ -89,6 +90,12 @@ interface ArctonListenOptions {
         "Max request body size, in bytes, for every route that doesn't set its own maxBodySize. A larger body is answered with 413.",
       type: "number",
       default: "134217728 (128MB)",
+    },
+    idleTimeout: {
+      description:
+        "Max time (ms) a connection may go without sending or receiving anything, including while a handler is still working. 0 for no limit, otherwise at least 1000. On Bun, up to 255000.",
+      type: "number",
+      default: "10000 on Bun, no limit on Node.js",
     },
     gracefulShutdown: {
       description:

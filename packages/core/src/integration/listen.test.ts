@@ -77,3 +77,34 @@ test('shutdownTimeout accepts a positive finite value', () => {
     Arcton().listen({ port: 0, adapter, shutdownTimeout: 5000 })
   ).not.toThrow()
 })
+
+test('idleTimeout rejects a value that looks like seconds, or no number at all', () => {
+  const { adapter } = createTestAdapter()
+
+  for (const idleTimeout of [30, 999, -1, Number.NaN, Infinity]) {
+    expect(() => Arcton().listen({ port: 0, adapter, idleTimeout })).toThrow(
+      /idleTimeout is in milliseconds/
+    )
+  }
+})
+
+test('idleTimeout reaches the adapter, and is left out by default', () => {
+  const seen: unknown[] = []
+  const { adapter } = createTestAdapter()
+  const recording = {
+    ...adapter,
+    serve(options: Parameters<typeof adapter.serve>[0]) {
+      seen.push(options.idleTimeout)
+      return adapter.serve(options)
+    }
+  }
+  for (const idleTimeout of [undefined, 0, 60_000]) {
+    Arcton().listen({
+      port: 0,
+      adapter: recording,
+      idleTimeout,
+      gracefulShutdown: false
+    })
+  }
+  expect(seen).toEqual([undefined, 0, 60_000])
+})

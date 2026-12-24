@@ -108,7 +108,7 @@ The rest of this page writes `arcton` on its own. Without a global install, put 
 **Signature**
 
 ```bash
-arcton create [name]
+arcton create [name] [options]
 ```
 
 **Parameters**
@@ -116,6 +116,18 @@ arcton create [name]
 | Parameter | Type                | Description                                                                                                                       |
 | --------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `name`    | `string` (optional) | Project directory name. Must contain only letters, digits, dots, dashes and underscores, and can't start with a dash. Prompted for interactively when omitted. Pass `.` to use the current directory. |
+
+**Options**
+
+| Option                       | Description                                                  |
+| ---------------------------- | ------------------------------------------------------------ |
+| `--runtime <runtime>`        | `bun` or `node`                                              |
+| `--pm <manager>`             | `bun`, `pnpm` or `npm`                                       |
+| `--install` / `--no-install` | Whether to install the dependencies                          |
+| `-y`, `--yes`                | Use the default for everything not given, without asking     |
+| `-h`, `--help`               | Show the help                                                |
+
+An option answers its question, so the command only asks for what is missing. See [Without questions](#without-questions).
 
 **Behavior** — the flow, in order:
 
@@ -131,9 +143,8 @@ This is exposed both as the `arcton create` subcommand (from the `arcton` packag
 
 **Good to know**
 
-- The runtime and the package manager have no flags: the command always asks, so it needs an interactive terminal and doesn't work in CI.
 - <kbd>Ctrl</kbd> + <kbd>C</kbd> at a question before "Project created" cancels without writing anything.
-- If the install fails, the project stays in place and the error is printed. Run the install command yourself from the project directory.
+- If the install fails, the project stays in place and the error is printed. Run the install command yourself from the project directory. The exit code is `1`.
 
 **Example**
 
@@ -145,6 +156,28 @@ bunx arcton create my-app
 cd my-app
 bun install
 bun run dev
+```
+
+### Without questions
+
+In CI, in a script or from a coding agent there is no terminal to answer in. Give every option:
+
+```bash
+bunx arcton create my-app --runtime node --pm pnpm --install
+```
+
+or take the defaults (`my-arcton-app`, Bun, the package manager of the runtime, and installing) for whatever you leave out:
+
+```bash
+bunx arcton create my-app --yes
+```
+
+Without a terminal, the command doesn't wait for an answer: if something is missing, it says what and exits with `1`. There, and with `--yes`, it never writes into a directory that isn't empty.
+
+`bun create arcton` and `pnpm create arcton` take the same options. npm needs `--` before them:
+
+```bash
+npm create arcton my-app -- --runtime node --pm npm --install
 ```
 
 ## `arcton dev` and `arcton start`

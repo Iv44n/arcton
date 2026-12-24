@@ -50,7 +50,7 @@ api.listen();
 
 `prefix` se aplica a cada ruta y a cada ruta `ws` registrada directamente en esa
 instancia; en este caso, `GET /api/status`. Tiene que ser un path estático (sin
-segmentos `:param` ni `*wildcard`) y sin barra final, y `'/'` se comporta igual que omitirlo. La misma
+segmentos `:param` ni `*wildcard`). Una barra final se ignora, y `'/'` se comporta igual que omitirlo. La misma
 instancia en la que configuras un prefijo es también la que montas como módulo dentro
 de otra app. Consulta [Módulos](../routing/modules.mdx).
 

@@ -37,7 +37,7 @@ declare function listen(options?: ArctonListenOptions): ArctonServer;
 
 **Comportamiento:** imprime un banner de arranque (la versión de Arcton, el nombre y la versión del runtime, el `env` y la URL de escucha) y luego devuelve un `ArctonServer`. Las rutas y las llamadas a `use()` y `provide()` que se hagan después de `listen()` no afectan a las requests que ya pasan por rutas registradas antes, porque el pipeline de cada ruta queda fijado en el momento de registrarla. A menos que `gracefulShutdown` sea `false`, también registra el servidor devuelto en un coordinador de apagado común a todo el proceso, para que, al recibir `SIGTERM`/`SIGINT`, se espere a que terminen sus requests en curso. Consulta [Apagado ordenado](../configuration/listen-options.mdx#graceful-shutdown).
 
-**Errores:** si hay alguna ruta [`ws()`](./arcton-app.mdx#ws) registrada y el `capabilities.websocket` del adaptador elegido es `false`, `listen()` lanza `Runtime "<adapter.name>" does not support WebSocket routes.`. Los dos adaptadores incluidos, [`bunAdapter` y `nodeAdapter`](./adapters.mdx), son compatibles con WebSockets, así que esto solo importa con un adaptador personalizado. También lanza un error si se indica `shutdownTimeout` o `maxBodySize` con un valor que no sea un número positivo y finito.
+**Errores:** si hay alguna ruta [`ws()`](./arcton-app.mdx#ws) registrada y el `capabilities.websocket` del adaptador elegido es `false`, `listen()` lanza `Runtime "<adapter.name>" does not support WebSocket routes.`. Los dos adaptadores incluidos, [`bunAdapter` y `nodeAdapter`](./adapters.mdx), son compatibles con WebSockets, así que esto solo importa con un adaptador personalizado. También lanza un error si se indica `shutdownTimeout` o `maxBodySize` con un valor que no sea un número positivo y finito, o si `idleTimeout` no es `0` ni al menos `1000`; el adaptador de Bun también lo lanza por encima de `255000`. Consulta [Respuestas lentas y streams en silencio](../configuration/listen-options.mdx#idle-timeout).
 
 ## ArctonListenOptions
 
@@ -54,6 +54,7 @@ interface ArctonListenOptions {
   adapter?: RuntimeAdapter;
   env?: string;
   maxBodySize?: number;
+  idleTimeout?: number;
   gracefulShutdown?: boolean;
   shutdownTimeout?: number;
 }
@@ -89,6 +90,12 @@ interface ArctonListenOptions {
         "Tamaño máximo del body de la request, en bytes, para las rutas que no definan su propio maxBodySize. A un body más grande se responde con 413.",
       type: "number",
       default: "134217728 (128MB)",
+    },
+    idleTimeout: {
+      description:
+        "Tiempo máximo (ms) que una conexión puede pasar sin enviar ni recibir nada, incluso mientras un handler sigue trabajando. 0 para no tener límite; si no, al menos 1000. En Bun, hasta 255000.",
+      type: "number",
+      default: "10000 en Bun, sin límite en Node.js",
     },
     gracefulShutdown: {
       description:

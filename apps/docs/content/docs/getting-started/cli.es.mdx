@@ -108,7 +108,7 @@ El resto de esta página escribe `arcton` a secas. Sin una instalación global, 
 **Firma**
 
 ```bash
-arcton create [name]
+arcton create [name] [options]
 ```
 
 **Parámetros**
@@ -116,6 +116,18 @@ arcton create [name]
 | Parámetro | Tipo                | Descripción                                                                                                                                          |
 | --------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`    | `string` (opcional) | Nombre del directorio del proyecto. Solo puede contener letras, dígitos, puntos, guiones y guiones bajos, y no puede empezar por un guion. Si se omite, se pide de forma interactiva. Usa `.` para el directorio actual. |
+
+**Opciones**
+
+| Opción                       | Descripción                                                       |
+| ---------------------------- | ----------------------------------------------------------------- |
+| `--runtime <runtime>`        | `bun` o `node`                                                    |
+| `--pm <manager>`             | `bun`, `pnpm` o `npm`                                             |
+| `--install` / `--no-install` | Si se instalan o no las dependencias                              |
+| `-y`, `--yes`                | Usa el valor por defecto de todo lo que no indiques, sin preguntar |
+| `-h`, `--help`               | Muestra la ayuda                                                  |
+
+Una opción responde a su pregunta, así que el comando solo pregunta lo que falta. Consulta [Sin preguntas](#without-questions).
 
 **Comportamiento** — el flujo, en orden:
 
@@ -131,9 +143,8 @@ Está disponible como el subcomando `arcton create` (desde la exportación `arct
 
 **Conviene saber**
 
-- El runtime y el gestor de paquetes no tienen opciones de línea de comandos: el comando siempre pregunta, así que necesita una terminal interactiva y no funciona en CI.
 - <kbd>Ctrl</kbd> + <kbd>C</kbd> en una pregunta anterior a "Project created" cancela sin escribir nada.
-- Si la instalación falla, el proyecto se conserva y se muestra el error. Ejecuta tú el comando de instalación desde el directorio del proyecto.
+- Si la instalación falla, el proyecto se conserva y se muestra el error. Ejecuta tú el comando de instalación desde el directorio del proyecto. El código de salida es `1`.
 
 **Ejemplo**
 
@@ -145,6 +156,28 @@ bunx arcton create my-app
 cd my-app
 bun install
 bun run dev
+```
+
+### Sin preguntas [#without-questions]
+
+En CI, en un script o desde un agente de programación no hay una terminal donde responder. Indica todas las opciones:
+
+```bash
+bunx arcton create my-app --runtime node --pm pnpm --install
+```
+
+o acepta los valores por defecto (`my-arcton-app`, Bun, el gestor de paquetes del runtime e instalar) para lo que no indiques:
+
+```bash
+bunx arcton create my-app --yes
+```
+
+Sin una terminal, el comando no se queda esperando una respuesta: si falta algo, dice qué es y termina con `1`. En ese caso, y también con `--yes`, nunca escribe en un directorio que no esté vacío.
+
+`bun create arcton` y `pnpm create arcton` aceptan las mismas opciones. npm necesita `--` delante:
+
+```bash
+npm create arcton my-app -- --runtime node --pm npm --install
 ```
 
 ## `arcton dev` y `arcton start`
