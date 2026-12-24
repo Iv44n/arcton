@@ -51,8 +51,7 @@ app.listen();
   un middleware global o de ruta. Una vez finalizado el body (el handler
   devuelve su valor, un paso corta la cadena o una capa reemplaza el body
   después de `next()`), `ctx.response` ya es un `Response` real, cuyo `status`
-  no tiene setter, y asignarle un valor lanza `TypeError: Attempted to assign to
-  readonly property.`. Modificar los headers es distinto:
+  no tiene setter, y asignarle un valor lanza un `TypeError`. Modificar los headers es distinto:
   `ctx.response.headers.set(...)` / `.append(...)` sigue funcionando después de
   `await next()` y los cambios llegan al cliente.
 </Callout>
@@ -108,7 +107,8 @@ app.listen();
 
 Como el error se lanza antes de que el valor devuelto por el propio handler
 finalice la respuesta, `ctx.response.status` todavía se puede asignar
-cuando se ejecuta el bloque `catch`.
+cuando se ejecuta el bloque `catch`. Si un middleware puede lanzar un error después de
+su propio `await next()`, devuelve un `Response` desde el `catch`.
 
 <Callout>
   Para capturar todo en un único lugar en vez de usar un try/catch en cada
@@ -224,9 +224,11 @@ Algunas respuestas vienen del propio Arcton, no de tu código:
 - Un schema de `params`, `query` o `body` rechaza la request → `400` con un
   body JSON de la forma `{"issues":[{"message":"...","path":[...]}]}` — ver
   [Errores de validación](../validation/validation-errors.mdx).
-- El `Content-Type` de la request no tiene ningún parser registrado →
-  `415` con body vacío — ver
-  [Parsers del body](../validation/body-parsers.mdx).
+- Una ruta con schema de `body` no acepta el `Content-Type` de la request (solo
+  `application/json`, salvo que declare otros), o no hay un parser para él → `415`
+  con body vacío — ver [Parsers del body](../validation/body-parsers.mdx).
+- El body supera `maxBodySize` → `413` con body vacío — ver
+  [Limitar el tamaño del body](../validation/body.mdx#limiting-the-body-size).
 - Un parser integrado no puede interpretar el body (JSON mal formado, por
   ejemplo) → `400` con `{"issues":[{"message":"Invalid request body"}]}`.
 

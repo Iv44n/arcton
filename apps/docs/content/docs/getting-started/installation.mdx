@@ -40,6 +40,9 @@ The CLI walks through a short set of prompts:
 When it finishes, it prints the next commands to run (`cd` into the project,
 install if you skipped that step, then the dev script).
 
+With pnpm and the Node.js template, the project also gets a `pnpm-workspace.yaml` that
+allows `esbuild` to run its build script. pnpm 12 fails the install without it.
+
 ## Next steps
 
 See [Project Structure](./project-structure.mdx) for what got generated,

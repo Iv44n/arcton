@@ -171,7 +171,7 @@ interface RuntimeServer {
   }}
 />
 
-**Behavior:** `port` and `url` reflect the address actually bound — useful when `port: 0` picked a free one. `stop()` shuts the server down; both shipped [adapters](./adapters.mdx) return a `Promise<void>` that resolves once in-flight requests have finished. This is the type used throughout [Testing](../testing/overview.mdx) to start a server on `port: 0`, exercise it with real `fetch` calls, and tear it down afterward.
+**Behavior:** `port` and `url` reflect the address actually bound — useful when `port: 0` picked a free one. `stop()` shuts the server down; both shipped [adapters](./adapters.mdx) return a `Promise<void>` that resolves once in-flight requests have finished and open WebSockets have closed; `stop(true)` cuts both. This is the type used throughout [Testing](../testing/overview.mdx) to start a server on `port: 0`, exercise it with real `fetch` calls, and tear it down afterward.
 
 **Example**
 

@@ -27,6 +27,8 @@ app.listen();
 
 Como `cors()` devuelve un middleware global sin scope, también cubre las respuestas `404`/`405` (ver [Middleware global](../middleware/global.mdx)).
 
+También cubre los errores: la respuesta de [`onError()`](./arcton-app.mdx#onerror), los `400`/`413`/`415` propios de Arcton y un `500` no capturado llevan los mismos headers. La única excepción es un body cuyo `Content-Length` supera el límite: su `413` se envía antes de que se ejecute ningún middleware.
+
 ## `cors()`
 
 **Propósito** — crea un middleware de CORS a partir de un conjunto de opciones.
@@ -57,7 +59,7 @@ Una respuesta con credenciales no puede usar `*` como origen; el navegador la re
 
 - Una request sin header `Origin` pasa sin cambios — no es una request de CORS.
 - Un origen permitido de forma explícita (no mediante `*`) se devuelve tal cual en `Access-Control-Allow-Origin`, y se agrega `Vary: Origin`.
-- Con un origen no permitido, la request continúa normalmente y no se agrega ningún header de CORS — Arcton no la bloquea en el servidor; es el navegador el que aplica la política de CORS en el cliente.
+- Con un origen no permitido, la request continúa normalmente y no se agrega ningún header de CORS — Arcton no la bloquea en el servidor; es el navegador el que aplica la política de CORS en el cliente. Un preflight se responde con `204`, sin headers de CORS.
 - Un preflight real (una request `OPTIONS` con `Access-Control-Request-Method`) corta la cadena con un `204` y los headers de CORS calculados. Si se omiten `methods`/`allowedHeaders`, la respuesta repite el `Access-Control-Request-Method` / `Access-Control-Request-Headers` de la propia request.
 - `preflight: false` desactiva la respuesta automática con `204` — un preflight real llega entonces a `next()` como cualquier otra request — pero los headers de CORS se siguen agregando a lo que devuelva la ruta.
 - `credentials: true` agrega `Access-Control-Allow-Credentials: true`.
@@ -90,7 +92,7 @@ interface CorsOptions {
 | `allowedHeaders` | `string[]`   | —           | Se envía como `Access-Control-Allow-Headers` en un preflight. Si se omite, el preflight repite el `Access-Control-Request-Headers` de la propia request. |
 | `exposedHeaders` | `string[]`   | —           | Se envía como `Access-Control-Expose-Headers` en la respuesta real.                                                                                      |
 | `credentials`    | `boolean`    | `false`     | Agrega `Access-Control-Allow-Credentials: true`. No se puede combinar con `origin: '*'`.                                                                 |
-| `maxAge`         | `number`     | —           | Se envía como `Access-Control-Max-Age` en un preflight.                                                                                                  |
+| `maxAge`         | `number`     | —           | Se envía como `Access-Control-Max-Age` en un preflight, en segundos.                                                                                                  |
 | `preflight`      | `boolean`    | `true`      | Indica si un preflight real se responde automáticamente con `204`.                                                                                       |
 
 ## `CorsOrigin`

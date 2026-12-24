@@ -43,7 +43,7 @@ arcton create [name]
 2. Pide un runtime: Bun o Node.js.
 3. Pide un gestor de paquetes: `bun`, `pnpm` o `npm` (por defecto, `bun` si el runtime elegido es Bun; si no, `npm`).
 4. Si el directorio de destino ya existe y no está vacío, pide confirmación para sobrescribirlo.
-5. Copia la plantilla del runtime elegido al directorio de destino y establece el `name` del proyecto en su `package.json`.
+5. Copia la plantilla del runtime elegido al directorio de destino y establece el `name` del proyecto en su `package.json`. También fija cada dependencia en su última versión publicada, para lo que necesita acceso al registro de npm.
 6. Pregunta si quieres instalar las dependencias ahora (por defecto, sí) y, si aceptas, ejecuta el comando de instalación correspondiente.
 7. Muestra los siguientes pasos.
 

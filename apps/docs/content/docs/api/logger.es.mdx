@@ -54,12 +54,14 @@ añadida, pensado para pasarlo a `app.use()`.
   `error` si el status es `5xx`, `warn` si es `4xx` e `info` en cualquier otro
   caso.
 - Con `pretty: true`: escribe una línea `→` cuando llega la request y una
-  línea `←` cuando termina (o una línea `ERR` si nada de lo que sigue en la
+  línea `←` cuando termina (con la etiqueta `ERROR` si nada de lo que sigue en la
   cadena capturó un error lanzado). Consulta [Modo
   pretty](../integrations/logger.mdx#pretty-mode).
 - Si `next()` se rechaza porque nada de lo que sigue en la cadena capturó el
-  error, escribe una línea de nivel `error` (JSON) o una línea `ERR` (pretty)
-  con el error adjunto, y vuelve a lanzar el mismo error sin modificarlo.
+  error, escribe una línea de nivel `error` (JSON) o una línea `←` con la
+  etiqueta `ERROR` (pretty), con el error adjunto, y vuelve a lanzar el mismo
+  error sin modificarlo. Esto incluye un error que después responda `onError()`,
+  sea cual sea su status.
   Después no se escribe ninguna línea de finalización.
 - `level` filtra ambos formatos de la misma manera: `'silent'` no imprime
   nada, y un nivel superior al de una línea concreta descarta solo esa línea.
@@ -212,7 +214,7 @@ interface LoggerOptions {
 | `level`    | `LevelWithSilent`         | `'info'`                                                       | Nivel mínimo que se registra. Lo que quede por debajo se descarta incluso antes de construir el registro. |
 | `pretty`   | `boolean`                 | `false`                                                        | Da un formato legible para personas en vez de JSON delimitado por saltos de línea.                        |
 | `sink`     | `(line: string) => void`  | escribe en `process.stdout` si existe; si no, en `console.log` | Dónde se escribe cada línea ya formateada.                                                                |
-| `bindings` | `Record<string, unknown>` | `{}`                                                           | Campos que se añaden a cada registro. `child()` agrega más; no los reemplaza.                             |
+| `bindings` | `Record<string, unknown>` | `{}`                                                           | Campos que se añaden a cada registro. `child()` agrega más; no los reemplaza. Las líneas de request del modo `pretty` no los muestran.                             |
 
 **Comportamiento:** el `sink` por defecto se resuelve una sola vez, cuando se
 carga `@arcton/logger`: `process.stdout.write` en Node/Bun y `console.log`

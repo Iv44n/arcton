@@ -49,7 +49,7 @@ class HttpError extends Error {
 | `message` | `string`  | Se pasa como `message` de `Error`.                                                                                                                                             |
 | `body`    | `unknown` | Opcional. El valor exacto que debería enviar quien capture el error, en lugar de la forma por defecto `{ code, message }`.                                                     |
 
-**Comportamiento** — `HttpError` contiene estos campos, pero no hace nada con ellos por sí sola; nada en el pipeline de Arcton captura un `HttpError` automáticamente (ver [Errores no capturados](../errors/uncaught-errors.mdx)).
+**Comportamiento** — `HttpError` contiene estos campos, pero no hace nada con ellos por sí sola; nada en Arcton convierte un `HttpError` en una respuesta automáticamente (ver [Errores no capturados](../errors/uncaught-errors.mdx)). Las excepciones son las dos subclases de más abajo y un `HttpError` lanzado desde el `upgrade` de una ruta [`ws()`](./arcton-app.mdx#ws).
 
 **Ejemplo**
 
@@ -128,7 +128,7 @@ class PayloadTooLargeError extends HttpError {
 }
 ```
 
-**Comportamiento** — `status` es `413` y `code` es `'PAYLOAD_TOO_LARGE'`. Un body que declara un `Content-Length` por encima del límite se responde con `413` antes de que se ejecute el handler. Un body enviado por fragmentos (chunked) se cuenta a medida que llega, así que el error aparece cuando algo lo lee — un schema `body`, o `ctx.request.json()` en un handler — y, sin `onError()` (o si no devuelve nada), responde `413` sin body.
+**Comportamiento** — `status` es `413` y `code` es `'PAYLOAD_TOO_LARGE'`. Un body que declara un `Content-Length` por encima del límite se responde con `413` de inmediato, sin pasar por ningún middleware, el handler ni `onError()`. Un body enviado por fragmentos (chunked) se cuenta a medida que llega, así que el error aparece cuando algo lo lee — un schema `body`, o `ctx.request.json()` en un handler — y, sin `onError()` (o si no devuelve nada), responde `413` sin body.
 
 ## `ValidationError`
 
@@ -144,6 +144,8 @@ class ValidationError extends HttpError {
 ```
 
 **Comportamiento** — `status` es `400`, `code` es `'VALIDATION_FAILED'` y `body` es `{ issues }`. `issues` es exactamente el array que devolvió la librería de schemas, sin modificar. Sin `onError()` (o si no devuelve nada), responde `400` con `{ "issues": [...] }`. Ver [Errores de validación](../validation/validation-errors.mdx).
+
+Un `Content-Type` de body no soportado no tiene una clase exportada: llega a `onError()` como un `HttpError` con `status` `415` y `code` `'UNSUPPORTED_MEDIA_TYPE'`.
 
 **Ejemplo**
 

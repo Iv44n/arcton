@@ -63,8 +63,8 @@ app.post("/users", {
 app.listen();
 ```
 
-A `POST /users` with a body whose `email` field fails `v.email()` gets the
-`400` above; a request whose `email` passes reaches the handler with
+A `POST /users` with a body whose `email` field fails `v.email()` gets a
+`400` in that shape; a request whose `email` passes reaches the handler with
 `ctx.body.email` already validated.
 
 ## Handling validation failures yourself
@@ -85,7 +85,8 @@ Two related failures happen outside schema validation itself, before your
 schema ever sees a value:
 
 - An unsupported request `Content-Type` for a route with a `body` schema
-  responds `415`, before any parsing or validation is attempted.
+  responds `415`, before the body is parsed or validated. `params` and `query` are
+  checked first.
 - A built-in parser that can't make sense of the body at all (malformed JSON,
   for instance) responds `400` with a fixed
   `{"issues":[{"message":"Invalid request body"}]}` — this message isn't from

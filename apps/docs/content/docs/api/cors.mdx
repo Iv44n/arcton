@@ -27,6 +27,8 @@ app.listen();
 
 Because `cors()` returns unscoped global middleware, it also covers `404`/`405` responses (see [Global middleware](../middleware/global.mdx)).
 
+Errors are covered too: the response of [`onError()`](./arcton-app.mdx#onerror), Arcton's own `400`/`413`/`415` and an uncaught `500` carry the same headers. The one exception is a body whose `Content-Length` is over the limit: its `413` is sent before any middleware runs.
+
 ## `cors()`
 
 **Purpose** — builds a CORS middleware from a set of options.
@@ -57,7 +59,7 @@ A credentialed response can't use the wildcard origin; the browser rejects it.
 
 - A request with no `Origin` header passes straight through — it isn't a CORS request.
 - A non-wildcard allowed origin is echoed back verbatim in `Access-Control-Allow-Origin`, and `Vary: Origin` is appended.
-- A disallowed origin: the request continues normally and no CORS headers are added — Arcton doesn't block it server-side; the browser enforces CORS policy client-side.
+- A disallowed origin: the request continues normally and no CORS headers are added — Arcton doesn't block it server-side; the browser enforces CORS policy client-side. A preflight is answered `204` without CORS headers.
 - A real preflight (an `OPTIONS` request carrying `Access-Control-Request-Method`) short-circuits with `204` and the computed CORS headers. With `methods`/`allowedHeaders` omitted, the response echoes back the request's own `Access-Control-Request-Method` / `Access-Control-Request-Headers`.
 - `preflight: false` disables the automatic `204` short-circuit — a real preflight then reaches `next()` like any other request — but CORS headers are still added to whatever the route eventually returns.
 - `credentials: true` adds `Access-Control-Allow-Credentials: true`.
@@ -90,7 +92,7 @@ interface CorsOptions {
 | `allowedHeaders` | `string[]`   | —       | Sent as `Access-Control-Allow-Headers` on a preflight. When omitted, the preflight echoes the request's own `Access-Control-Request-Headers`. |
 | `exposedHeaders` | `string[]`   | —       | Sent as `Access-Control-Expose-Headers` on the actual response.                                                                               |
 | `credentials`    | `boolean`    | `false` | Adds `Access-Control-Allow-Credentials: true`. Cannot be combined with `origin: '*'`.                                                         |
-| `maxAge`         | `number`     | —       | Sent as `Access-Control-Max-Age` on a preflight.                                                                                              |
+| `maxAge`         | `number`     | —       | Sent as `Access-Control-Max-Age` on a preflight, in seconds.                                                                                              |
 | `preflight`      | `boolean`    | `true`  | Whether a real preflight is automatically answered with `204`.                                                                                |
 
 ## `CorsOrigin`

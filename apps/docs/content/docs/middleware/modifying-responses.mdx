@@ -48,6 +48,10 @@ Header changes work both before and after `await next()`, and both send the
 cookies above. Setting a header the handler also sets means the later write
 wins, so a middleware running after `next()` can override the handler.
 
+The exception is a response that is already a `Response`: one your handler returns,
+a validation `400` or a `405`. It drops the headers set before `next()`, so set the
+ones every response needs after it.
+
 ## Status
 
 Set `ctx.response.status` before the body is produced — in the handler, or in
@@ -71,7 +75,7 @@ app.listen();
 <Callout type="warn">
   The status is fixed once the response body is produced. Assigning
   `ctx.response.status` after `await next()` throws a `TypeError`. To change a
-  status on the way out, return a new value or a `Response` instead — see below.
+  status on the way out, return a `Response` instead — see below.
 </Callout>
 
 ## Replacing the body after next()

@@ -18,8 +18,8 @@ deeper page under [Architecture](../architecture/overview.mdx).
 
 ## The adapter owns the runtime
 
-`listen()` hands the adapter one `fetch`-style function and a list of
-WebSocket routes. The adapter starts a real server, converts whatever the
+`listen()` hands the adapter one `fetch`-style function, the routes its server may
+match by itself and the WebSocket routes. The adapter starts a real server, converts whatever the
 runtime uses into a standard `Request`, and writes the `Response` back.
 
 Because that is the whole contract, the same application runs on Bun or on

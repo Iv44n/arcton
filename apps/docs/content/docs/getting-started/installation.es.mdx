@@ -36,6 +36,8 @@ El CLI hace unas pocas preguntas:
 
 Cuando termina, imprime los siguientes comandos que debes ejecutar (`cd` al proyecto, la instalación si te saltaste ese paso y luego el script `dev`).
 
+Con pnpm y la plantilla de Node.js, el proyecto incluye además un `pnpm-workspace.yaml` que permite a `esbuild` ejecutar su script de build. Sin él, pnpm 12 hace fallar la instalación.
+
 ## Próximos pasos
 
 Consulta [Estructura del proyecto](./project-structure.mdx) para ver qué se generó,

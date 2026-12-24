@@ -32,7 +32,8 @@ registra sobre el valor anterior.
 `provide()` no amplía retroactivamente el tipo de una `app` que ya tienes: devuelve
 una nueva, con un tipo más amplio. Todo lo que necesite un valor provisto tiene que
 registrarse sobre ese valor devuelto, ya sea encadenando como en el ejemplo de arriba
-o reasignando, por ejemplo `app = app.provide(...)` con `app` declarada con `let`.
+o guardándolo en una variable nueva, por ejemplo `const withUser = app.provide(...)`.
+Reasignar una `app` declarada con `let` no sirve: la variable conserva su tipo original.
 Llamar a `.provide()` y después seguir registrando rutas en sentencias separadas
 sobre la `const app` original no pasa la comprobación de tipos, aunque el valor esté
 presente en `ctx` en runtime de todas formas.
@@ -57,8 +58,8 @@ app.listen();
 ## Claves reservadas
 
 Una llamada a `provide()` no puede reutilizar una clave que ya existe. Eso incluye los
-campos base de `Context` (`request`, `params`, `query`, `response`, `body`) y
-cualquier clave que ya haya agregado un `provide()` anterior en la cadena. Ambos casos
+campos base de `Context` (`request`, `params`, `query`, `response`, `body`,
+`contentType`) y cualquier clave que ya haya agregado un `provide()` anterior en la cadena. Ambos casos
 se controlan a nivel de tipos: reutilizar una es un error de compilación.
 
 Ver [Visión general de providers](./overview.mdx) para entender qué ocurre en cada

@@ -140,7 +140,7 @@ A declared `response` is the whole contract: `{ 404: schema }` documents only a
 Converting a schema to OpenAPI relies on [Standard JSON
 Schema](https://standardschema.dev/json-schema), a sibling to the [Standard
 Schema](https://standardschema.dev/) interface Arcton already validates
-with — Zod 4.6+ and ArkType 2.2+ implement it out of the box. Valibot doesn't
+with — Zod 4.2+ and ArkType 2.1.28+ implement it out of the box. Valibot doesn't
 yet; wrap a schema with `toStandardJsonSchema()` from
 [`@valibot/to-json-schema`](https://valibot.dev/guides/json-schema/) to opt
 in.

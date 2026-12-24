@@ -28,9 +28,9 @@ A request to `/risky` here logs the error with `console.error` and responds
 with a `500` — both shipped adapters behave this way. See
 [Adapters](../api/adapters.mdx) for the exact mechanics on Bun and Node.
 
-## Two errors Arcton itself can throw at request time
+## Errors Arcton itself can throw at request time
 
-A couple of Arcton's own checks throw synchronously while a response is being
+Some of Arcton's own checks throw while a response is being
 built, and are uncaught the same way:
 
 ```ts
@@ -50,8 +50,12 @@ Setting a status outside `[200, 599]` throws
 `Invalid response status 999: must be an integer between 200 and 599` when the response
 materializes — the same 500 outcome as any other uncaught throw. Assigning to
 `ctx.response.status` after the body has already finalized throws for a
-different reason (`TypeError: Attempted to assign to readonly property.`) —
-see the callout in [Responding with errors](./responding-with-errors.mdx).
+different reason (`status` is read-only by then) — see the callout in
+[Responding with errors](./responding-with-errors.mdx).
+
+Two more end in a `500`: returning something that can't be serialized (a `Map`, a
+`Set`, a number), and a middleware that takes `next` but neither calls it nor returns
+a response.
 
 Wrap the parts of your app that can legitimately fail — a downstream call, a
 parse you don't trust — with the patterns in

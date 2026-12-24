@@ -140,7 +140,8 @@ else. It must:
   log anything a WebSocket callback throws or rejects with, and cap a message
   at 16 MiB;
 - catch anything thrown by the handler, log it, and answer `500`;
-- do no routing of its own — every request goes to `options.fetch`.
+- make no routing decisions of its own — every request goes to `options.fetch`,
+  except the ones its server matches through `options.routes`, which are optional.
 
 `packages/adapters/*/src/index.test.ts` is the shared checklist: an adapter is
 expected to pass the equivalent of all of those tests.
@@ -160,7 +161,7 @@ bun scripts/check-api-coverage.ts  # diffs public exports against the API refere
 bun scripts/check-home.ts          # the landing page shows real responses and compiler errors
 ```
 
-All three must pass. `check-api-coverage` in particular fails when a public
+All four must pass. `check-api-coverage` in particular fails when a public
 export has no documentation, and when a page documents a symbol no package
 exports.
 

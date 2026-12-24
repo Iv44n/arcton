@@ -35,8 +35,8 @@ app.get("/orgs/:orgId/repos/:repoId", (ctx) => {
 app.listen();
 ```
 
-Reading a name the path does not declare is a compile error. A route with no
-parameters has no parameter keys to read.
+On a route with parameters, reading a name the path does not declare is a compile
+error. On a route with none, any name reads as `never`.
 
 <Callout>
   Inference needs a literal. If the path comes from a variable typed as

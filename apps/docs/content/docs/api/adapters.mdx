@@ -71,6 +71,13 @@ await server.stop();
 
 ## Real differences between the two
 
-Both adapters serve the same `fetch` handler and the same `ws()` routes, and `stop()` returns a promise on both, resolved once in-flight requests have finished. What differs is `version`: `bunAdapter.version` is exactly `Bun.version`; `nodeAdapter.version` is the Node version string with its leading `v` removed.
+Both adapters serve the same `fetch` handler and the same `ws()` routes, and `stop()` returns a promise on both, resolved once in-flight requests have finished and open WebSockets have closed.
+
+What differs:
+
+- A plain HTTP request to a `ws()` path answers `400` on Bun. On Node.js it goes to your HTTP routes.
+- An upgrade request to a path with no `ws()` route goes to your HTTP routes on Bun, usually a `404`. Node.js closes the socket.
+- `bunAdapter` lets `Bun.serve` match routes natively, with the same result — see [Route shortcuts](../architecture/adapters.mdx#route-shortcuts).
+- `bunAdapter.version` is exactly `Bun.version`; `nodeAdapter.version` is the Node version string with its leading `v` removed.
 
 See [Runtime support](../introduction/runtime-support.mdx) for guidance on choosing between them.

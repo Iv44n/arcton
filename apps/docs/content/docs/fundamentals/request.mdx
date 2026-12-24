@@ -48,5 +48,6 @@ app.listen();
 This is a separate path from `ctx.body`: `ctx.body` only exists on a route
 that declares a `body` schema, and its value is what came out of validation,
 already parsed according to the request's `Content-Type` and coerced by your
-schema. See [Body](../validation/body.mdx) and
+schema. On such a route the body has already been read, so reading it again from
+`ctx.request` throws. See [Body](../validation/body.mdx) and
 [Body Parsers](../validation/body-parsers.mdx) for that path.

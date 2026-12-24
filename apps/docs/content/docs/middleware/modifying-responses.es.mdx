@@ -51,6 +51,10 @@ un header que el handler también asigna, prevalece la última escritura, así
 que un middleware que se ejecuta después de `next()` puede sobrescribir lo
 que hizo el handler.
 
+La excepción es una respuesta que ya es un `Response`: la que devuelve tu handler, un
+`400` de validación o un `405`. Descarta los headers asignados antes de `next()`, así
+que asigna después los que necesite toda respuesta.
+
 ## Status
 
 Asigna `ctx.response.status` antes de que se produzca el body — en el
@@ -74,8 +78,8 @@ app.listen();
 <Callout type="warn">
   El status queda fijo una vez que se produce el body de la respuesta. Asignar
   `ctx.response.status` después de `await next()` lanza un `TypeError`. Para
-  cambiar el status a la salida, devuelve un valor nuevo o un `Response`, como
-  se muestra más abajo.
+  cambiar el status a la salida, devuelve un `Response`, como se muestra más
+  abajo.
 </Callout>
 
 ## Reemplazar el body después de next()

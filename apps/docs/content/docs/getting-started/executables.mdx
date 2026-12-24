@@ -1,0 +1,127 @@
+---
+title: Run and compile with Bun
+description: Run your app from source, ship it with Bun inside, or compile it to machine code, and when to use each one.
+---
+
+There are four ways to run an Arcton app on Bun in production. Your code is the
+same in all of them: what changes is the file you ship and what the target
+machine needs.
+
+| Mode | What you ship | Needs Bun installed |
+| --- | --- | --- |
+| [Source](#run-the-source) | Your code and `node_modules` | Yes |
+| [Executable with Bun inside](#executable-with-bun-inside) | One file: your code and Bun | No |
+| [Machine code](#machine-code) | One file: your compiled code and a smaller Bun runtime | No |
+| [Machine code without the runtime](#machine-code-without-the-runtime) | One small file: only your compiled code | Yes, the same version |
+
+<Callout>
+  The two machine code modes need Bun 1.5 or later, and Bun marks them as
+  **experimental**. Test the executable before you deploy it.
+</Callout>
+
+## Run the source
+
+```bash
+bun run src/index.ts
+```
+
+Bun reads your TypeScript and compiles it while it runs. There is no build step,
+and it is the simplest option when the server already has Bun.
+
+## Executable with Bun inside
+
+```bash
+bun build --compile --minify --sourcemap ./src/index.ts --outfile arcton-app
+./arcton-app
+```
+
+The file contains your bundled code and a full copy of Bun. Your code is still
+JavaScript in there, and Bun's JIT compiles it as the app runs. This is what the
+Bun template's `compile` script does.
+
+It can also build for another platform:
+
+```bash
+bun build --compile --minify --target=bun-linux-arm64 ./src/index.ts --outfile arcton-app
+```
+
+Add `--bytecode` to start faster. The file stays about the same size. If your code
+uses top-level `await`, add `--format=esm` too.
+
+## Machine code
+
+```bash
+bun compile --no-script ./src/index.ts --outfile arcton-app
+./arcton-app
+```
+
+Bun turns your code into machine code when you build, so there is almost nothing
+left to compile when the app starts. `bun compile` is short for
+`bun build --compile --aot`.
+
+The file still carries the parts of the Bun runtime your app relies on, such as
+the HTTP server. That is why it runs on a machine without Bun.
+
+<Callout type="warn">
+  Keep `--no-script` in projects made from the Bun template. They have a script
+  called `compile`, and without the flag `bun compile` runs that script, which
+  builds the [executable with Bun inside](#executable-with-bun-inside) instead.
+</Callout>
+
+## Machine code without the runtime
+
+```bash
+bun compile --no-script --no-compile-runtime ./src/index.ts --outfile arcton-app
+bun --aot-program-file ./arcton-app
+```
+
+This file holds only your program, so it is much smaller. It doesn't run by
+itself: the target machine needs the same version of Bun that built it.
+
+## When to use each one
+
+- **Source**: development, or a server where Bun is already installed.
+- **Executable with Bun inside**: the default for production. Pick it for a server
+  that stays up under steady traffic, or when you build for another platform.
+- **Machine code**: when startup time, file size or memory matter most, such as
+  instances that start and stop often.
+- **Machine code without the runtime**: several apps on one machine, or an image
+  that already includes Bun.
+
+These are the numbers for a small app with Zod, CORS and OpenAPI, on Bun 1.5.0
+and Linux x64. Yours will differ, so measure your own app:
+
+| Mode | File size | Time to first response |
+| --- | --- | --- |
+| Source | – | 34 ms |
+| Executable with Bun inside | 161.5 MB | 19 ms |
+| Machine code | 77.7 MB | 8 ms |
+| Machine code without the runtime | 2.7 MB | 8 ms |
+
+Machine code starts faster, but it is not faster at everything. In a load test, once
+warm, it used 3% to 12% more CPU per request than the executable with Bun inside,
+and 14% less memory.
+
+## Before you ship machine code
+
+- **Type errors stop the build.** `bun compile` checks your types first.
+- **`.env` isn't loaded.** Set the variables when you start the app, or build with
+  `--compile-autoload-dotenv`.
+- **It only builds for the platform you are on.** To ship to Linux, build on Linux.
+- **Files you read from disk aren't included.** Add them with `--asset`, and
+  read them from a path based on `import.meta.dir`.
+- **Zod 4 validates more slowly.** It generates code at runtime, and machine code
+  mode can only interpret it.
+
+In every mode, set `NODE_ENV` when you start the app. Without it, the startup
+banner says `development`, even in a compiled executable:
+
+```bash
+NODE_ENV=production ./arcton-app
+```
+
+In your own code, read it as `const { NODE_ENV } = process.env`. In a compiled app, a
+direct `process.env.NODE_ENV` is always `"production"`.
+
+See Bun's [executables guide](https://bun.com/docs/compiler/executables) for every
+flag and target.

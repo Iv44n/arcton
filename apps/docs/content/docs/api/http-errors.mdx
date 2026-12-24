@@ -49,7 +49,7 @@ class HttpError extends Error {
 | `message` | `string`  | Passed to `Error`'s own `message`.                                                                                        |
 | `body`    | `unknown` | Optional. The exact value a catch handler should send back instead of a default `{ code, message }` shape.                |
 
-**Behavior** — `HttpError` carries these fields but does nothing with them by itself; nothing in Arcton's pipeline catches an `HttpError` automatically (see [Uncaught errors](../errors/uncaught-errors.mdx)).
+**Behavior** — `HttpError` carries these fields but does nothing with them by itself; nothing in Arcton turns a plain `HttpError` into a response automatically (see [Uncaught errors](../errors/uncaught-errors.mdx)). The exceptions are the two subclasses below, and an `HttpError` thrown from the `upgrade` of a [`ws()`](./arcton-app.mdx#ws) route.
 
 **Example**
 
@@ -128,7 +128,7 @@ class PayloadTooLargeError extends HttpError {
 }
 ```
 
-**Behavior** — `status` is `413` and `code` is `'PAYLOAD_TOO_LARGE'`. A body that declares a `Content-Length` over the limit is answered with `413` before the handler runs. A chunked body is counted as it arrives, so the error surfaces when something reads it — a `body` schema, or `ctx.request.json()` in a handler — and, with no `onError()` (or one that returns nothing), answers `413` with no body.
+**Behavior** — `status` is `413` and `code` is `'PAYLOAD_TOO_LARGE'`. A body that declares a `Content-Length` over the limit is answered with `413` right away, without reaching any middleware, the handler or `onError()`. A chunked body is counted as it arrives, so the error surfaces when something reads it — a `body` schema, or `ctx.request.json()` in a handler — and, with no `onError()` (or one that returns nothing), answers `413` with no body.
 
 ## `ValidationError`
 
@@ -144,6 +144,8 @@ class ValidationError extends HttpError {
 ```
 
 **Behavior** — `status` is `400`, `code` is `'VALIDATION_FAILED'`, and `body` is `{ issues }`. `issues` is the exact array the schema library returned, unmodified. With no `onError()` (or one that returns nothing), it answers `400` with `{ "issues": [...] }`. See [Validation Errors](../validation/validation-errors.mdx).
+
+An unsupported body `Content-Type` has no exported class: it reaches `onError()` as an `HttpError` with `status` `415` and `code` `'UNSUPPORTED_MEDIA_TYPE'`.
 
 **Example**
 

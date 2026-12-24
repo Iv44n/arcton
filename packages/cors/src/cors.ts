@@ -38,8 +38,14 @@ function applyOriginHeaders(
     return
   }
   headers.set('Access-Control-Allow-Origin', requestOrigin)
-  headers.append('Vary', 'Origin')
+  if (!/(^|,)\s*origin\s*(,|$)/i.test(headers.get('Vary') ?? '')) {
+    headers.append('Vary', 'Origin')
+  }
 }
+
+// Read by @arcton/core when the request ends in an error: next() rejects then,
+// so there is no response here to add headers to.
+const ERROR_HEADERS = Symbol.for('arcton.errorHeaders')
 
 export function cors(options: CorsOptions = {}): Middleware {
   const origin = options.origin ?? '*'
@@ -102,14 +108,18 @@ export function cors(options: CorsOptions = {}): Middleware {
 
     if (!allowed) return next()
 
+    const apply = (headers: Headers) => {
+      applyOriginHeaders(headers, origin, requestOrigin)
+      if (credentials) headers.set('Access-Control-Allow-Credentials', 'true')
+      if (exposeHeaders) {
+        headers.set('Access-Control-Expose-Headers', exposeHeaders)
+      }
+    }
+    // The outermost cors() wins, as it does on any other response.
+    ;(ctx as { [ERROR_HEADERS]?: typeof apply })[ERROR_HEADERS] ??= apply
+
     await next()
 
-    applyOriginHeaders(ctx.response.headers, origin, requestOrigin)
-    if (credentials) {
-      ctx.response.headers.set('Access-Control-Allow-Credentials', 'true')
-    }
-    if (exposeHeaders) {
-      ctx.response.headers.set('Access-Control-Expose-Headers', exposeHeaders)
-    }
+    apply(ctx.response.headers)
   }
 }

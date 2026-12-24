@@ -8,7 +8,7 @@ handler es una sola lista de pasos. Hay tres tipos:
 
 | Paso       | Comportamiento                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------ |
-| middleware | modelo de cebolla completo: recibe `next`, puede cortar la cadena, ejecuta código al salir |
+| middleware | modelo de cebolla completo: puede recibir `next`, cortar la cadena y ejecutar código al salir |
 | provider   | fusiona su resultado con el contexto y continúa, sin un `next` propio                      |
 | validación | valida params, query y body, y los reemplaza por la salida validada                        |
 
@@ -118,9 +118,10 @@ Por request, en una ruta con pasos: una llamada a la función compilada, un
 objeto de contexto y una conversión del valor devuelto. Por request, en una
 ruta sin pasos: el contexto, la llamada al handler y la conversión.
 
-Nada espera si no hace falta. Un handler síncrono en una ruta sin pasos, o
-solo con providers síncronos, produce su `Response` sin crear ninguna
-promesa. El middleware y la validación siempre son asíncronos.
+Nada espera si no hace falta. Cuando el handler y todos los pasos son
+síncronos, el `Response` se produce sin esperar ninguna promesa. Un middleware
+o un provider `async`, un schema asíncrono o un body validado hacen que la
+request espere.
 
 Lo importante es el trabajo que no está ahí. No se busca qué middleware se
 aplica, no se comparan scopes ni se compone la cadena de una ruta en cada

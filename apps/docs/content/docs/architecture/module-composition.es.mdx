@@ -78,10 +78,11 @@ existe en ese momento, y de ahí sale una regla que conviene recordar: las
 rutas agregadas a un módulo _después_ de montarlo no aparecen en el
 padre. Monta un módulo cuando ya esté completamente construido.
 
-A cambio, la forma de la aplicación queda fija en cuanto se llama a
-`listen()`. Nada del enrutamiento puede cambiar entre requests, es
-imposible introducir conflictos en tiempo de ejecución y la tabla de
-rutas se conoce desde el arranque.
+A cambio, las requests nunca pagan el coste de la composición, los conflictos
+aparecen donde se escriben y la tabla de rutas se conoce desde el arranque.
+Una ruta que registres directamente en la app después de `listen()` también
+se sirve, pero regístralo todo antes: un conflicto en ese momento lanzaría un
+error con el servidor ya respondiendo.
 
 ## Prefijos
 

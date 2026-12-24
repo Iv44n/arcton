@@ -50,7 +50,7 @@ api.listen();
 
 `prefix` is applied to every route and `ws` route registered directly on that
 instance — here, `GET /api/status`. It must be a static path (no `:param` or
-`*wildcard` segment), and `'/'` behaves the same as leaving it out. The same
+`*wildcard` segment) with no trailing slash, and `'/'` behaves the same as leaving it out. The same
 instance you configure a prefix on is also what you mount as a module inside
 another app — see [Modules](../routing/modules.mdx).
 
@@ -60,10 +60,12 @@ another app — see [Modules](../routing/modules.mdx).
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `config`                                                         | the `ArctonConfig` object you passed to `Arcton()`                                                                                           |
 | `get` / `post` / `put` / `delete` / `patch` / `head` / `options` | register a route for that HTTP method — see [HTTP Methods](../routing/http-methods.mdx)                                                      |
+| `all` | register one handler for all seven methods — see [Every method on one path](../routing/http-methods.mdx#every-method-on-one-path) |
 | `ws`                                                             | register a WebSocket route — see [WebSockets](../routing/websockets.mdx)                                                                     |
 | `use`                                                            | add global or path-scoped middleware, or mount a module — see [Middleware](../middleware/overview.mdx) and [Modules](../routing/modules.mdx) |
 | `provide`                                                        | compose typed values onto `ctx` — see [Providers](../providers/overview.mdx)                                                                 |
 | `parser`                                                         | register a body parser for a `Content-Type` — see [Body Parsers](../validation/body-parsers.mdx)                                             |
+| `onError` | handle otherwise-uncaught errors in one place — see [Global Error Handler](../errors/global-error-handler.mdx) |
 | `listen`                                                         | start the server — see [Listen Options](../configuration/listen-options.mdx)                                                                 |
 
 Each route method accepts either a handler (with optional middleware before
