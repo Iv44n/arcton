@@ -72,7 +72,7 @@
     },
     "packages/adapters/node": {
       "name": "@arcton/adapter-node",
-      "version": "0.0.12",
+      "version": "0.0.13",
       "dependencies": {
         "@arcton/contracts": "workspace:*",
         "ws": "^8.21.3",
@@ -87,7 +87,7 @@
     },
     "packages/cli": {
       "name": "arcton",
-      "version": "0.0.11",
+      "version": "0.0.12",
       "bin": {
         "arcton": "./dist/index.js",
       },
@@ -120,7 +120,7 @@
     },
     "packages/core": {
       "name": "@arcton/core",
-      "version": "0.0.20",
+      "version": "0.0.21",
       "dependencies": {
         "@arcton/adapter-bun": "workspace:*",
         "@arcton/contracts": "workspace:*",
@@ -134,11 +134,12 @@
     },
     "packages/cors": {
       "name": "@arcton/cors",
-      "version": "0.0.10",
+      "version": "0.0.11",
       "dependencies": {
         "@arcton/contracts": "workspace:*",
       },
       "devDependencies": {
+        "@arcton/core": "workspace:*",
         "@types/bun": "latest",
       },
       "peerDependencies": {
@@ -147,7 +148,7 @@
     },
     "packages/create-arcton": {
       "name": "create-arcton",
-      "version": "0.0.10",
+      "version": "0.0.11",
       "bin": {
         "create-arcton": "./dist/index.js",
       },
