@@ -49,6 +49,58 @@ Así se ve una ejecución (el CLI está en inglés):
 
 Define `NO_COLOR=1` para mostrarlo sin colores.
 
+## Instalar el CLI
+
+El comando `arcton` viene del paquete [`arcton`](https://www.npmjs.com/package/arcton) de npm. Tu sistema no lo tiene hasta que lo instalas, y los proyectos que crea no lo incluyen. Si la terminal responde `arcton: command not found`, usa una de estas tres formas.
+
+### Sin instalar
+
+`bunx`, `npx` y `pnpm dlx` descargan el paquete y lo ejecutan. Es suficiente para crear un proyecto:
+
+```bash
+bunx arcton create my-app
+npx arcton create my-app
+pnpm dlx arcton create my-app
+```
+
+### En un proyecto
+
+Agrégalo como dependencia de desarrollo para fijar la misma versión para todas las personas que trabajan en el proyecto. Ejecuta uno de estos comandos en el directorio del proyecto:
+
+```bash
+bun add -d arcton
+npm install -D arcton
+pnpm add -D arcton
+```
+
+El comando queda dentro del proyecto, en `node_modules/.bin`, así que la terminal sigue sin encontrar `arcton` a secas. Ejecútalo con tu gestor de paquetes:
+
+```bash
+bunx arcton dev
+npx arcton dev
+pnpm exec arcton dev
+```
+
+### En todo el sistema
+
+Instálalo de forma global para escribir `arcton` desde cualquier directorio:
+
+```bash
+bun add -g arcton
+npm install -g arcton
+pnpm add -g arcton
+```
+
+Después, compruébalo:
+
+```bash
+arcton --help
+```
+
+Si la terminal sigue sin encontrarlo, falta en tu `PATH` el directorio donde tu gestor de paquetes guarda los comandos globales. Con Bun es `~/.bun/bin`; `bun pm bin -g` lo muestra.
+
+El resto de esta página escribe `arcton` a secas. Sin una instalación global, pon delante `bunx`, `npx` o `pnpm exec`.
+
 ## `arcton create`
 
 **Propósito** — genera de forma interactiva un nuevo proyecto de Arcton: eliges el nombre del proyecto, un runtime y un gestor de paquetes y, si quieres, instalas las dependencias.
