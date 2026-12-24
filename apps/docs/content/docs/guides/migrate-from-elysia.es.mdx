@@ -1,0 +1,140 @@
+---
+title: Migrar desde Elysia
+description: Patrones de Elysia y sus equivalentes en Arcton, y cómo mover una ruta cada vez.
+---
+
+Los handlers son casi iguales: devuelven un valor, y los tipos salen del path y de los schemas.
+Lo que cambia es cómo compartes comportamiento. Elysia tiene hooks de ciclo de vida y plugins con
+alcance; Arcton tiene middleware, providers y módulos, que se aplican en el orden en que los
+escribes. Los ejemplos usan Elysia 1.4.
+
+## Equivalencias
+
+| Elysia                               | Arcton                                                                  |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| `({ params, query, body }) =>`       | lo mismo: `({ params, query, body }) =>`                                |
+| `({ headers }) => headers.host`      | `({ request }) => request.headers.get("host")`                          |
+| `status(201, data)`                  | `ctx.response.status = 201` y después `return data`                     |
+| `set.headers["x-app"] = "demo"`      | `ctx.response.headers.set("X-App", "demo")`                             |
+| `redirect("/login")`                 | devolver un `Response` con status `302` y `Location`                    |
+| `derive()`, `resolve()`              | [`provide()`](../providers/overview.mdx)                                |
+| `decorate()`, `state()`              | un import, o un parámetro de la función que construye el módulo         |
+| `onBeforeHandle()`                   | [middleware](../middleware/overview.mdx), antes de `await next()`       |
+| `onAfterHandle()`                    | middleware, después de `await next()`                                   |
+| `onError()`                          | [`onError()`](../errors/global-error-handler.mdx), uno para toda la app |
+| `new Elysia({ prefix })`, `.use()`   | [`Arcton({ prefix })`, `.use()`](../routing/modules.mdx)                |
+| `.guard()`, `.group()`               | un módulo                                                               |
+| `@elysiajs/openapi`                  | [`@arcton/openapi`](../integrations/openapi.mdx)                        |
+
+## Validación
+
+Los schemas van en el mismo objeto que el handler. Usa cualquier biblioteca compatible con
+[Standard Schema](https://standardschema.dev/); aquí, Zod:
+
+```ts no-check title="Elysia"
+app.post("/users", ({ body, status }) => status(201, { name: body.name }), {
+  body: t.Object({ name: t.String() }),
+});
+```
+
+```ts
+import { Arcton } from "@arcton/core";
+import * as z from "zod";
+
+const app = Arcton();
+
+app.post("/users", {
+  body: z.object({ name: z.string() }),
+  handler: ({ body, response }) => {
+    response.status = 201;
+    return { name: body.name };
+  },
+});
+```
+
+Si tu app de Elysia ya usa Zod o Valibot, conserva los schemas. Los de `t` hay que reescribirlos.
+
+## Contexto compartido
+
+```ts no-check title="Elysia"
+const signedIn = new Elysia({ name: "signed-in" }).derive(
+  { as: "scoped" },
+  ({ headers }) => {
+    if (!headers.authorization) return status(401, { message: "Unauthorized" });
+    return { user: { id: "ana" } };
+  },
+);
+
+const me = new Elysia().use(signedIn).get("/me", ({ user }) => user);
+```
+
+```ts
+import { Arcton, type Context, Http } from "@arcton/core";
+
+function signedIn(ctx: Pick<Context, "request">) {
+  if (!ctx.request.headers.get("authorization")) throw Http.Unauthorized();
+  return { user: { id: "ana" } };
+}
+
+const me = Arcton({ prefix: "/me" })
+  .provide(signedIn)
+  .get("/", ({ user }) => user);
+```
+
+No hay que elegir entre `scoped` y `global`. Lo que un módulo proporciona se queda en el módulo,
+así que comparte la función y llama a `provide()` en cada módulo que la necesite.
+
+## Lo que puede sorprenderte
+
+- **Los errores `Http.*` necesitan `onError()`.** Sin él, un error que nadie gestiona es un `500`:
+
+  ```ts
+  import { Arcton, HttpError } from "@arcton/core";
+
+  const app = Arcton();
+
+  app.onError((err, ctx) => {
+    if (!(err instanceof HttpError)) return;
+    ctx.response.status = err.status;
+    return { message: err.message };
+  });
+  ```
+
+- **Solo cuenta el `onError()` de la app que llama a `listen()`.** El de un módulo no hace nada.
+- **Los datos no válidos son un `400`**, no un `422`. Si tus clientes dependen de eso, responde con
+  otro status desde `onError()`.
+- **Los números del path o de la query no se convierten solos.** `t.Number()` lo hace; con Zod,
+  escribe `z.coerce.number()`.
+- **Una ruta que no existe no llega a `onError()`.** Arcton responde el `404` por sí mismo, y el
+  middleware global también se ejecuta en ese caso.
+- **`response` lo comprueba el compilador, no se valida en ejecución.** Elysia valida lo que
+  envías; Arcton no gasta tiempo en ello, así que no quitará un campo que no querías devolver.
+- **No hay un cliente con tipos** como Eden. Genera uno a partir del documento OpenAPI.
+
+## Migrar poco a poco
+
+Una app de Elysia tiene una función `fetch`, así que Arcton puede responder lo que ya has movido y
+pasarle todo lo demás a Elysia:
+
+```ts no-check
+import { Arcton } from "@arcton/core";
+import { app as elysia } from "./elysia-app";
+
+const app = Arcton();
+
+app.get("/users/:id", (ctx) => ({ id: ctx.params.id })); // moved
+
+app.get("/", (ctx) => elysia.fetch(ctx.request));
+app.all("/*path", (ctx) => elysia.fetch(ctx.request)); // the rest
+
+app.listen();
+```
+
+Una ruta que has movido siempre gana al wildcard. Cuando a Elysia no le quede nada, borra las dos
+últimas rutas.
+
+<Callout type="warn">
+  Un path que has movido pertenece a Arcton para todos los métodos. Si mueves `GET
+  /users/:id` pero no `DELETE /users/:id`, el segundo responde `405`. Mueve juntos todos
+  los métodos de un path.
+</Callout>

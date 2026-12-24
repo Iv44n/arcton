@@ -1,0 +1,57 @@
+---
+title: Camino a la 1.0
+description: En qué puedes confiar hoy, qué puede cambiar todavía y qué falta para la 1.0.
+---
+
+Arcton aún no ha llegado a la 1.0. Esta página explica qué significa eso en la práctica. No tiene
+fechas: la 1.0 saldrá cuando la lista de abajo esté completa.
+
+## Hoy
+
+Cualquier versión puede cambiar la API. Mientras las versiones sean `0.0.x`, un rango como
+`^0.0.21` solo acepta esa versión exacta, así que nada cambia hasta que actualices tú. Actualiza
+juntos los paquetes `@arcton/*` y ejecuta tus pruebas después.
+
+## Lo que esperamos conservar
+
+Estas partes son la base del diseño. No tenemos previsto cambiar cómo funcionan:
+
+- Las rutas: `get()`, `post()` y las demás, los parámetros que salen del path y que gane la ruta
+  más específica.
+- Los handlers que devuelven valores, y `ctx.request`, `ctx.params`, `ctx.query`, `ctx.body` y
+  `ctx.response`.
+- `use()` y `provide()`, aplicados en el orden en que se escriben.
+- La validación con cualquier biblioteca compatible con Standard Schema.
+- Los módulos con un `prefix`.
+- `onError()`, `HttpError` y `Http.*`.
+- `listen()` y la elección de Bun o Node.js con un adaptador.
+
+## Lo que todavía puede cambiar
+
+- **Los WebSockets.** Solo aceptan paths estáticos y no pasan por el middleware.
+- **El contrato de los adaptadores** (`RuntimeAdapter` y los tipos `Runtime*`). Solo te afecta si
+  escribes tu propio adaptador.
+- **Las opciones de `@arcton/openapi`, `@arcton/logger` y `@arcton/cors`**, que son más recientes
+  que el núcleo.
+- **Lo que muestra el CLI y sus plantillas.**
+
+## Antes de la 1.0
+
+- Un registro de cambios que explique cómo actualizar con cada cambio incompatible.
+- Una etapa `0.x` en la que solo una nueva versión menor pueda romper algo.
+- Una decisión sobre cada punto de la sección anterior.
+- Una política de seguridad: dónde avisar de un problema y qué versiones reciben correcciones.
+- Apps reales funcionando con Arcton, en Bun y en Node.js, sin necesitar cambios en la API
+  durante un tiempo.
+
+Ya está hecho: una misma batería de pruebas que los dos adaptadores deben superar, los
+ejemplos completos de código de esta documentación comprobados por el compilador, y una comprobación que crea
+y ejecuta un proyecto de cada plantilla con cada cambio.
+
+## Después de la 1.0
+
+Arcton seguirá el [versionado semántico](https://semver.org/lang/es/): un cambio incompatible solo en
+una versión mayor.
+
+¿Echas algo en falta, o alguno de estos puntos te frena?
+[Abre un issue](https://github.com/Iv44n/arcton/issues).

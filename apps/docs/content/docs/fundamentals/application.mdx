@@ -50,7 +50,7 @@ api.listen();
 
 `prefix` is applied to every route and `ws` route registered directly on that
 instance — here, `GET /api/status`. It must be a static path (no `:param` or
-`*wildcard` segment) with no trailing slash, and `'/'` behaves the same as leaving it out. The same
+`*wildcard` segment). A trailing slash is ignored, and `'/'` behaves the same as leaving it out. The same
 instance you configure a prefix on is also what you mount as a module inside
 another app — see [Modules](../routing/modules.mdx).
 

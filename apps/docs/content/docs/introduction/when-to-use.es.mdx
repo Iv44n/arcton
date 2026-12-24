@@ -41,6 +41,7 @@ código posterior a `await next()` se ejecuta a la salida. Hay dos diferencias.
 Los handlers devuelven un valor en lugar de llamar a un método de `res`, y
 `use()` se aplica a las rutas registradas después, no a todo el archivo.
 Consulta [Orden de ejecución](../middleware/execution-order.mdx).
+La [guía de migración](../guides/migrate-from-express.mdx) muestra los dos lado a lado.
 
 **Si vienes de Hono o Elysia.** Te resultarán familiares el handler que devuelve
 un valor y el modelo de adaptadores de runtime. Con el mismo espíritu, Arcton
@@ -48,6 +49,8 @@ deriva `ctx.params` del literal de la ruta, mantiene los valores de los provider
 directamente en el contexto mediante
 [`provide()`](../providers/overview.mdx) y fusiona los módulos en un único
 árbol de rutas al registrarlos.
+Hay una guía para [Hono](../guides/migrate-from-hono.mdx) y otra para
+[Elysia](../guides/migrate-from-elysia.mdx).
 
 **Si vienes de NestJS.** Aquí la unidad de organización también es el
 módulo, pero se trata de una simple instancia de `Arcton()` en lugar de una
@@ -62,7 +65,8 @@ lugar de una específica, y el tipo de salida del schema llega hasta el handler.
 ## Qué esperar antes de la versión 1.0
 
 Arcton aún no ha llegado a la versión 1.0 y la API puede cambiar entre versiones.
-Fija tus dependencias y ejecuta tus pruebas antes de actualizar.
+Fija tus dependencias y ejecuta tus pruebas antes de actualizar. Consulta el
+[camino a la 1.0](./roadmap.mdx).
 
 ## Siguientes pasos
 

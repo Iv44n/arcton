@@ -24,7 +24,8 @@ packages/
 apps/
 └── docs/            the documentation site (Next.js + Fumadocs)
 examples/
-└── basic/           an app exercising most of the framework
+├── basic/           an app exercising most of the framework
+└── notes/           a complete API with accounts, SQLite and tests
 ```
 
 ### Where things live in `core`
@@ -164,6 +165,15 @@ bun scripts/check-home.ts          # the landing page shows real responses and c
 All four must pass. `check-api-coverage` in particular fails when a public
 export has no documentation, and when a page documents a symbol no package
 exports.
+
+For a change to the CLI, its templates or an adapter, also run the template check. It
+packs the packages of this repository, creates a project from each template, installs it
+and runs its scripts. CI runs it on every change:
+
+```bash
+bun run build
+bun scripts/check-templates.ts
+```
 
 Conventions: pages open with the use case rather than a signature, code blocks
 are complete and runnable, links are relative paths ending in `.mdx`, and pages

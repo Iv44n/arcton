@@ -1,0 +1,151 @@
+---
+title: Una app completa
+description: Una API de notas con cuentas, SQLite, validación, permisos por usuario, OpenAPI y pruebas, pieza por pieza.
+---
+
+El resto de la documentación muestra una cosa cada vez. Esta página las reúne en una
+app que puedes ejecutar: una API de notas en la que cada persona se registra, inicia
+sesión y solo ve sus propias notas. El código está en
+[`examples/notes`](https://github.com/Iv44n/arcton/tree/main/examples/notes).
+
+```bash
+git clone https://github.com/Iv44n/arcton
+cd arcton
+bun install
+cd examples/notes
+bun run dev
+```
+
+Escucha en http://localhost:3000, con su referencia interactiva en
+http://localhost:3000/docs. `bun test` ejecuta sus pruebas.
+
+## Los archivos
+
+```text
+src/
+├── index.ts      # lee la configuración y llama a listen()
+├── app.ts        # construye la app: logs, OpenAPI, módulos, errores
+├── auth.ts       # /api/auth: registro, inicio y cierre de sesión
+├── notes.ts      # /api/notes
+├── sessions.ts   # tokens de sesión y el provider signedIn()
+├── database.ts   # abre SQLite y crea las tablas
+└── app.test.ts
+```
+
+## Construye la app en una función
+
+`app.ts` exporta una función que recibe la base de datos y devuelve la app sin
+arrancarla. `index.ts` le pasa la base de datos real; cada prueba le pasa la suya,
+vacía y en memoria:
+
+```ts no-check
+export function createApp({ db, log }: AppOptions) {
+  const requests = logger(log);
+
+  return Arcton({ prefix: "/api" })
+    .use(requests)
+    .use(openapi({ info: { title: "Notes API", version: "1.0.0" } }))
+    .get("/health", () => ({ status: "ok" }))
+    .use(authModule(db))
+    .use(notesModule(db))
+    .onError(/* below */);
+}
+```
+
+El logger va primero, así que cubre todas las rutas que vienen después. Los módulos
+también son funciones, por la misma razón: reciben lo que necesitan en lugar de
+importarlo.
+
+## Quién ha iniciado sesión
+
+`signedIn(db)` devuelve un [provider](../providers/overview.mdx). Busca la sesión y
+lanza un error si no la hay:
+
+```ts no-check
+return (ctx) => {
+  const header = ctx.request.headers.get("authorization") ?? "";
+  const token = header.replace(/^Bearer /, "");
+  const user = findUser.get(hashToken(token), Date.now());
+  if (!user) throw Http.Unauthorized("Sign in first");
+  return { user, token };
+};
+```
+
+El módulo de notas empieza con `.provide(signedIn(db))`. A partir de ahí, `ctx.user`
+tiene tipo y nunca falta, y no se puede llegar a ninguna ruta del módulo sin una sesión:
+
+```ts no-check
+return Arcton({ prefix: "/notes" })
+  .provide(signedIn(db))
+  .get("/:id", {
+    params: NoteId,
+    response: Note,
+    handler: (ctx) => {
+      const note = db
+        .query("SELECT id, title, body FROM notes WHERE id = ? AND user_id = ?")
+        .get(ctx.params.id, ctx.user.id);
+      if (!note) throw Http.NotFound("Note not found");
+      return note;
+    },
+  });
+```
+
+Algunas decisiones que vale la pena copiar:
+
+- **Todas las consultas filtran por `user_id`.** La nota de otra persona es un `404`,
+  igual que una que no existe, así que un id no revela nada.
+- **Las contraseñas pasan por `Bun.password`**, y de cada token de sesión solo se guarda
+  un hash. Una copia de la base de datos no permite entrar a nadie.
+- **Un correo desconocido tarda lo mismo que una contraseña incorrecta** y recibe la
+  misma respuesta.
+
+## Un solo lugar para los errores
+
+Los handlers y los providers lanzan errores `Http.*`.
+[`onError()`](../errors/global-error-handler.mdx) los convierte en respuestas con una sola
+forma y oculta los detalles de lo inesperado:
+
+```ts no-check
+.onError((err, ctx) => {
+  if (err instanceof HttpError) {
+    ctx.response.status = err.status;
+    return { code: err.code, message: err.message };
+  }
+  requests.logger.error("Unhandled error", { err });
+  return { code: "INTERNAL_SERVER_ERROR", message: "Something went wrong" };
+});
+```
+
+El ejemplo conserva además los `issues` de un `ValidationError`, para que un formulario
+pueda mostrar qué campo está mal.
+
+<Callout type="warn">
+  Sin `onError()`, un `Http.NotFound()` lanzado termina en un `500`. Regístralo una vez,
+  en la app que llama a `listen()`.
+</Callout>
+
+## Pruebas contra la app real
+
+Cada prueba arranca la app en un puerto libre con una base de datos nueva y habla con ella
+mediante `fetch`. No se simula nada:
+
+```ts no-check
+beforeEach(() => {
+  db = openDatabase(); // in memory
+  server = createApp({ db, log: { level: "silent" } }).listen({
+    port: 0,
+    gracefulShutdown: false,
+  });
+});
+```
+
+Cubren lo que más importa en una app con cuentas: que la nota de otra persona no se pueda
+leer, cambiar ni borrar, que una sesión vencida deje de funcionar y que un error inesperado
+no filtre sus detalles.
+
+## Antes de usarla de verdad
+
+Es un ejemplo, no un producto. No limita los intentos de inicio de sesión, no verifica el
+correo y no permite recuperar la contraseña. Para eso, usa una biblioteca como
+[Better Auth](../integrations/better-auth.mdx) o añade un límite de peticiones delante de
+`/api/auth`.

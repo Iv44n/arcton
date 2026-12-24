@@ -1,0 +1,152 @@
+---
+title: Migrar desde Express
+description: Patrones de Express y sus equivalentes en Arcton, y las diferencias que pueden sorprenderte.
+---
+
+El cambio principal es lo que hace un handler. En Express llama a métodos de `res`; en
+Arcton devuelve un valor. Los ejemplos usan Express 5.
+
+## Equivalencias
+
+| Express                           | Arcton                                                           |
+| --------------------------------- | ---------------------------------------------------------------- |
+| `res.json(data)`                  | `return data`                                                    |
+| `res.send("text")`                | `return "text"`, que se envía como `text/plain`, no como HTML    |
+| `res.status(201)`                 | `ctx.response.status = 201`                                      |
+| `res.set("X-App", "demo")`        | `ctx.response.headers.set("X-App", "demo")`                      |
+| `res.redirect("/login")`          | devolver un `Response` con status `302` y `Location`             |
+| `res.locals.user`                 | `ctx.user`, con [`provide()`](../providers/overview.mdx)         |
+| `req.params`, `req.query`         | `ctx.params`, `ctx.query`                                        |
+| `req.get("authorization")`        | `ctx.request.headers.get("authorization")`                       |
+| `express.json()`                  | nada: un schema de `body` lo lee y lo valida                     |
+| `express.Router()`                | otro [`Arcton()`](../routing/modules.mdx) con un `prefix`        |
+| `app.use((err, req, res, next))`  | [`app.onError()`](../errors/global-error-handler.mdx)            |
+| el paquete `cors`                 | [`@arcton/cors`](../middleware/cors.mdx)                         |
+| `morgan`                          | [`@arcton/logger`](../integrations/logger.mdx)                   |
+
+## Rutas y body
+
+```ts no-check title="Express"
+app.use(express.json());
+
+app.post("/users", (req, res) => {
+  if (typeof req.body?.name !== "string") {
+    res.status(400).json({ message: "name is required" });
+    return;
+  }
+  res.status(201).json({ name: req.body.name });
+});
+```
+
+```ts
+import { Arcton } from "@arcton/core";
+import * as z from "zod";
+
+const app = Arcton();
+
+app.post("/users", {
+  body: z.object({ name: z.string() }),
+  handler: (ctx) => {
+    ctx.response.status = 201;
+    return { name: ctx.body.name };
+  },
+});
+```
+
+Un body no válido se responde con un `400` antes de que se ejecute el handler, y
+`ctx.body.name` también es un `string` para el compilador.
+
+## Middleware
+
+`next` devuelve una promesa. Lo que en Express haces con `res.on("finish")` va después de
+`await next()`:
+
+```ts no-check title="Express"
+app.use((req, res, next) => {
+  const start = performance.now();
+  res.on("finish", () => console.log(req.path, performance.now() - start));
+  next();
+});
+```
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+app.use(async (ctx, next) => {
+  const start = performance.now();
+  await next();
+  console.log(new URL(ctx.request.url).pathname, performance.now() - start);
+});
+```
+
+Para detener una request, devuelve un `Response` en lugar de llamar a `next()`.
+
+## Datos para los handlers siguientes
+
+`res.locals` no tiene tipos. `provide()` añade un valor con tipo a las rutas que vienen
+después:
+
+```ts no-check title="Express"
+app.get("/me", requireUser, (req, res) => {
+  res.json(res.locals.user);
+});
+```
+
+```ts
+import { Arcton, Http } from "@arcton/core";
+
+const me = Arcton({ prefix: "/me" })
+  .provide((ctx) => {
+    if (!ctx.request.headers.get("authorization")) throw Http.Unauthorized();
+    return { user: { id: "ana" } };
+  })
+  .get("/", (ctx) => ctx.user);
+```
+
+## Errores
+
+```ts
+import { Arcton, HttpError } from "@arcton/core";
+
+const app = Arcton();
+
+app.onError((err, ctx) => {
+  if (err instanceof HttpError) {
+    ctx.response.status = err.status;
+    return { message: err.message };
+  }
+  console.error(err);
+  return { message: "Something went wrong" };
+});
+```
+
+Regístralo una vez, en la app que llama a `listen()`. A diferencia de Express, no importa
+en qué parte del archivo esté.
+
+## Lo que puede sorprenderte
+
+- **Una ruta solo ejecuta el middleware registrado antes que ella**, como en Express, y eso
+  incluye los módulos que montas. Consulta
+  [Orden de ejecución](../middleware/execution-order.mdx).
+- **Los paths distinguen mayúsculas de minúsculas.** Express responde a `/Users` con la ruta
+  `/users`; Arcton responde `404`.
+- **El orden de las rutas no importa.** `/users/me` gana a `/users/:id` esté donde esté cada
+  una.
+- **No hay parámetros opcionales ni con expresiones regulares.** Registra dos rutas en lugar
+  de `/:id?` y comprueba el formato con un schema de `params`.
+- **Una clave repetida en la query conserva el último valor.** `?tag=a&tag=b` es un array en
+  Express y `"b"` en Arcton. Usa
+  `new URL(ctx.request.url).searchParams.getAll("tag")` cuando los necesites todos.
+- **El middleware de Express no funciona en Arcton.** Espera el `req` y el `res` de Node.
+  Busca un paquete que trabaje con el `Request` estándar o escríbelo: la mayoría son unas
+  pocas líneas.
+
+## Migrar poco a poco
+
+Los dos no pueden compartir proceso como una sola app, porque Express no usa `Request` ni
+`Response`. Ejecuta ambos y haz que tu proxy inverso envíe a Arcton los paths que ya has
+movido y el resto a Express. Quédate al principio en Node.js con
+[`nodeAdapter`](../introduction/runtime-support.mdx#nodejs), para cambiar una sola cosa cada
+vez.

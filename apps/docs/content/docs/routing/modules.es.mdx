@@ -42,9 +42,9 @@ módulo y del path de la ruta:
 '/api'  +  '/users'  +  '/:id'   →   /api/users/:id
 ```
 
-Un prefijo debe ser un path estático y sin barra final; los segmentos `:param` y `*wildcard`
-lanzan un error cuando se crea la instancia. `Arcton({ prefix: '/' })` es
-lo mismo que no tener prefijo.
+Un prefijo debe ser un path estático; los segmentos `:param` y `*wildcard`
+lanzan un error cuando se crea la instancia. Una barra final se ignora, y
+`Arcton({ prefix: '/' })` es lo mismo que no tener prefijo.
 
 ## Montar fusiona el árbol de rutas
 
