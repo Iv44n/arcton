@@ -1,0 +1,144 @@
+---
+title: Migrate from Hono
+description: Hono patterns and their Arcton equivalents, and how to move one route at a time.
+---
+
+Hono and Arcton have a lot in common: both are built on `Request` and `Response`,
+and their middleware works the same way. The biggest differences are that an Arcton
+handler returns plain values, and that validation is part of the route. The
+examples use Hono 5.
+
+## The equivalents
+
+| Hono                              | Arcton                                                            |
+| --------------------------------- | ----------------------------------------------------------------- |
+| `c.json(data)`                    | `return data`                                                     |
+| `c.json(data, 201)`               | `ctx.response.status = 201`, then `return data`                   |
+| `c.text("hi")`                    | `return "hi"`                                                     |
+| `c.body(null, 204)`               | `ctx.response.status = 204`                                       |
+| `c.header("X-App", "demo")`       | `ctx.response.headers.set("X-App", "demo")`                       |
+| `c.redirect("/login")`            | `return` a `Response` with status `302` and `Location`            |
+| `c.req.param("id")`               | `ctx.params.id`                                                   |
+| `c.req.query("page")`             | `ctx.query.page`                                                  |
+| `c.req.header("authorization")`   | `ctx.request.headers.get("authorization")`                        |
+| `c.req.valid("json")`             | `ctx.body`                                                        |
+| `c.set()` / `c.get()`             | [`provide()`](../providers/overview.mdx), then `ctx.user`         |
+| `app.route("/posts", posts)`      | `Arcton({ prefix: "/posts" })`, then [`app.use(posts)`](../routing/modules.mdx) |
+| `throw new HTTPException(401)`    | `throw Http.Unauthorized()`                                       |
+| `serve()` from `@hono/node-server` | `app.listen({ adapter: nodeAdapter })`                            |
+
+## Validation
+
+```ts no-check title="Hono"
+app.post("/users", zValidator("json", z.object({ name: z.string() })), (c) =>
+  c.json({ name: c.req.valid("json").name }, 201),
+);
+```
+
+```ts
+import { Arcton } from "@arcton/core";
+import * as z from "zod";
+
+const app = Arcton();
+
+app.post("/users", {
+  body: z.object({ name: z.string() }),
+  handler: (ctx) => {
+    ctx.response.status = 201;
+    return { name: ctx.body.name };
+  },
+});
+```
+
+Your Zod schemas work as they are. `params` and `query` take one too. Both answer
+`400`, but the body is different: Arcton sends `{ "issues": [...] }`. To keep the
+one your clients expect, build it in
+[`onError()`](../errors/global-error-handler.mdx#validation-errors-go-through-it-too).
+
+## Typed variables
+
+In Hono you declare the type of a variable apart from the code that sets it. In
+Arcton it comes from what the provider returns:
+
+```ts no-check title="Hono"
+const signedIn = createMiddleware<{ Variables: { user: User } }>(
+  async (c, next) => {
+    if (!c.req.header("authorization")) throw new HTTPException(401);
+    c.set("user", { id: "ana" });
+    await next();
+  },
+);
+
+app.get("/me", signedIn, (c) => c.json(c.get("user")));
+```
+
+```ts
+import { Arcton, Http } from "@arcton/core";
+
+const me = Arcton({ prefix: "/me" })
+  .provide((ctx) => {
+    if (!ctx.request.headers.get("authorization")) throw Http.Unauthorized();
+    return { user: { id: "ana" } };
+  })
+  .get("/", (ctx) => ctx.user);
+```
+
+A provider applies to every route after it, so group the routes that need it in a
+module.
+
+## What can surprise you
+
+- **`Http.*` errors need `onError()`.** Hono answers an `HTTPException` by itself. In
+  Arcton, an error nobody handles is a `500`:
+
+  ```ts
+  import { Arcton, HttpError } from "@arcton/core";
+
+  const app = Arcton();
+
+  app.onError((err, ctx) => {
+    if (!(err instanceof HttpError)) return;
+    ctx.response.status = err.status;
+    return { message: err.message };
+  });
+  ```
+
+- **An error skips what comes after `await next()`.** In Hono, `next()` never throws. In
+  Arcton it does, so a header set after it is missing from an error response. Set it
+  before `await next()` to have it on every response.
+- **The order of the routes doesn't matter.** In Hono the first match wins; in Arcton
+  the most specific one does.
+- **No optional or regular-expression parameters.** Register two routes instead of
+  `/:id?`, and use a `params` schema instead of `/:id{[0-9]+}`.
+- **Wildcards have a name and need a segment.** `/files/*` becomes `/files/*path`,
+  read as `ctx.params.path`, and it doesn't match `/files`.
+- **There is no typed client** like Hono's RPC. Generate one from the
+  [OpenAPI document](../integrations/openapi.mdx).
+
+## Moving little by little
+
+A Hono app is a function from `Request` to `Response`, so Arcton can answer what
+you have already moved and hand everything else to Hono:
+
+```ts no-check
+import { Arcton } from "@arcton/core";
+import { app as hono } from "./hono-app";
+
+const app = Arcton();
+
+app.get("/users/:id", (ctx) => ({ id: ctx.params.id })); // moved
+
+app.get("/", (ctx) => hono.fetch(ctx.request));
+app.all("/*path", (ctx) => hono.fetch(ctx.request)); // the rest
+
+app.listen();
+```
+
+A moved route always wins over the wildcard. When Hono has nothing left, delete the
+last two routes.
+
+<Callout type="warn">
+  A path you have moved belongs to Arcton for every method. If you move `GET
+  /users/:id` but not `DELETE /users/:id`, the second one answers `405`. Move all the
+  methods of a path together.
+</Callout>

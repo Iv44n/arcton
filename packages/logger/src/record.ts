@@ -7,13 +7,20 @@ export interface LogRecord {
   [key: string]: unknown
 }
 
-// A plain `Error` serializes to `{}` — `message`/`stack` aren't enumerable
-// own properties `JSON.stringify` walks — so it needs its own case. Handled
-// in the same replacer pass as circular references, not a separate walk:
-// this is the one `JSON.stringify` call per line the hot path gets.
-export function serializeRecord(record: LogRecord): string {
-  const seen = new WeakSet<object>()
-  return JSON.stringify(record, (_key, value) => {
+// `JSON.stringify` for any value a caller may log: it throws on a circular
+// reference or a bigint, and turns an `Error` into `{}`. All handled in one
+// replacer pass: this is the one stringify call per line the hot path gets.
+export function stringify(input: unknown): string {
+  // The objects around the current value. Only one of those is circular; the
+  // same object in two places isn't.
+  const ancestors: unknown[] = []
+  return JSON.stringify(input, function (this: unknown, _key, value) {
+    if (typeof value === 'bigint') return value.toString()
+    if (typeof value !== 'object' || value === null) return value
+
+    while (ancestors.length > 0 && ancestors.at(-1) !== this) ancestors.pop()
+    if (ancestors.includes(value)) return '[Circular]'
+
     if (value instanceof Error) {
       // `name` is inherited from `Error.prototype` ("Error") unless a
       // subclass sets it as its own property — most don't bother, so
@@ -25,10 +32,11 @@ export function serializeRecord(record: LogRecord): string {
         : value.constructor.name
       return { name, message: value.message, stack: value.stack }
     }
-    if (typeof value === 'object' && value !== null) {
-      if (seen.has(value)) return '[Circular]'
-      seen.add(value)
-    }
+    ancestors.push(value)
     return value
   })
+}
+
+export function serializeRecord(record: LogRecord): string {
+  return stringify(record)
 }

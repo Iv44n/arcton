@@ -1,0 +1,10 @@
+{
+  "title": "Guías",
+  "icon": "Map",
+  "pages": [
+    "complete-app",
+    "migrate-from-express",
+    "migrate-from-hono",
+    "migrate-from-elysia"
+  ]
+}

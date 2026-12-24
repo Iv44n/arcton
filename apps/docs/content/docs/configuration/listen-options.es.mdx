@@ -47,6 +47,12 @@ Todos los campos son opcionales:
       type: "number",
       default: "134217728 (128MB)",
     },
+    idleTimeout: {
+      description:
+        "Tiempo máximo (ms) que una conexión puede pasar sin enviar ni recibir nada, incluso mientras un handler sigue trabajando. 0 para no tener límite; si no, al menos 1000. En Bun, hasta 255000.",
+      type: "number",
+      default: "10000 en Bun, sin límite en Node.js",
+    },
     gracefulShutdown: {
       description:
         "Al recibir SIGTERM/SIGINT, espera a que terminen las requests en curso antes de salir. Consulta Apagado ordenado más abajo.",
@@ -172,6 +178,37 @@ app.get("/", () => "Hello, Arcton!");
 
 Consulta [listen()](../api/listen.mdx) para ver la referencia completa de la
 API.
+
+## Respuestas lentas y streams en silencio [#idle-timeout]
+
+Bun cierra una conexión tras 10 segundos sin tráfico, aunque un handler siga
+preparando la respuesta. Aumenta el límite con `idleTimeout`, en milisegundos,
+cuando una ruta necesite más tiempo: un informe, una llamada a un modelo de
+lenguaje o un stream que pueda quedar en silencio.
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+app.get("/report", async () => {
+  await new Promise((resolve) => setTimeout(resolve, 20_000));
+  return { ready: true };
+});
+
+app.listen({ idleTimeout: 60_000 });
+```
+
+- `0` quita el límite. Un cliente que se conecta y se queda callado mantiene
+  entonces su conexión abierta, así que en un servidor expuesto a internet es
+  mejor un número.
+- Un valor entre 1 y 999 lanza un error: lo más probable es que sean segundos, la
+  unidad que usa `Bun.serve`.
+- Bun acepta hasta `255_000`; por encima, `listen()` lanza un error. Revisa las
+  conexiones cada pocos segundos, así que una puede cerrarse un poco después del
+  límite.
+- Node.js no tiene límite salvo que lo definas.
+- Los WebSockets abiertos no se ven afectados.
 
 ## Apagado ordenado [#graceful-shutdown]
 

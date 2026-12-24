@@ -87,11 +87,12 @@ interface RuntimeServeOptions {
   port: number;
   hostname?: string;
   maxBodySize?: number;
+  idleTimeout?: number;
   websocket?: RuntimeWebSocketRoute[];
 }
 ```
 
-**Behavior** — `maxBodySize` is the largest request body any route accepts; an adapter whose server enforces its own cap (Bun's `maxRequestBodySize`) sets it to this value, and Arcton enforces each route's own limit on top. The Node adapter has no cap of its own and ignores it. `websocket` lists every `ws()` route registered on the app (including ones grafted in by mounting a module); the adapter is expected to auto-upgrade requests that match one of these paths, ahead of calling `fetch` at all.
+**Behavior** — `maxBodySize` is the largest request body any route accepts; an adapter whose server enforces its own cap (Bun's `maxRequestBodySize`) sets it to this value, and Arcton enforces each route's own limit on top. The Node adapter has no cap of its own and ignores it. `idleTimeout` is how many milliseconds a connection may stay quiet before the server closes it: `0` means never, and leaving it out keeps the server's default. An adapter throws on a value its server can't honor. `websocket` lists every `ws()` route registered on the app (including ones grafted in by mounting a module); the adapter is expected to auto-upgrade requests that match one of these paths, ahead of calling `fetch` at all.
 
 ## `RuntimeRoute`
 

@@ -46,6 +46,12 @@ Every field is optional:
       type: "number",
       default: "134217728 (128MB)",
     },
+    idleTimeout: {
+      description:
+        "Max time (ms) a connection may go without sending or receiving anything, including while a handler is still working. 0 for no limit, otherwise at least 1000. On Bun, up to 255000.",
+      type: "number",
+      default: "10000 on Bun, no limit on Node.js",
+    },
     gracefulShutdown: {
       description:
         "Drains in-flight requests on SIGTERM/SIGINT before exiting — see Graceful shutdown below.",
@@ -170,6 +176,35 @@ app.get("/", () => "Hello, Arcton!");
 ```
 
 See [listen()](../api/listen.mdx) for the full API reference.
+
+## Slow responses and quiet streams [#idle-timeout]
+
+Bun closes a connection after 10 seconds without traffic, even if a handler is
+still working on the answer. Raise the limit with `idleTimeout`, in
+milliseconds, when a route needs longer: a report, a call to a language model, a
+stream that can stay quiet.
+
+```ts
+import { Arcton } from "@arcton/core";
+
+const app = Arcton();
+
+app.get("/report", async () => {
+  await new Promise((resolve) => setTimeout(resolve, 20_000));
+  return { ready: true };
+});
+
+app.listen({ idleTimeout: 60_000 });
+```
+
+- `0` removes the limit. A client that connects and goes silent then keeps its
+  connection open, so prefer a number on a server exposed to the internet.
+- A value between 1 and 999 throws: it's most likely seconds, the unit
+  `Bun.serve` uses.
+- Bun accepts up to `255_000`, and `listen()` throws above it. It checks
+  connections every few seconds, so one may close a little after the limit.
+- Node.js has no limit unless you set one.
+- Open WebSockets aren't affected.
 
 ## Graceful shutdown
 

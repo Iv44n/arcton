@@ -160,8 +160,9 @@ app.ws("/chat", {
 app.listen({ port: 3000 });
 ```
 
-[`examples/basic`](examples/basic) is a runnable app that puts most of the
-framework together.
+[`examples/basic`](examples/basic) shows most of the framework in one file, and
+[`examples/notes`](examples/notes) is a complete API with accounts, SQLite,
+OpenAPI and tests.
 
 ## Documentation
 
@@ -186,7 +187,7 @@ bun run dev
 | `@arcton/cors`         | CORS middleware                                                                 |
 | `@arcton/logger`       | request-logging middleware, zero runtime dependencies                           |
 | `@arcton/openapi`      | generates an OpenAPI 3.1 document from a route's schemas, served through Scalar |
-| `arcton`               | CLI — `arcton create`                                                           |
+| `arcton`               | CLI — `arcton create`, `arcton dev`, `arcton start`                             |
 | `create-arcton`        | scaffolds a new project — `bun create arcton`                                   |
 
 ## Status

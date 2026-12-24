@@ -1,0 +1,57 @@
+---
+title: Road to 1.0
+description: What you can rely on today, what may still change, and what is missing before 1.0.
+---
+
+Arcton is pre-1.0. This page says what that means in practice. It has no dates:
+1.0 comes out when the list below is done.
+
+## Today
+
+Any release can change the API. While versions are `0.0.x`, a range such as
+`^0.0.21` only accepts that exact version, so nothing changes until you update it
+yourself. Update the `@arcton/*` packages together, and run your tests after.
+
+## What we expect to keep
+
+These parts are the core of the design. We don't plan to change how they work:
+
+- Routes: `get()`, `post()` and the rest, parameters taken from the path, and the most
+  specific route winning.
+- Handlers that return values, and `ctx.request`, `ctx.params`, `ctx.query`, `ctx.body`
+  and `ctx.response`.
+- `use()` and `provide()`, applied in the order they are written.
+- Validation with any Standard Schema library.
+- Modules with a `prefix`.
+- `onError()`, `HttpError` and `Http.*`.
+- `listen()` and the choice of Bun or Node.js with an adapter.
+
+## What may still change
+
+- **WebSockets.** They only accept static paths, and don't go through middleware.
+- **The adapter contract** (`RuntimeAdapter` and the `Runtime*` types). It only affects you
+  if you write your own adapter.
+- **The options of `@arcton/openapi`, `@arcton/logger` and `@arcton/cors`**, which are
+  younger than the core.
+- **The CLI's output and templates.**
+
+## Before 1.0
+
+- A changelog, with how to update for every breaking change.
+- A `0.x` stage in which only a new minor version can break something.
+- A decision on each point of the previous section.
+- A security policy: where to report a problem and which versions get fixes.
+- Real apps running on it, on both Bun and Node.js, without needing changes to
+  the API for a while.
+
+Already done: one test suite that both adapters must pass, the complete code examples in this
+documentation checked by the compiler, and a check that creates and runs a project from
+each template on every change.
+
+## After 1.0
+
+Arcton will follow [semantic versioning](https://semver.org): a breaking change only in a
+major version.
+
+Missing something, or does one of these points block you?
+[Open an issue](https://github.com/Iv44n/arcton/issues).

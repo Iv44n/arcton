@@ -496,6 +496,19 @@ Arcton().delete('/user/:id', {
   }
 })
 
+// A status with no body, alone: returning nothing is what it describes.
+Arcton().delete('/user/:id', {
+  response: { 204: empty },
+  handler: ({ response }) => {
+    response.status = 204
+  }
+})
+// @ts-expect-error - 204 has no body
+Arcton().delete('/user/:id', {
+  response: { 204: empty },
+  handler: () => ({ deleted: true })
+})
+
 // Only an error is declared: the usual response is still anything.
 Arcton().get('/user/:id', {
   response: { 404: missing },

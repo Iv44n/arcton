@@ -38,16 +38,18 @@ export interface RuntimeUpgradeOptions {
 
 export interface RuntimeRequestContext {
   /**
-   * Low-level WebSocket upgrade primitive.
+   * Low-level WebSocket upgrade primitive, for code that calls an adapter's
+   * `serve()` directly. An Arcton app never needs it: `ws()` routes are
+   * upgraded before `fetch` runs. To accept or reject a connection, e.g. by
+   * its session, use the route's `upgrade` hook
+   * ({@link RuntimeWebSocketHandler.upgrade}).
    *
-   * Routes in `RuntimeServeOptions.websocket` are upgraded automatically —
-   * this exists for the `fetch` fallback handler, for upgrades that can't
-   * be expressed as a static route (e.g. conditional on auth). Only usable
-   * when {@link RuntimeAdapter.capabilities}'s `websocket` is `true`. On
-   * success, the handler must not return a `Response`.
+   * It only upgrades a request whose path is in
+   * `RuntimeServeOptions.websocket`. On success, `fetch` must not return a
+   * `Response`.
    *
-   * @returns `true` if the upgrade succeeded, `false` otherwise — the
-   * handler should return an error `Response` in that case.
+   * @returns `false` if the request wasn't upgraded, which is always the case
+   * on Node.js: `fetch` never sees its upgrade requests.
    */
   upgrade(request: Request, options?: RuntimeUpgradeOptions): boolean
 }
@@ -87,6 +89,13 @@ export interface RuntimeServeOptions {
    * value; Arcton enforces each route's own limit on top.
    */
   maxBodySize?: number
+  /**
+   * Milliseconds a connection may go without sending or receiving anything,
+   * also while a handler is still working, before the server closes it. `0`
+   * never closes it; left out, the server's own default applies. WebSockets
+   * aren't affected. An adapter throws on a value its server can't honor.
+   */
+  idleTimeout?: number
   /**
    * WebSocket routes.
    *

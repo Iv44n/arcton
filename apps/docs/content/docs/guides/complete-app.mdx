@@ -1,0 +1,151 @@
+---
+title: A Complete App
+description: A notes API with accounts, SQLite, validation, per-user permissions, OpenAPI and tests, piece by piece.
+---
+
+The rest of the documentation shows one thing at a time. This page puts them
+together in an app you can run: a notes API where each person signs up, signs in
+and only sees their own notes. The code is in
+[`examples/notes`](https://github.com/Iv44n/arcton/tree/main/examples/notes).
+
+```bash
+git clone https://github.com/Iv44n/arcton
+cd arcton
+bun install
+cd examples/notes
+bun run dev
+```
+
+It listens on http://localhost:3000, with its interactive reference at
+http://localhost:3000/docs. `bun test` runs its tests.
+
+## The files
+
+```text
+src/
+├── index.ts      # reads the configuration and calls listen()
+├── app.ts        # builds the app: logging, OpenAPI, modules, errors
+├── auth.ts       # /api/auth: register, login, logout
+├── notes.ts      # /api/notes
+├── sessions.ts   # session tokens and the signedIn() provider
+├── database.ts   # opens SQLite and creates the tables
+└── app.test.ts
+```
+
+## Build the app in a function
+
+`app.ts` exports a function that receives the database and returns the app
+without starting it. `index.ts` passes the real database; each test passes its
+own, empty and in memory:
+
+```ts no-check
+export function createApp({ db, log }: AppOptions) {
+  const requests = logger(log);
+
+  return Arcton({ prefix: "/api" })
+    .use(requests)
+    .use(openapi({ info: { title: "Notes API", version: "1.0.0" } }))
+    .get("/health", () => ({ status: "ok" }))
+    .use(authModule(db))
+    .use(notesModule(db))
+    .onError(/* below */);
+}
+```
+
+The logger goes first, so it covers every route after it. Modules are functions
+too, for the same reason: they receive what they need instead of importing it.
+
+## Who is signed in
+
+`signedIn(db)` returns a [provider](../providers/overview.mdx). It looks up the
+session, and throws if there isn't one:
+
+```ts no-check
+return (ctx) => {
+  const header = ctx.request.headers.get("authorization") ?? "";
+  const token = header.replace(/^Bearer /, "");
+  const user = findUser.get(hashToken(token), Date.now());
+  if (!user) throw Http.Unauthorized("Sign in first");
+  return { user, token };
+};
+```
+
+The notes module starts with `.provide(signedIn(db))`. From there on `ctx.user`
+is typed and never missing, and no route of the module can be reached without a
+session:
+
+```ts no-check
+return Arcton({ prefix: "/notes" })
+  .provide(signedIn(db))
+  .get("/:id", {
+    params: NoteId,
+    response: Note,
+    handler: (ctx) => {
+      const note = db
+        .query("SELECT id, title, body FROM notes WHERE id = ? AND user_id = ?")
+        .get(ctx.params.id, ctx.user.id);
+      if (!note) throw Http.NotFound("Note not found");
+      return note;
+    },
+  });
+```
+
+A few decisions worth copying:
+
+- **Every query filters by `user_id`.** Someone else's note is a `404`, the same
+  as one that doesn't exist, so an id reveals nothing.
+- **Passwords go through `Bun.password`**, and only a hash of each session token is
+  stored. A copy of the database doesn't let anyone in.
+- **An unknown email takes as long as a wrong password**, and gets the same
+  answer.
+
+## One place for errors
+
+Handlers and providers throw `Http.*` errors.
+[`onError()`](../errors/global-error-handler.mdx) turns them into responses with
+one shape, and hides the details of anything unexpected:
+
+```ts no-check
+.onError((err, ctx) => {
+  if (err instanceof HttpError) {
+    ctx.response.status = err.status;
+    return { code: err.code, message: err.message };
+  }
+  requests.logger.error("Unhandled error", { err });
+  return { code: "INTERNAL_SERVER_ERROR", message: "Something went wrong" };
+});
+```
+
+The example also keeps the `issues` of a `ValidationError`, so a form can show
+which field is wrong.
+
+<Callout type="warn">
+  Without `onError()`, a thrown `Http.NotFound()` ends in a `500`. Register it
+  once, on the app that calls `listen()`.
+</Callout>
+
+## Tests against the real thing
+
+Each test starts the app on a free port with a new database, and talks to it
+with `fetch`. Nothing is mocked:
+
+```ts no-check
+beforeEach(() => {
+  db = openDatabase(); // in memory
+  server = createApp({ db, log: { level: "silent" } }).listen({
+    port: 0,
+    gracefulShutdown: false,
+  });
+});
+```
+
+They cover what matters most in an app with accounts: that another person's note
+can't be read, changed or deleted, that an expired session stops working, and that
+an unexpected error doesn't leak its details.
+
+## Before using it for real
+
+It's an example, not a product. It has no limit on sign-in attempts, no email
+verification and no password reset. For those, use a library such as
+[Better Auth](../integrations/better-auth.mdx), or add a rate limit in front of
+`/api/auth`.

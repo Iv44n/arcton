@@ -41,12 +41,15 @@ receives the request context and a `next` it can await, with code after
 value instead of calling a `res` method, and `use()` applies to the routes
 registered after it rather than to everything in the file. See
 [Execution order](../middleware/execution-order.mdx).
+The [migration guide](../guides/migrate-from-express.mdx) shows both side by side.
 
 **Coming from Hono or Elysia.** The value-returning handler and the
 runtime-adapter model will look familiar. Arcton derives `ctx.params` from the
 route literal in the same spirit, keeps provided values flat on the context
 through [`provide()`](../providers/overview.mdx), and merges modules into a
 single route tree at registration.
+There is a guide for [Hono](../guides/migrate-from-hono.mdx) and one for
+[Elysia](../guides/migrate-from-elysia.mdx).
 
 **Coming from NestJS.** The unit of organization is a module here too, but it
 is a plain `Arcton()` instance rather than a class with decorators, and
@@ -61,7 +64,8 @@ schema's output type flows into the handler.
 ## What to expect from pre-1.0
 
 Arcton is pre-1.0 and the API can change between releases. Pin your
-dependencies and run your tests before upgrading.
+dependencies and run your tests before upgrading. See the
+[road to 1.0](./roadmap.mdx).
 
 ## Next
 

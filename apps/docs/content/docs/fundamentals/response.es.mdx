@@ -153,10 +153,11 @@ Algunas cosas que debes tener en cuenta:
   por `onError()`.
 - **Igual en Bun y Node.js.** Los chunks se normalizan a bytes, así que un chunk
   `string` se comporta igual en ambos runtimes.
-- **Streams en silencio en Bun.** Bun cierra una conexión tras unos 10 segundos sin
-  enviar nada. Un stream que pueda quedar en silencio más tiempo debe enviar algo
-  entretanto: en server-sent events, un comentario como `: ping\n\n`. El mismo límite se
-  aplica a un handler que tarde tanto en responder.
+- **Streams en silencio en Bun.** Por defecto, Bun cierra una conexión tras unos 10
+  segundos sin enviar nada, y eso también corta a un handler que tarde tanto en responder.
+  Aumenta el límite con
+  [`listen({ idleTimeout })`](../configuration/listen-options.mdx#idle-timeout) o envía
+  algo entretanto: en server-sent events, un comentario como `: ping\n\n`.
 
 ## Definir cookies
 

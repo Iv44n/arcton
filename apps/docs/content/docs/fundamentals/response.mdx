@@ -151,10 +151,11 @@ A few things to know:
   by `onError()`.
 - **Same on Bun and Node.js.** Chunks are normalized to bytes, so a `string`
   chunk behaves the same on both runtimes.
-- **Quiet streams on Bun.** Bun closes a connection after about 10 seconds with nothing
-  sent. A stream that can stay quiet longer has to send something in between: in
-  server-sent events, a comment such as `: ping\n\n`. The same limit applies to a
-  handler that takes that long to answer.
+- **Quiet streams on Bun.** By default, Bun closes a connection after about 10 seconds
+  with nothing sent, which also cuts off a handler that takes that long to answer. Raise
+  the limit with
+  [`listen({ idleTimeout })`](../configuration/listen-options.mdx#idle-timeout), or send
+  something in between: in server-sent events, a comment such as `: ping\n\n`.
 
 ## Setting cookies
 

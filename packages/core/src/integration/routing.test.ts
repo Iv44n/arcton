@@ -12,6 +12,21 @@ test('Arcton stores the given config', () => {
   expect(app.config.prefix).toBe('/api')
 })
 
+test('a prefix may end with a slash', async () => {
+  const { adapter, fetch: handler } = createTestAdapter()
+  const users = Arcton({ prefix: '/users/' })
+  users.get('/', () => ({ list: true }))
+  users.get('/:id', ctx => ({ id: ctx.params.id }))
+  const app = Arcton({ prefix: '/api/' })
+  app.use(users)
+  app.listen({ port: 0, adapter, gracefulShutdown: false })
+
+  const list = await call(handler, new Request('http://localhost/api/users'))
+  expect(await list.json()).toEqual({ list: true })
+  const one = await call(handler, new Request('http://localhost/api/users/7'))
+  expect(await one.json()).toEqual({ id: '7' })
+})
+
 test('app.get/app.ws register routes served by listen()', async () => {
   const app = Arcton()
 

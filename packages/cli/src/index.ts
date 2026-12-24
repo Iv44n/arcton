@@ -5,7 +5,7 @@ import { runScript } from './commands/run.ts'
 const USAGE = `Usage: arcton <command>
 
 Commands:
-  create [name]  Create a new project
+  create [name]  Create a new project (see arcton create --help)
   dev            Run the "dev" script of the project in this directory
   start          Run the "start" script of the project in this directory
 

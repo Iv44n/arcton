@@ -90,11 +90,14 @@ export type ResponseSchemas =
 // Bodies a schema can't describe: they are sent as they are.
 type OpaqueBody = Response | ReadableStream | Blob | AsyncIterable<BodyChunk>
 
+// A schema for `undefined` also takes a handler that returns nothing.
 type SchemaBody<T> = unknown extends T
   ? Body | void
-  : T extends Body | void
-    ? T
-    : never
+  : T extends undefined
+    ? T | void
+    : T extends Body | void
+      ? T
+      : never
 
 // `{ 404: schema }` alone documents an error, and says nothing of the rest.
 type DeclaresSuccess<RSchema> = `${keyof RSchema & number}` extends infer Status

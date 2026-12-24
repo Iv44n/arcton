@@ -42,8 +42,9 @@ the route path:
 '/api'  +  '/users'  +  '/:id'   →   /api/users/:id
 ```
 
-A prefix must be a static path with no trailing slash; `:param` and `*wildcard` segments throw when
-the instance is created. `Arcton({ prefix: '/' })` is the same as no prefix.
+A prefix must be a static path; `:param` and `*wildcard` segments throw when
+the instance is created. A trailing slash is ignored, and `Arcton({ prefix: '/' })` is
+the same as no prefix.
 
 ## Mounting merges the route tree
 
