@@ -13,7 +13,6 @@
     "http-errors",
     "cors",
     "openapi",
-    "logger",
-    "cli"
+    "logger"
   ]
 }
