@@ -48,6 +48,7 @@ app.listen();
 
 Esta vía es independiente de `ctx.body`: `ctx.body` solo existe en una ruta que
 declara un schema de `body`, y su valor es el resultado de la validación, ya analizado
-según el `Content-Type` de la request y transformado por tu schema. Consulta
+según el `Content-Type` de la request y transformado por tu schema. En una ruta así el body ya se
+leyó, y volver a leerlo desde `ctx.request` lanza un error. Consulta
 [Body](../validation/body.mdx) y [Parsers del body](../validation/body-parsers.mdx)
 para conocer esa vía.

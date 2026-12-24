@@ -37,7 +37,8 @@ all never reaches a parser when the route's body is
 overriding a built-in for the same type if there is one. Registering the same
 media type again replaces the previous parser — it's a flat table, not an
 ordered pipeline, so it doesn't matter when relative to your routes you call
-it.
+it. The table belongs to one instance: a parser registered on the parent doesn't
+reach the routes of a mounted module, so register it on the module.
 
 ```ts
 import { Arcton } from "@arcton/core";

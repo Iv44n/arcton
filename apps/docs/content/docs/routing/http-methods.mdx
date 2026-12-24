@@ -103,7 +103,8 @@ not continue past it looking for another pattern that supports the method —
 
 ## HEAD and OPTIONS
 
-Both are ordinary methods here: they answer when you register them.
+Both are ordinary methods here: they answer when you register them. A `GET` route
+doesn't answer `HEAD` by itself: without `app.head()`, it is a `405`.
 
 ```ts
 import { Arcton } from "@arcton/core";

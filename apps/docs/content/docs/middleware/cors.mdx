@@ -196,6 +196,11 @@ Because `cors()` is global middleware, its headers also reach the `404` and
 report the real status instead of a CORS failure. See
 [Global middleware](./global.mdx).
 
+The same goes for errors. A response from
+[`onError()`](../errors/global-error-handler.mdx) and an uncaught `500` both carry the
+headers, so your frontend can read the real status. The one exception is a body that
+declares a size over the limit: its `413` is sent before any middleware runs.
+
 ## Scoping it
 
 To apply CORS to one section only, give it a scope:
@@ -214,6 +219,28 @@ app.get("/internal/status", () => ({ ok: true }));
 app.listen();
 ```
 
-A [scoped](./scoped.mdx) registration covers matched routes under that path.
+A [scoped](./scoped.mdx) registration covers matched routes under that path. It
+doesn't answer a preflight for a route with no `OPTIONS` handler: that one ends in a
+`405` with no CORS headers, so the browser blocks the request. If the section needs
+preflights (a JSON `POST`, an `Authorization` header), register `cors()` globally and
+check the path instead:
+
+```ts
+import { Arcton } from "@arcton/core";
+import { cors } from "@arcton/cors";
+
+const app = Arcton();
+
+app.use(
+  cors({
+    origin: (_origin, request) =>
+      new URL(request.url).pathname.startsWith("/public/"),
+  }),
+);
+
+app.post("/public/messages", () => ({ ok: true }));
+
+app.listen();
+```
 
 See [`cors()` in the API reference](../api/cors.mdx) for the full signature.

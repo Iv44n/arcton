@@ -35,8 +35,8 @@ app.get("/orgs/:orgId/repos/:repoId", (ctx) => {
 app.listen();
 ```
 
-Leer un nombre que el path no declara es un error de compilación. Una
-ruta sin parámetros no tiene ninguna clave de parámetro que leer.
+En una ruta con parámetros, leer un nombre que el path no declara es un error de
+compilación. En una ruta sin parámetros, cualquier nombre tiene el tipo `never`.
 
 <Callout>
   La inferencia necesita un literal. Si el path viene de una variable

@@ -72,9 +72,10 @@ moment, which produces one rule worth remembering: routes added to a module
 _after_ it was mounted do not appear in the parent. Mount a module once it is
 fully built.
 
-In exchange, the shape of the application is fixed once `listen()` is called.
-Nothing about routing can change between requests, conflicts are impossible to
-introduce at runtime, and the route table is knowable at startup.
+In exchange, requests never pay for composition, conflicts surface where they are
+written, and the route table is known at startup. A route you register directly on
+the app after `listen()` is still served, but register everything before it: a
+conflict there would throw while the server is already answering.
 
 ## Prefixes
 

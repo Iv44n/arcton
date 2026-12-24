@@ -30,10 +30,9 @@ responde con un `500`; los dos adaptadores incluidos se comportan así. Ver
 [Adaptadores](../api/adapters.mdx) para conocer el mecanismo exacto en Bun y
 Node.
 
-## Dos errores que el propio Arcton puede lanzar durante una request
+## Errores que el propio Arcton puede lanzar durante una request
 
-Un par de comprobaciones propias de Arcton lanzan una excepción de forma
-síncrona mientras se construye una respuesta, y quedan sin capturar de la
+Algunas comprobaciones propias de Arcton lanzan una excepción mientras se construye una respuesta, y quedan sin capturar de la
 misma manera:
 
 ```ts
@@ -54,8 +53,12 @@ Asignar un status fuera de `[200, 599]` lanza
 respuesta se materializa, con el mismo resultado 500 que cualquier otro
 error no capturado. Asignar `ctx.response.status` cuando el body ya está
 finalizado lanza un error por otra razón
-(`TypeError: Attempted to assign to readonly property.`) — ver el recuadro
-de [Responder con errores](./responding-with-errors.mdx).
+(para entonces `status` es de solo lectura) — ver el recuadro de
+[Responder con errores](./responding-with-errors.mdx).
+
+Otros dos terminan en un `500`: devolver algo que no se puede serializar (un `Map`, un
+`Set`, un número) y un middleware que recibe `next` pero no lo llama ni devuelve una
+respuesta.
 
 Envuelve las partes de tu app que pueden fallar legítimamente, como una
 llamada a otro servicio o el análisis de datos en los que no confías, con los

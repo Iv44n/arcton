@@ -63,8 +63,8 @@ app.post("/users", {
 app.listen();
 ```
 
-Un `POST /users` con un body cuyo campo `email` no pasa `v.email()` recibe el `400`
-anterior; una request cuyo `email` es válido llega al handler con `ctx.body.email` ya
+Un `POST /users` con un body cuyo campo `email` no pasa `v.email()` recibe un `400`
+con esa forma; una request cuyo `email` es válido llega al handler con `ctx.body.email` ya
 validado.
 
 ## Gestionar tú mismo los fallos de validación
@@ -87,7 +87,8 @@ Hay dos fallos relacionados que ocurren fuera de la validación del schema en s�
 de que tu schema llegue a ver un valor:
 
 - Una request con un `Content-Type` no admitido, en una ruta con un schema de `body`,
-  recibe un `415` antes de que se intente analizar o validar nada.
+  recibe un `415` antes de analizar o validar el body. `params` y `query` se comprueban
+  primero.
 - Un parser integrado que no puede interpretar el body en absoluto (JSON mal formado,
   por ejemplo) responde `400` con un
   `{"issues":[{"message":"Invalid request body"}]}` fijo. Este mensaje no viene de

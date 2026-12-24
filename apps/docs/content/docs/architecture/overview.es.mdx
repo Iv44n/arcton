@@ -7,7 +7,7 @@ Arcton está construido con cuatro piezas de responsabilidades acotadas:
 
 | Capa                | Se encarga de                                    | No sabe nada de          |
 | ------------------- | ------------------------------------------------ | ------------------------ |
-| Adaptador           | arrancar un servidor, request nativa ↔ `Request` | enrutamiento, middleware |
+| Adaptador           | arrancar un servidor, request nativa ↔ `Request` | middleware, validación   |
 | Router              | asociar un método y un path con un handler       | qué hace un handler      |
 | Pipeline            | ejecutar middleware, providers y validación      | cómo coincidió un path   |
 | Mapeo de respuestas | convertir un valor devuelto en un `Response`     | el resto de la request   |
@@ -32,8 +32,9 @@ cuando llegan las requests.
 
 Cuando llega una request, lo que queda es encontrar el path que coincide,
 ejecutar una cadena ya preparada y convertir un valor en respuesta. Nada
-tiene que recalcularse, y la forma de la aplicación no puede cambiar entre
-requests.
+tiene que recalcularse. En Bun, la mayoría de las rutas incluso las resuelve el
+router del propio servidor: consulta
+[Atajos de rutas](./adapters.mdx#route-shortcuts).
 
 Esto también garantiza que el sistema de tipos diga la verdad. `ctx` se
 tipa a partir de los providers registrados antes de un handler, y ese es

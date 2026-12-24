@@ -30,9 +30,10 @@ Esa única idea cubre las tres situaciones que te vas a encontrar:
 
 - **Algo que el cliente hizo mal** — un header que falta, un id incorrecto, un
   body que no pasa la validación. Tú (o la propia validación de Arcton)
-  respondes con un `Response` 4xx, si quieres lanzando uno de los `HttpError`
-  predefinidos de `@arcton/core` (ver
-  [Errores HTTP](../api/http-errors.mdx)). Ver
+  respondes con un `Response` 4xx. También puedes lanzar uno de los `HttpError`
+  predefinidos de `@arcton/core` (ver [Errores HTTP](../api/http-errors.mdx)),
+  siempre que un middleware u `onError()` lo convierta en respuesta; si no, termina
+  en un `500`. Ver
   [Responder con errores](./responding-with-errors.mdx).
 - **Algo que no manejaste** — una excepción lanzada en un handler, un
   provider o un parser del body personalizado. Ver

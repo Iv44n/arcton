@@ -67,6 +67,11 @@ que se ejecutó antes del error, se conserva si el handler no toca
 `ctx.response.status`; el valor por defecto `500` solo se aplica cuando
 nada asignó un status.
 
+Si un middleware lanza un error después de su `await next()`, la respuesta ya está
+construida y `ctx.response.status` no se puede asignar: hacerlo lanza otro error y el
+cliente recibe un `500`. Devuelve un `Response` para cubrir también ese caso:
+`Response.json(body, { status: err.status })`.
+
 Como cualquier handler, `onError()` puede devolver un valor simple (mapeado
 con las reglas habituales de [Respuesta](../fundamentals/response.mdx)) o un
 objeto `Response` directamente, que se envía sin cambios.
@@ -128,7 +133,7 @@ registrar todo en el log y encargarte solo de las respuestas que te interesan.
 
 El [middleware global](../middleware/global.mdx) se ejecuta incluso cuando
 nada coincide con la request, así que `onError()` también cubre un error
-lanzado ahí:
+lanzado ahí. Los propios `404` y `405` no son errores y no pasan por él:
 
 ```ts
 import { Arcton } from "@arcton/core";

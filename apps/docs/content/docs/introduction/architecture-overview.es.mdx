@@ -19,8 +19,8 @@ capa tiene una página más detallada en
 
 ## El adaptador se encarga del runtime
 
-`listen()` le entrega al adaptador una función al estilo de `fetch` y una lista
-de rutas WebSocket. El adaptador inicia un servidor real, convierte lo que use
+`listen()` le entrega al adaptador una función al estilo de `fetch`, las rutas que su
+servidor puede resolver por sí mismo y las rutas WebSocket. El adaptador inicia un servidor real, convierte lo que use
 el runtime en un `Request` estándar y escribe de vuelta el `Response`.
 
 Como ese es todo el contrato, la misma aplicación corre en Bun o en Node.js

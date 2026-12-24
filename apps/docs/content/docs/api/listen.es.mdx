@@ -171,7 +171,7 @@ interface RuntimeServer {
   }}
 />
 
-**Comportamiento:** `port` y `url` reflejan la dirección en la que el servidor escucha realmente, algo útil cuando `port: 0` ha elegido un puerto libre. `stop()` apaga el servidor; los dos [adaptadores](./adapters.mdx) incluidos devuelven una `Promise<void>` que se resuelve cuando han terminado las requests en curso. Este es el tipo que se usa en toda la sección de [Pruebas](../testing/overview.mdx) para iniciar un servidor en `port: 0`, probarlo con llamadas `fetch` reales y apagarlo al terminar.
+**Comportamiento:** `port` y `url` reflejan la dirección en la que el servidor escucha realmente, algo útil cuando `port: 0` ha elegido un puerto libre. `stop()` apaga el servidor; los dos [adaptadores](./adapters.mdx) incluidos devuelven una `Promise<void>` que se resuelve cuando han terminado las requests en curso y se han cerrado los WebSockets abiertos; `stop(true)` corta ambos. Este es el tipo que se usa en toda la sección de [Pruebas](../testing/overview.mdx) para iniciar un servidor en `port: 0`, probarlo con llamadas `fetch` reales y apagarlo al terminar.
 
 **Ejemplo**
 

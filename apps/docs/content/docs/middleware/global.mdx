@@ -73,7 +73,7 @@ app.listen();
 
 `GET /missing` answers `404` **with** the `Access-Control-Allow-Origin` header.
 That is what makes global middleware the right place for concerns that must
-cover every HTTP response — CORS headers, request logging, response timing.
+also cover requests no route matched — CORS headers, request logging, response timing.
 
 <Callout>
   On `404` and `405`, global middleware runs regardless of where it sits

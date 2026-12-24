@@ -50,7 +50,7 @@ api.listen();
 
 `prefix` se aplica a cada ruta y a cada ruta `ws` registrada directamente en esa
 instancia; en este caso, `GET /api/status`. Tiene que ser un path estático (sin
-segmentos `:param` ni `*wildcard`), y `'/'` se comporta igual que omitirlo. La misma
+segmentos `:param` ni `*wildcard`) y sin barra final, y `'/'` se comporta igual que omitirlo. La misma
 instancia en la que configuras un prefijo es también la que montas como módulo dentro
 de otra app. Consulta [Módulos](../routing/modules.mdx).
 
@@ -60,10 +60,12 @@ de otra app. Consulta [Módulos](../routing/modules.mdx).
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `config`                                                         | el objeto `ArctonConfig` que le pasaste a `Arcton()`                                                                                                     |
 | `get` / `post` / `put` / `delete` / `patch` / `head` / `options` | registra una ruta para ese método HTTP; consulta [Métodos HTTP](../routing/http-methods.mdx)                                                             |
+| `all` | registra un mismo handler para los siete métodos; consulta [Todos los métodos en un mismo path](../routing/http-methods.mdx#every-method-on-one-path) |
 | `ws`                                                             | registra una ruta WebSocket; consulta [WebSockets](../routing/websockets.mdx)                                                                            |
 | `use`                                                            | agrega middleware global o con scope de path, o monta un módulo; consulta [Middleware](../middleware/overview.mdx) y [Módulos](../routing/modules.mdx)   |
 | `provide`                                                        | agrega valores tipados a `ctx`; consulta [Providers](../providers/overview.mdx)                                                                          |
 | `parser`                                                         | registra un parser del body para un `Content-Type`; consulta [Parsers del body](../validation/body-parsers.mdx)                                          |
+| `onError` | maneja en un solo lugar los errores no capturados; consulta [Manejador global de errores](../errors/global-error-handler.mdx) |
 | `listen`                                                         | inicia el servidor; consulta [Opciones de listen](../configuration/listen-options.mdx)                                                                   |
 
 Cada método de ruta acepta un handler (con middleware opcional antes) o un objeto de

@@ -114,3 +114,6 @@ reaches the tree, its entire chain is already baked into it. That is what keeps
 matching to a walk and a lookup, and it is why a scope can exist as a
 registration-time concept without the matcher gaining a second pattern
 language. See [Pipeline](./pipeline.mdx).
+
+On Bun, the server's own router answers the routes it can resolve identically, and
+the rest reach this tree. See [Route shortcuts](./adapters.mdx#route-shortcuts).

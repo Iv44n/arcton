@@ -33,7 +33,9 @@ habitual en el runtime que esté sirviendo la app; no hay ninguna capa de
 configuración propia de Arcton de por medio.
 
 En Bun, los archivos `.env` se cargan automáticamente, así que `process.env`
-ya contiene lo que defina un archivo `.env` cuando se ejecuta tu código:
+ya contiene lo que defina un archivo `.env` cuando se ejecuta tu código. La
+excepción es una app compilada con `bun compile`, que no los carga; consulta
+[Antes de distribuir código máquina](../getting-started/executables.mdx#before-you-ship-machine-code):
 
 ```ts
 import { Arcton } from "@arcton/core";
@@ -71,6 +73,7 @@ app.listen({ adapter: nodeAdapter });
 <Callout>
   `NODE_ENV` no se lee para nada más que ese valor por defecto de `env`. Si tu
   propio código toma decisiones según esa variable (feature flags, nivel de
-  detalle de los logs, etc.), lee `process.env.NODE_ENV` directamente, igual
-  que hace `app.listen()`.
+  detalle de los logs, etc.), léela con `const { NODE_ENV } = process.env`,
+  igual que hace `app.listen()`. Al empaquetar o compilar tu app, Bun reemplaza un
+  `process.env.NODE_ENV` directo por `"production"`.
 </Callout>

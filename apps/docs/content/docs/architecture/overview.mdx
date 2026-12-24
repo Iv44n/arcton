@@ -7,7 +7,7 @@ Arcton is built from four pieces with narrow responsibilities:
 
 | Layer            | Owns                                          | Knows nothing about     |
 | ---------------- | --------------------------------------------- | ----------------------- |
-| Adapter          | starting a server, native request ↔ `Request` | routing, middleware     |
+| Adapter          | starting a server, native request ↔ `Request` | middleware, validation  |
 | Router           | mapping a method and path to a handler        | what a handler does     |
 | Pipeline         | running middleware, providers and validation  | how a path matched      |
 | Response mapping | turning a returned value into a `Response`    | the rest of the request |
@@ -28,8 +28,8 @@ requests arrive.
 - Route conflicts are detected at registration and throw immediately.
 
 At request time, what is left is: match a path, run a prepared chain, map a
-value. Nothing has to be recomputed, and nothing about the application's shape
-can change between requests.
+value. Nothing has to be recomputed. On Bun, most routes are even matched by the
+server's own router — see [Route shortcuts](./adapters.mdx#route-shortcuts).
 
 This also keeps the type system honest. `ctx` is typed from the providers
 registered before a handler, and that is exactly the set that runs — because

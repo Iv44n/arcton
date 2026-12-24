@@ -47,7 +47,7 @@ type Middleware<
 ) => Promise<Body | void> | Body | void;
 ```
 
-**Comportamiento:** el orden de los parámetros genéricos (`P, Q, TBody, TProvided`) es importante: coincide con el de [`Context`](./context.mdx). El código anterior a `await next()` se ejecuta en el camino de ida; el posterior, en el de vuelta. Devolver un valor sin llamar a `next()` corta la cadena: no se ejecuta nada de lo que sigue. Un middleware que solo declara `ctx` continúa cuando no devuelve nada; uno que declara `next` tiene que llamarlo o devolver un valor. Consulta [Orden de ejecución](../middleware/execution-order.mdx).
+**Comportamiento:** el orden de los parámetros genéricos (`P, Q, TBody, TProvided`) es importante: coincide con el de [`Context`](./context.mdx). El código anterior a `await next()` se ejecuta en el camino de ida; el posterior, en el de vuelta. Devolver un valor sin llamar a `next()` corta la cadena: no se ejecuta nada de lo que sigue. Un middleware que solo declara `ctx` continúa cuando no devuelve nada; uno que declara `next` tiene que llamarlo o devolver un valor, igual que uno sin ningún parámetro, como `() => {}`. Consulta [Orden de ejecución](../middleware/execution-order.mdx).
 
 ## NextFunction
 
@@ -129,7 +129,7 @@ type MatchResult =
   | { methodNotAllowed: true; allowed: HttpMethod[] };
 ```
 
-**Comportamiento:** es el valor que devuelve `Router.match()`, descrito a continuación. El código de la aplicación no lo construye ni lo lee directamente; se expone para quien implemente un [`RuntimeAdapter`](./runtime-types.mdx) personalizado.
+**Comportamiento:** es el valor que devuelve `Router.match()`, descrito a continuación. Ni el código de la aplicación ni un [`RuntimeAdapter`](./runtime-types.mdx) personalizado lo necesitan: un adaptador solo recibe `fetch` y `routes`.
 
 ## Router
 

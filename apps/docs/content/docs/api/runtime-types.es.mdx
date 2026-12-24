@@ -114,7 +114,7 @@ interface RuntimeRoute {
 
 ## `RuntimeRequestContext`
 
-**Propósito** — la primitiva de bajo nivel para el upgrade a WebSocket que recibe un `RuntimeHandler`, pensada para los upgrades que no se pueden expresar como una entrada estática de `websocket` (por ejemplo, uno que depende de la autenticación).
+**Propósito** — la primitiva de bajo nivel para el upgrade a WebSocket que recibe un `RuntimeHandler`, pensada para los upgrades que no se pueden expresar como una entrada estática de `websocket`.
 
 **Firma**
 
@@ -133,7 +133,7 @@ interface RuntimeRequestContext {
 
 **Tipo de retorno** — `boolean`: `true` si el upgrade tuvo éxito, `false` en caso contrario.
 
-**Comportamiento** — solo se puede usar cuando `RuntimeAdapter.capabilities.websocket` es `true`. Si el upgrade tiene éxito, el handler no debe devolver además una `Response`; si falla (`false`), el propio handler debe devolver una `Response` de error.
+**Comportamiento** — existe para los adaptadores personalizados: `nodeAdapter` siempre devuelve `false`, y `bunAdapter` solo hace el upgrade de los paths ya registrados en `websocket`, que nunca llegan a `fetch`. Para aceptar o rechazar una conexión en una app, usa `upgrade` en [`app.ws()`](./arcton-app.mdx#ws). Si el upgrade tiene éxito, el handler no debe devolver además una `Response`; si falla (`false`), el propio handler debe devolver una `Response` de error.
 
 **Ejemplo** — un fragmento que muestra la primitiva, no un adaptador completo:
 

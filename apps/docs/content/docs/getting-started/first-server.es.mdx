@@ -16,9 +16,10 @@ app.get("/", () => "Hello, Arcton!");
 app.listen();
 ```
 
-Ejecútala con `bun src/index.ts` (o `tsx src/index.ts` en Node.js) y escuchará en el
-puerto 3000 por defecto. Al arrancar imprime un banner de inicio con la URL en la que
-está sirviendo.
+Ejecútala con `bun src/index.ts` y escuchará en el puerto 3000 por defecto. Al arrancar
+imprime un banner de inicio con la URL en la que está sirviendo. En Node.js, pasa antes
+`nodeAdapter` a `listen()`; consulta
+[Runtimes compatibles](../introduction/runtime-support.mdx).
 
 ## Devolver datos
 

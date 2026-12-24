@@ -151,6 +151,10 @@ A few things to know:
   by `onError()`.
 - **Same on Bun and Node.js.** Chunks are normalized to bytes, so a `string`
   chunk behaves the same on both runtimes.
+- **Quiet streams on Bun.** Bun closes a connection after about 10 seconds with nothing
+  sent. A stream that can stay quiet longer has to send something in between: in
+  server-sent events, a comment such as `: ping\n\n`. The same limit applies to a
+  handler that takes that long to answer.
 
 ## Setting cookies
 
@@ -174,6 +178,10 @@ app.get("/", () => ({ ok: true }));
 
 app.listen();
 ```
+
+On Node.js, a `Response` that comes from `fetch()` or `Response.redirect()` has
+immutable headers, so changing them after `await next()` throws. Return a copy from the
+handler: `new Response(res.body, res)`.
 
 Header mutation after `await next()` reaching the client this way — and status
 only being settable before that point — comes from how `ctx.response`
