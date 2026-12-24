@@ -50,8 +50,8 @@ app.listen();
 ## What you can't provide
 
 Re-providing a key that's already on `ctx` — one you provided earlier, or one
-of the base fields `request`, `params`, `query`, `response`, `body` — is a
-compile error, not something checked at runtime.
+of the base fields `request`, `params`, `query`, `response`, `body`,
+`contentType` — is a compile error, not something checked at runtime.
 
 Providers run before validation and route middleware, and don't run for
 `404`/`405` responses. For how `provide()` composes typed context in more

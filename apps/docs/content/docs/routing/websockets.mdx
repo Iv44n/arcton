@@ -22,7 +22,8 @@ app.listen({ port: 3000 });
 ```
 
 A client connecting to `ws://localhost:3000/chat` is upgraded automatically.
-Everything else on the server keeps working over HTTP.
+Everything else on the server keeps working over HTTP. Don't reuse the path for an HTTP
+route: on Bun, a plain request to it answers `400`.
 
 ## The handler
 

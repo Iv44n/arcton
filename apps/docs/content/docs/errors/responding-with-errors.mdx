@@ -49,8 +49,8 @@ app.listen();
   inside the handler, or before `await next()` in a global or route middleware.
   Once the body finalizes (the handler returns, a step short-circuits, or a
   layer replaces the body after `next()`), `ctx.response` has become a real
-  `Response`, whose `status` has no setter — assigning to it throws `TypeError:
-  Attempted to assign to readonly property.`. Header mutation is different:
+  `Response`, whose `status` has no setter — assigning to it throws a
+  `TypeError`. Header mutation is different:
   `ctx.response.headers.set(...)` / `.append(...)` keeps working after `await
   next()` and still reaches the client.
 </Callout>
@@ -105,7 +105,8 @@ app.listen();
 
 Because the throw happens before the handler's own return value finalizes the
 response, `ctx.response.status` is still writable when the `catch` block
-runs.
+runs. If a middleware may throw after its own `await next()`, return a `Response` from
+the `catch` instead.
 
 <Callout>
   For a single catch-all instead of a try/catch in every middleware, see [Global
@@ -219,8 +220,11 @@ A few responses come from Arcton itself, not from your code:
 - A `params`, `query` or `body` schema rejects the request → `400` with a
   JSON body shaped `{"issues":[{"message":"...","path":[...]}]}` — see
   [Validation errors](../validation/validation-errors.mdx).
-- The request's `Content-Type` has no parser registered for it → `415` with
-  an empty body — see [Body parsers](../validation/body-parsers.mdx).
+- A route with a `body` schema doesn't accept the request's `Content-Type` (only
+  `application/json` unless it lists others), or there is no parser for it → `415`
+  with an empty body — see [Body parsers](../validation/body-parsers.mdx).
+- The body is larger than `maxBodySize` → `413` with an empty body — see
+  [Limiting the body size](../validation/body.mdx#limiting-the-body-size).
 - A built-in parser can't parse the body (malformed JSON, for example) →
   `400` with `{"issues":[{"message":"Invalid request body"}]}`.
 

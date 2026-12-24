@@ -7,7 +7,7 @@ description: Cuándo agregar valores tipados con provide() y cuándo usar use() 
 mezclar libremente, pero cumplen funciones distintas.
 
 Un provider no tiene `next` y no puede cortar la cadena; lo que devuelve se fusiona
-en `ctx` y la cadena siempre continúa. El middleware recibe `next`, ejecuta código
+en `ctx` y la cadena continúa, salvo que lance un error. El middleware recibe `next`, ejecuta código
 antes y después de llamarlo, y puede cortar la cadena devolviendo un valor sin llamar
 a `next()`. En ese caso se detiene todo lo que sigue, incluido cualquier provider o
 handler que de otro modo se ejecutaría.
@@ -44,7 +44,7 @@ El `use()` del principio, que escribe en el log, solo observa la request; no agr
 nada al tipo de `ctx`. La llamada a `provide()` agrega `user`, con su tipo, para todo
 lo que se registre después. El middleware de ruta en `/profile` es la pieza que
 realmente puede rechazar la request, devolviendo `401` sin llamar nunca a `next()`,
-algo que un provider no tiene forma de hacer.
+algo que un provider solo puede hacer lanzando un error.
 
 Usa `provide()` cuando quieras agregar un valor tipado que todo lo que sigue deba
 poder leer. Usa `use()` cuando necesites ejecutar código alrededor del resto de la

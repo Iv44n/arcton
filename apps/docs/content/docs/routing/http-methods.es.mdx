@@ -106,7 +106,8 @@ consecuencias.
 
 ## HEAD y OPTIONS
 
-Aquí ambos son métodos normales: responden cuando los registras.
+Aquí ambos son métodos normales: responden cuando los registras. Una ruta `GET`
+no responde a `HEAD` por sí sola: sin `app.head()`, es un `405`.
 
 ```ts
 import { Arcton } from "@arcton/core";

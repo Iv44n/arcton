@@ -153,6 +153,10 @@ Algunas cosas que debes tener en cuenta:
   por `onError()`.
 - **Igual en Bun y Node.js.** Los chunks se normalizan a bytes, así que un chunk
   `string` se comporta igual en ambos runtimes.
+- **Streams en silencio en Bun.** Bun cierra una conexión tras unos 10 segundos sin
+  enviar nada. Un stream que pueda quedar en silencio más tiempo debe enviar algo
+  entretanto: en server-sent events, un comentario como `: ping\n\n`. El mismo límite se
+  aplica a un handler que tarde tanto en responder.
 
 ## Definir cookies
 
@@ -176,6 +180,10 @@ app.get("/", () => ({ ok: true }));
 
 app.listen();
 ```
+
+En Node.js, un `Response` que viene de `fetch()` o de `Response.redirect()` tiene headers
+inmutables, así que modificarlos después de `await next()` lanza un error. Devuelve una
+copia desde el handler: `new Response(res.body, res)`.
 
 Que los cambios en los headers posteriores a `await next()` lleguen así al cliente, y
 que el status solo se pueda definir antes de ese punto, se debe a cómo

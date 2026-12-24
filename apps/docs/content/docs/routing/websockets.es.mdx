@@ -24,7 +24,8 @@ app.listen({ port: 3000 });
 
 La conexión de un cliente que se conecta a `ws://localhost:3000/chat` se
 actualiza a WebSocket automáticamente. Todo lo demás en el servidor sigue
-funcionando sobre HTTP.
+funcionando sobre HTTP. No uses el mismo path para una ruta HTTP: en Bun, una request
+normal a ese path responde `400`.
 
 ## El handler
 

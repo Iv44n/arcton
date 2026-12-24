@@ -38,8 +38,14 @@ import type {
   RouteHandler,
   StandardSchemaV1,
   ArctonApp,
+  ResponseSchemas,
   RouteOptions,
 } from "@arcton/core";
+
+type BodyOption =
+  | StandardSchemaV1
+  | { schema: StandardSchemaV1; optional?: boolean }
+  | { content: Record<string, StandardSchemaV1>; optional?: boolean };
 
 interface RouteMethod<TProvided> {
   <Route extends string>(
@@ -50,10 +56,11 @@ interface RouteMethod<TProvided> {
     Route extends string,
     PSchema extends StandardSchemaV1 | undefined = undefined,
     QSchema extends StandardSchemaV1 | undefined = undefined,
-    BSchema extends StandardSchemaV1 | undefined = undefined,
+    BSchema extends BodyOption | undefined = undefined,
+    RSchema extends ResponseSchemas | undefined = undefined,
   >(
     path: Route,
-    options: RouteOptions<Route, TProvided, PSchema, QSchema, BSchema>,
+    options: RouteOptions<Route, TProvided, PSchema, QSchema, BSchema, RSchema>,
   ): ArctonApp<TProvided>;
 }
 ```
@@ -141,11 +148,11 @@ import type {
   ResponseSchemas,
 } from "@arcton/core";
 
-interface RouteOptions<Route, TProvided, PSchema, QSchema, BSchema> {
+interface RouteOptions<Route, TProvided, PSchema, QSchema, BSchema, RSchema> {
   params?: PSchema;
   query?: QSchema;
   body?: BSchema;
-  response?: ResponseSchemas;
+  response?: RSchema;
   detail?: RouteDetail;
   maxBodySize?: number;
   middleware?: Middleware[];
@@ -186,7 +193,7 @@ interface RouteOptions<Route, TProvided, PSchema, QSchema, BSchema> {
     },
     maxBodySize: {
       description:
-        "Max request body size for this route, in bytes. Replaces listen()'s maxBodySize for it, in either direction. A larger body is answered with a 413 before the handler runs.",
+        "Max request body size for this route, in bytes. Replaces listen()'s maxBodySize for it, in either direction. A larger body is answered with a 413: before the handler runs if it declares a Content-Length, otherwise when it is read.",
       type: "number",
       default: "listen()'s maxBodySize",
     },
@@ -436,7 +443,7 @@ declare function use<TProvided, M>(app: ArctonApp<M>): ArctonApp<TProvided>;
 **Behavior:**
 
 - `use(middleware)` registers global middleware — see [Global middleware](../middleware/global.mdx).
-- `use(scope, middleware)` is selected per route at registration time by comparing the route's own path against `scope` — see [Scoped middleware](../middleware/scoped.mdx).
+- `use(scope, middleware)` is selected per route at registration time by comparing the route's own path against `scope` — see [Scoped middleware](../middleware/scoped.mdx). It doesn't reach the routes of a mounted module: mounting one it would have matched prints a warning.
 - `use(module)` grafts the module's already-built route tree into this app's tree at registration time — see [Modules](../routing/modules.mdx).
 
 **Errors:** an object argument that isn't an `ArctonApp` throws `use() expects a middleware function, a (scope, middleware) pair, or an Arcton app to mount`. A non-static `scope` throws the same "must be a static path" error as a non-static `ArctonConfig.prefix`. See [Registration errors](../errors/registration-errors.mdx).
@@ -455,9 +462,11 @@ app.use(async (ctx, next) => {
   await next();
 });
 
-app.use("/users", async (ctx, next) => {
+app.use("/admin", async (ctx, next) => {
   await next();
 });
+
+app.get("/admin/stats", () => ({ ok: true }));
 
 app.use(users);
 
@@ -521,7 +530,7 @@ declare function parser<TProvided>(
 
 **Return type:** `ArctonApp<TProvided>`.
 
-**Behavior:** overrides a built-in parser for the same media type, if there is one. Registering the same media type again replaces the previous parser — it's a flat table with no ordering or snapshot semantics, unlike `use()`/`provide()`. Only consulted for a route declaring a `body` schema, and registering a parser doesn't make a route accept its media type — list it in `body.content`. See [Body parsers](../validation/body-parsers.mdx).
+**Behavior:** overrides a built-in parser for the same media type, if there is one. Registering the same media type again replaces the previous parser — it's a flat table with no ordering or snapshot semantics, unlike `use()`/`provide()`. Only consulted for a route declaring a `body` schema, and registering a parser doesn't make a route accept its media type — list it in `body.content`. It applies to routes registered on the same instance, not to those of a mounted module. See [Body parsers](../validation/body-parsers.mdx).
 
 **Example**
 
@@ -596,12 +605,12 @@ app.listen();
 **Signature**
 
 ```ts
-import type { ArctonListenOptions, RuntimeServer } from "@arcton/core";
+import type { ArctonListenOptions, ArctonServer } from "@arcton/core";
 
-declare function listen(options?: ArctonListenOptions): RuntimeServer;
+declare function listen(options?: ArctonListenOptions): ArctonServer;
 ```
 
-**Behavior:** see [`listen()`](./listen.mdx) for the full reference, including the returned `RuntimeServer`.
+**Behavior:** see [`listen()`](./listen.mdx) for the full reference, including the returned `ArctonServer`.
 
 ## `routesOf()`
 

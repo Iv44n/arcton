@@ -40,7 +40,8 @@ Duplicate route: GET /x is already registered
 ```
 
 Esto también ocurre cuando montar un módulo produce un duplicado — ver
-[Módulos](../routing/modules.mdx).
+[Módulos](../routing/modules.mdx). Dos rutas `ws()` con el mismo path no lanzan ningún
+error: se usa la última.
 
 ## Nombre de parámetro en conflicto
 
@@ -162,6 +163,13 @@ app.listen();
 Route path must not contain empty segments ("//"): "/users//profile"
 ```
 
+El texto estático debe escribirse como aparece en una URL, codificado: `/caf%C3%A9`, no
+`/café`. Este error solo se detecta al registrar la ruta:
+
+```
+Invalid static segment "café" in route "/café": does not round-trip through URL
+```
+
 ## Prefijos y scopes estáticos
 
 `ArctonConfig.prefix` y el `scope` de `use(scope, middleware)` deben ser
@@ -229,7 +237,7 @@ must start with "/"`, `WebSocket path must not contain empty segments ("//")`).
 ## use() con el argumento incorrecto
 
 `use()` acepta una función de middleware, un par `(scope, middleware)` o
-una app de Arcton para montar como módulo; cualquier otra cosa lanza un
+una app de Arcton para montar como módulo; cualquier otro objeto lanza un
 error:
 
 ```ts

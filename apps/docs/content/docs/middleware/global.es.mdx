@@ -75,7 +75,7 @@ app.listen();
 
 `GET /missing` responde `404` **con** el header
 `Access-Control-Allow-Origin`. Por eso el middleware global es el lugar
-adecuado para todo lo que debe cubrir cada respuesta HTTP: headers de
+adecuado para todo lo que también debe cubrir las requests sin ruta: headers de
 CORS, registro de requests, medición de tiempos de respuesta.
 
 <Callout>

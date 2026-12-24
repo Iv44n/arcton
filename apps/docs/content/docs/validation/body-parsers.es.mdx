@@ -36,7 +36,9 @@ nunca llega a un parser cuando el body de la ruta es
 `app.parser(mediaType, parser)` registra un parser para un media type exacto y
 reemplaza al integrado para ese mismo tipo, si existe. Volver a registrar el mismo
 media type reemplaza el parser anterior: es una tabla plana, no un pipeline
-ordenado, así que no importa si lo llamas antes o después de registrar tus rutas.
+ordenado, así que no importa si lo llamas antes o después de registrar tus rutas. La
+tabla pertenece a una sola instancia: un parser registrado en la app padre no llega a
+las rutas de un módulo montado, así que regístralo en el módulo.
 
 ```ts
 import { Arcton } from "@arcton/core";

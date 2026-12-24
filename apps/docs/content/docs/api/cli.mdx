@@ -43,7 +43,7 @@ arcton create [name]
 2. Prompts for a runtime: Bun or Node.js.
 3. Prompts for a package manager: `bun`, `pnpm`, or `npm` (defaults to `bun` if the chosen runtime is Bun, otherwise `npm`).
 4. If the target directory already exists and isn't empty, asks to confirm overwriting it.
-5. Copies the chosen runtime's template into the target directory and sets the project's `name` in its `package.json`.
+5. Copies the chosen runtime's template into the target directory and sets the project's `name` in its `package.json`. It also sets each dependency to its latest published version, which needs access to the npm registry.
 6. Asks whether to install dependencies now (default yes), and runs the matching install command if so.
 7. Prints the next steps to run.
 

@@ -4,8 +4,8 @@ description: Why serving is a separate layer, what the adapter contract covers, 
 ---
 
 An adapter is the only part of Arcton that talks to a runtime. It receives a
-`fetch`-style function and a list of WebSocket routes, starts a real server,
-and returns a handle.
+`fetch`-style function, a list of routes its server may match by itself and the
+WebSocket routes. It starts a real server and returns a handle.
 
 ```ts
 import type { RuntimeServeOptions, RuntimeServer } from "@arcton/contracts";
@@ -13,7 +13,10 @@ import type { RuntimeServeOptions, RuntimeServer } from "@arcton/contracts";
 interface RuntimeAdapter {
   readonly name: string;
   readonly version: string;
-  readonly capabilities: { readonly websocket: boolean };
+  readonly capabilities: {
+    readonly websocket: boolean;
+    readonly infersTextType?: boolean;
+  };
   serve(options: RuntimeServeOptions): RuntimeServer;
 }
 ```
@@ -49,22 +52,36 @@ accept a `Request` and produce a `Response` can back an adapter.
 
 ## What an adapter is not responsible for
 
-An adapter does no routing. Every request goes straight to the handler Arcton
-gave it, whatever the path — the adapters' own tests assert exactly that. It
-does not know about middleware, providers, validation or modules, and it never
-inspects the body of a request or response.
+An adapter makes no routing decisions of its own. It does not know about
+middleware, providers, validation or modules, and it never inspects the body of
+a request or response.
 
 Keeping adapters this thin is what makes them interchangeable. If an adapter
-started making routing decisions, two runtimes could answer the same request
+decided by itself which route answers, two runtimes could answer the same request
 differently, and the promise that an app behaves the same everywhere would
 quietly stop being true.
 
+## Route shortcuts
+
+Bun's server has a fast router built in, and Arcton takes advantage of it. Along
+with `fetch`, the adapter receives `routes`: the static and `:param` routes that a
+server's own router resolves exactly as Arcton would. Arcton picks them, and leaves
+out any route whose answer could change, such as one that overlaps a wildcard.
+
+`bunAdapter` registers those routes with `Bun.serve()` and sends every other request
+to `fetch`. `nodeAdapter` ignores them, because Node.js has no router. The answer is
+the same either way; on Bun it takes less work.
+
 ## Capabilities
 
-Some runtime features cannot be emulated. `capabilities` describes them, and
-today it carries one flag, `websocket`.
+Some runtime features cannot be emulated. `capabilities` describes them with
+two flags:
 
-Arcton checks it in `listen()` rather than in `ws()`, because a module mounted
+- `websocket`: whether the adapter can serve WebSocket routes.
+- `infersTextType`: whether the server adds the `text/plain` content type to a
+  string response by itself. Arcton then skips setting it.
+
+Arcton checks `websocket` in `listen()` rather than in `ws()`, because a module mounted
 after a `ws()` call can still contribute WebSocket routes — `listen()` is the
 first moment the final set is known. Checking at startup means a mismatch fails
 immediately with a message naming the runtime, instead of at the first upgrade
@@ -105,5 +122,5 @@ export const myAdapter: RuntimeAdapter = {
 ```
 
 The `serve()` implementation must call `options.fetch` for every request and
-write whatever `Response` comes back. See
+write whatever `Response` comes back. Using `options.routes` is optional. See
 [Runtime types](../api/runtime-types.mdx) for the full contract.

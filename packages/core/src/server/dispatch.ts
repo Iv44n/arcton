@@ -7,7 +7,11 @@ import type {
   RuntimeRoute
 } from '@arcton/contracts'
 import { enforceBodyLimit } from '../http/body-limit.ts'
-import { RequestContext } from '../http/context.ts'
+import {
+  type ErrorHeaders,
+  errorHeadersOf,
+  RequestContext
+} from '../http/context.ts'
 import { Http } from '../http/errors.ts'
 import {
   isUntouched,
@@ -47,6 +51,25 @@ function mayHaveBody(method: HttpMethod, request: Request): boolean {
     method === 'PATCH' ||
     request.body !== null
   )
+}
+
+// An error nobody handled gets the 500 an adapter would send: past this point
+// there is no response to put the headers on.
+async function withErrorHeaders(
+  failed: Promise<Response>,
+  apply: ErrorHeaders
+): Promise<Response> {
+  let response: Response
+  try {
+    response = await failed
+  } catch (err) {
+    console.error(err)
+    response = new Response('Internal Server Error', { status: 500 })
+  }
+  // A copy: the headers of a fetch() or a redirect can be immutable.
+  const copy = new Response(response.body, response)
+  apply(copy.headers)
+  return copy
 }
 
 export interface Dispatcher {
@@ -106,8 +129,11 @@ export function createDispatcher(
   }
 
   function fail(ctx: Context, err: unknown): Promise<Response> {
-    if (isHandlerFailure(ctx, err)) return Promise.reject(err)
-    return resolveError(ctx, err)
+    const failed = isHandlerFailure(ctx, err)
+      ? Promise.reject(err)
+      : resolveError(ctx, err)
+    const errorHeaders = errorHeadersOf(ctx)
+    return errorHeaders ? withErrorHeaders(failed, errorHeaders) : failed
   }
 
   function settle(

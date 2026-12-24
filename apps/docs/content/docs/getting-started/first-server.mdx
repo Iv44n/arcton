@@ -16,9 +16,9 @@ app.get("/", () => "Hello, Arcton!");
 app.listen();
 ```
 
-Run it with `bun src/index.ts` (or `tsx src/index.ts` on Node.js) and it
-listens on port 3000 by default, printing a startup banner with the URL it's
-serving.
+Run it with `bun src/index.ts` and it listens on port 3000 by default, printing a
+startup banner with the URL it's serving. On Node.js, pass `nodeAdapter` to
+`listen()` first — see [Runtime support](../introduction/runtime-support.mdx).
 
 ## Returning data
 

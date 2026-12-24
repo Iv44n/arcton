@@ -127,7 +127,7 @@ namespace StandardJSONSchemaV1 {
 }
 ```
 
-**Behavior** — shares the same `'~standard'` key as `StandardSchemaV1`, so a schema that supports it is detected by feature (`'jsonSchema' in schema['~standard']`), not by which library produced it. `input` and `output` are separate conversions because they can differ — a schema with a transform accepts one shape and produces another. Either may throw when a schema has no JSON Schema representation at all (a raw `Date`, for instance); a caller that wants documentation instead of an error should catch that itself. Zod 4.6+ and ArkType 2.2+ implement this out of the box; Valibot doesn't yet — wrap a schema with `toStandardJsonSchema()` from `@valibot/to-json-schema` to opt in. See [OpenAPI & Scalar](../integrations/openapi.mdx#schema-requirements).
+**Behavior** — shares the same `'~standard'` key as `StandardSchemaV1`, so a schema that supports it is detected by feature (`'jsonSchema' in schema['~standard']`), not by which library produced it. `input` and `output` are separate conversions because they can differ — a schema with a transform accepts one shape and produces another. Either may throw when a schema has no JSON Schema representation at all (a raw `Date`, for instance); a caller that wants documentation instead of an error should catch that itself. Zod 4.2+ and ArkType 2.1.28+ implement this out of the box; Valibot doesn't yet — wrap a schema with `toStandardJsonSchema()` from `@valibot/to-json-schema` to opt in. See [OpenAPI & Scalar](../integrations/openapi.mdx#schema-requirements).
 
 **Example**
 
@@ -162,11 +162,11 @@ type BodyParser = (request: Request) => unknown | Promise<unknown>;
 
 | Parameter | Type      | Description                                                                                               |
 | --------- | --------- | --------------------------------------------------------------------------------------------------------- |
-| `request` | `Request` | The raw incoming request — not `ctx`, since parsing happens before a context's params/query are relevant. |
+| `request` | `Request` | The incoming request — not `ctx`. |
 
 **Return type** — `unknown | Promise<unknown>`: whatever value should become the schema's validation input for that route's `body` option.
 
-**Behavior** — returning `undefined` means "I don't handle this," so the runtime keeps looking (and ultimately responds `415` if nothing else does). Any other value counts as handled, including `false`, `0`, and `''`. A parser is only ever consulted for a route that declares a `body` schema and lists the media type in `content`.
+**Behavior** — returning `undefined` means "I don't handle this," and the request gets a `415`: the built-in parser for that media type isn't tried. Any other value counts as handled, including `false`, `0`, and `''`. A parser is only ever consulted for a route that declares a `body` schema and accepts the media type: `application/json` for a bare schema, or the ones listed in `content`.
 
 **Errors** — a parser that throws propagates like any other user code (see [Uncaught errors](../errors/uncaught-errors.mdx)); it is not caught and converted into a `400`.
 

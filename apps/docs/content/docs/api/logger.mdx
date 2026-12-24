@@ -45,8 +45,8 @@ function logger(options?: LoggerOptions): ArctonLogger;
 
 - Reads `ctx.request.method` and the request URL's `pathname` (the query string is left out) before calling `next()`.
 - With `pretty: false` (the default): once `next()` resolves, logs one JSON line with `method`, `path`, `status` (`ctx.response.status`, defaulting to `200`), and `durationMs` — at `error` for a `5xx` status, `warn` for `4xx`, `info` otherwise.
-- With `pretty: true`: logs a `→` line as the request arrives, and a `←` line once it's done (or an `ERR` line if nothing downstream caught a thrown error) — see [Pretty mode](../integrations/logger.mdx#pretty-mode).
-- If `next()` rejects — nothing downstream caught the error — logs one line at `error` (JSON) or an `ERR` line (pretty), with the error attached, then rethrows the same error unchanged. No completion line follows.
+- With `pretty: true`: logs a `→` line as the request arrives, and a `←` line once it's done (labeled `ERROR` if nothing downstream caught a thrown error) — see [Pretty mode](../integrations/logger.mdx#pretty-mode).
+- If `next()` rejects — nothing downstream caught the error — logs one line at `error` (JSON) or a `←` line labeled `ERROR` (pretty), with the error attached, then rethrows the same error unchanged. This includes an error that `onError()` answers afterwards, whatever its status. No completion line follows.
 - `level` gates both formats identically: `'silent'` prints nothing, and a level above what a given line would log at drops just that line.
 - Never short-circuits and never touches `ctx.response` itself — a route behaves exactly as it would with no logger registered.
 
@@ -182,7 +182,7 @@ interface LoggerOptions {
 | `level`    | `LevelWithSilent`         | `'info'`                                                            | Minimum level to log. Anything below it is dropped before a record is even built.   |
 | `pretty`   | `boolean`                 | `false`                                                             | Formats for a human instead of newline-delimited JSON.                              |
 | `sink`     | `(line: string) => void`  | writes to `process.stdout` where it exists, `console.log` otherwise | Where each formatted line is written.                                               |
-| `bindings` | `Record<string, unknown>` | `{}`                                                                | Fields merged into every record — what `child()` adds to, not a replacement for it. |
+| `bindings` | `Record<string, unknown>` | `{}`                                                                | Fields merged into every record — what `child()` adds to, not a replacement for it. The request lines of `pretty` mode don't show them. |
 
 **Behavior:** the default `sink` is resolved once, when `@arcton/logger` loads — `process.stdout.write` on Node/Bun, `console.log` anywhere `process` doesn't exist (a Worker). Pass your own to redirect output — to a file, a test capture, another service — without changing anything else.
 

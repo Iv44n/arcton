@@ -130,15 +130,19 @@ export function createWebSocketUpgrader(
       wss.handleUpgrade(req, socket, head, ws => {
         // ws already closes the connection; an unlistened 'error' would crash the process.
         ws.on('error', () => {})
-        const socket = toRuntimeWebSocket(ws, data)
-        guard(() => handler.open?.(socket))
+        const client = toRuntimeWebSocket(ws, data)
+        // ws has no 'drain' of its own. Before open(), which may already fill
+        // the buffer.
+        if (handler.drain) {
+          socket.on('drain', () => guard(() => handler.drain?.(client)))
+        }
+        guard(() => handler.open?.(client))
         ws.on('message', (message, isBinary) =>
-          guard(() => handler.message(socket, toMessage(message, isBinary)))
+          guard(() => handler.message(client, toMessage(message, isBinary)))
         )
         ws.on('close', (code, reason) =>
-          guard(() => handler.close?.(socket, code, reason.toString()))
+          guard(() => handler.close?.(client, code, reason.toString()))
         )
-        ws.on('drain', () => guard(() => handler.drain?.(socket)))
       })
     },
     terminateAll() {

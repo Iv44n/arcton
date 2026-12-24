@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { createServer as createTcpServer } from 'node:net'
 import type {
   RuntimeAdapter,
   RuntimeRequestContext,
@@ -12,6 +13,15 @@ import { createWebSocketUpgrader } from './websocket.ts'
 // Node routes Upgrade requests to 'upgrade', never to 'request'.
 const REQUEST_CONTEXT: RuntimeRequestContext = { upgrade: () => false }
 
+// With a hostname, Node binds a tick later (it resolves it first), so the port
+// it picks for 0 isn't known when serve() returns. Without one it binds at once.
+function freePort(): number {
+  const probe = createTcpServer().listen(0)
+  const address = probe.address()
+  probe.close()
+  return typeof address === 'object' && address ? address.port : 0
+}
+
 export const nodeAdapter: RuntimeAdapter = {
   name: 'node',
   // Bare, no leading "v" — matches Bun.version's format.
@@ -20,7 +30,11 @@ export const nodeAdapter: RuntimeAdapter = {
   },
   capabilities: { websocket: true },
   serve(options: RuntimeServeOptions): RuntimeServer {
-    const fallbackHost = `localhost:${options.port}`
+    const requestedPort =
+      options.port === 0 && options.hostname !== undefined
+        ? freePort()
+        : options.port
+    const fallbackHost = `localhost:${requestedPort}`
     const webSockets = createWebSocketUpgrader(
       options.websocket ?? [],
       fallbackHost
@@ -50,7 +64,7 @@ export const nodeAdapter: RuntimeAdapter = {
     })
 
     server.on('upgrade', webSockets.upgrade)
-    server.listen(options.port, options.hostname)
+    server.listen(requestedPort, options.hostname)
 
     // Memoized: a second server.close() rejects with ERR_SERVER_NOT_RUNNING.
     let stopped: Promise<void> | undefined
@@ -60,12 +74,12 @@ export const nodeAdapter: RuntimeAdapter = {
         const address = server.address()
         return typeof address === 'object' && address
           ? address.port
-          : options.port
+          : requestedPort
       },
       get url() {
         const address = server.address()
         const port =
-          typeof address === 'object' && address ? address.port : options.port
+          typeof address === 'object' && address ? address.port : requestedPort
         return new URL(`http://${options.hostname ?? 'localhost'}:${port}/`)
       },
       // Forcing isn't memoized, so a stop() still draining can be escalated.

@@ -38,7 +38,8 @@ Duplicate route: GET /x is already registered
 ```
 
 This also fires when mounting a module produces a duplicate — see
-[Modules](../routing/modules.mdx).
+[Modules](../routing/modules.mdx). Two `ws()` routes on the same path don't throw: the
+last one wins.
 
 ## Conflicting parameter name
 
@@ -158,6 +159,13 @@ app.listen();
 Route path must not contain empty segments ("//"): "/users//profile"
 ```
 
+Static text must be written as it appears in a URL, percent-encoded: `/caf%C3%A9`, not
+`/café`. This one is only caught at registration:
+
+```
+Invalid static segment "café" in route "/café": does not round-trip through URL
+```
+
 ## Static prefixes and scopes
 
 `ArctonConfig.prefix` and the `scope` in `use(scope, middleware)` must both
@@ -224,7 +232,7 @@ and "*wildcard" segments are not supported`, `WebSocket path must start with
 ## use() with the wrong argument
 
 `use()` accepts a middleware function, a `(scope, middleware)` pair, or an
-Arcton app to mount as a module — anything else throws:
+Arcton app to mount as a module — any other object throws:
 
 ```ts
 import { Arcton } from "@arcton/core";

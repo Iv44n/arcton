@@ -197,6 +197,12 @@ respuestas `404` y `405` que genera Arcton, que es lo que un navegador
 necesita para informar el status real en vez de un fallo de CORS. Ver
 [Middleware global](./global.mdx).
 
+Lo mismo ocurre con los errores. La respuesta de
+[`onError()`](../errors/global-error-handler.mdx) y un `500` no capturado llevan los
+headers, así que tu frontend puede leer el status real. La única excepción es un body
+que declara un tamaño por encima del límite: su `413` se envía antes de que se ejecute
+ningún middleware.
+
 ## Limitarlo con un scope
 
 Para aplicar CORS a una sola sección, asígnale un scope:
@@ -216,7 +222,28 @@ app.listen();
 ```
 
 Un registro [con scope](./scoped.mdx) cubre las rutas que coinciden bajo
-ese path.
+ese path. No responde al preflight de una ruta sin handler `OPTIONS`: termina en un
+`405` sin headers de CORS, así que el navegador bloquea la request. Si la sección
+necesita preflights (un `POST` con JSON, un header `Authorization`), registra `cors()`
+de forma global y comprueba el path:
+
+```ts
+import { Arcton } from "@arcton/core";
+import { cors } from "@arcton/cors";
+
+const app = Arcton();
+
+app.use(
+  cors({
+    origin: (_origin, request) =>
+      new URL(request.url).pathname.startsWith("/public/"),
+  }),
+);
+
+app.post("/public/messages", () => ({ ok: true }));
+
+app.listen();
+```
 
 Ver [`cors()` en la referencia de la API](../api/cors.mdx) para consultar
 la firma completa.

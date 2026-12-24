@@ -8,7 +8,7 @@ list of steps. There are three kinds:
 
 | Step       | Behavior                                                                    |
 | ---------- | --------------------------------------------------------------------------- |
-| middleware | full onion: receives `next`, can short-circuit, runs code on the way out    |
+| middleware | full onion: can take `next`, short-circuit, and run code on the way out     |
 | provider   | merges its result into the context and continues, with no `next` of its own |
 | validation | validates params, query and body, replacing them with the validated output  |
 
@@ -107,9 +107,9 @@ Per request, on a route with steps: one call into the compiled function, one
 context object, and one mapping of the returned value. Per request on a route
 without steps: the context, the handler call and the mapping.
 
-Nothing waits unless it has to. A synchronous handler on a route with no steps, or
-with only synchronous providers, produces its `Response` without creating a
-promise. Middleware and validation are always asynchronous.
+Nothing waits unless it has to. When the handler and every step are synchronous,
+the `Response` is produced without waiting for a promise. An `async` middleware or
+provider, an asynchronous schema or a validated body makes the request wait.
 
 The work that is not there is the point. No lookup of which middleware applies,
 no scope matching, no per-request composition of a route's chain — all of it

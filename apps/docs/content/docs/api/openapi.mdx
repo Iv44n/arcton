@@ -53,6 +53,9 @@ document is built once, on the first request for it — after every module has
 been mounted — and never per request. It runs in registration order like any
 middleware, so one registered after an auth middleware is protected by it.
 
+Register it without a scope, on the app you call `listen()` on: with a scope, or
+inside a mounted module, the document answers `404`.
+
 **Errors** — no registration error: a route at one of the same paths is
 shadowed when `openapi()` was registered before it, and answers normally
 when it was registered after. Using `openapi()` anywhere but `app.use()` (a route's own middleware,
@@ -196,10 +199,10 @@ interface ScalarOptions {
 | `version`       | `string` | `'1.78.1'`               | The exact `@scalar/api-reference` version loaded from jsDelivr, e.g. `'1.79.0'`; the default is pinned by each `@arcton/openapi` release. Cannot be combined with `cdn`; anything but an exact version throws when `openapi()` is called. |
 | `configuration` | `object` | `{}`                     | Scalar's own configuration object (theme, sidebar, auth, ...) — see [Scalar's configuration docs](https://guides.scalar.com/scalar/scalar-api-references/configuration). |
 
-**Behavior** — `configuration.url` is always set for you, from
+**Behavior** — `configuration.url` defaults to
 `OpenAPIOptions.document.path` — the page reads the document by URL, so it
-never embeds a second copy of it. Any `url` passed in `configuration` is
-overridden.
+never embeds a second copy of it. A `url` passed in `configuration` replaces
+it.
 
 ## `buildDocument()`
 
