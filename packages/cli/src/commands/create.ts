@@ -23,11 +23,23 @@ function findPackageRoot(startDir: string): string {
 type Runtime = 'bun' | 'node'
 type PackageManager = 'bun' | 'pnpm' | 'npm'
 
-const PROJECT_NAME_PATTERN = /^[a-z0-9._-]+$/i
+const PROJECT_NAME_PATTERN = /^[a-z0-9._][a-z0-9._-]*$/i
 
 function isValidProjectName(name: string): boolean {
   return PROJECT_NAME_PATTERN.test(name)
 }
+
+const USAGE = `Create a new Arcton project.
+
+Usage:
+  arcton create [name]
+  bun create arcton [name]
+
+Arguments:
+  name        Project directory, or "." for the current one. Asked when omitted.
+
+Options:
+  -h, --help  Show this help`
 
 const INSTALL_COMMAND: Record<PackageManager, string> = {
   bun: 'bun install',
@@ -44,6 +56,19 @@ const RUN_DEV_COMMAND: Record<PackageManager, string> = {
 // tsx needs esbuild's build script, and pnpm 12 fails the install until each
 // one is allowed.
 const PNPM_WORKSPACE = 'allowBuilds:\n  esbuild: true\n'
+
+// The website's gold and aqua, darkened to read on light terminals too.
+const GOLD = '#c27a1c'
+const PEARL = '#84894f'
+const AQUA = '#12998a'
+
+function banner(): string {
+  const line = '─'.repeat(12)
+  if (!pc.isColorSupported) return `${line}  ARCTON  ${line}`
+  const enter = gradient([GOLD, PEARL])(line)
+  const leave = gradient([PEARL, AQUA])(line)
+  return `${enter}  ${pc.bold('ARCTON')}  ${leave}`
+}
 
 // shell: true on Windows so npm/pnpm/bun's .cmd shims resolve.
 function run(command: string, args: string[], cwd: string): Promise<void> {
@@ -101,19 +126,22 @@ async function resolveLatestVersions(
 }
 
 export async function runCreate(argv: string[]): Promise<void> {
-  const arctonGradient = gradient(['#ef4444', '#fb923c'])
+  if (argv.includes('--help') || argv.includes('-h')) {
+    console.log(USAGE)
+    return
+  }
 
   console.log()
-  console.log(arctonGradient.multiline('ARCTON'))
+  console.log(banner())
   console.log()
 
-  p.intro(pc.bgRed(pc.black(' arcton create ')))
+  p.intro('Create a new project')
 
   const cliArg = argv[0]
 
   if (cliArg !== undefined && !isValidProjectName(cliArg)) {
     p.cancel(
-      `Invalid project name "${cliArg}". Use only letters, numbers, dots, dashes and underscores.`
+      `Invalid project name "${cliArg}". Use only letters, numbers, dots, dashes and underscores, and don't start with a dash.`
     )
     process.exit(1)
   }
@@ -127,7 +155,7 @@ export async function runCreate(argv: string[]): Promise<void> {
       validate(value) {
         const name = value || 'my-arcton-app'
         if (!isValidProjectName(name)) {
-          return 'Use only letters, numbers, dots, dashes and underscores'
+          return "Use only letters, numbers, dots, dashes and underscores, and don't start with a dash"
         }
       }
     }))

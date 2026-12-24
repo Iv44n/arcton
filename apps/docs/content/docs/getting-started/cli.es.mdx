@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: Genera un nuevo proyecto de Arcton con arcton create y sus dos plantillas de runtime.
+description: Crea un proyecto de Arcton desde la terminal, ejecútalo y conoce las dos plantillas.
 ---
 
 ## Resumen
@@ -21,6 +21,34 @@ pnpm create arcton my-app
 
 Si pasas el nombre como argumento (como arriba), se omite la pregunta del nombre; si no lo pasas, el comando te lo pide de forma interactiva.
 
+Así se ve una ejecución (el CLI está en inglés):
+
+```text
+────────────  ARCTON  ────────────
+
+┌  Create a new project
+│
+◇  Runtime
+│  Bun
+│
+◇  Package manager
+│  bun
+│
+◇  Project created
+│
+◇  Install dependencies now?
+│  Yes
+│
+◇  Dependencies installed
+│
+└  Next steps:
+
+  cd my-app
+  bun run dev
+```
+
+Define `NO_COLOR=1` para mostrarlo sin colores.
+
 ## `arcton create`
 
 **Propósito** — genera de forma interactiva un nuevo proyecto de Arcton: eliges el nombre del proyecto, un runtime y un gestor de paquetes y, si quieres, instalas las dependencias.
@@ -35,19 +63,25 @@ arcton create [name]
 
 | Parámetro | Tipo                | Descripción                                                                                                                                          |
 | --------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`    | `string` (opcional) | Nombre del directorio del proyecto. Solo puede contener letras, dígitos, puntos, guiones y guiones bajos. Si se omite, se pide de forma interactiva. |
+| `name`    | `string` (opcional) | Nombre del directorio del proyecto. Solo puede contener letras, dígitos, puntos, guiones y guiones bajos, y no puede empezar por un guion. Si se omite, se pide de forma interactiva. Usa `.` para el directorio actual. |
 
 **Comportamiento** — el flujo, en orden:
 
 1. Pide el nombre del proyecto (se omite si se pasó como argumento).
 2. Pide un runtime: Bun o Node.js.
 3. Pide un gestor de paquetes: `bun`, `pnpm` o `npm` (por defecto, `bun` si el runtime elegido es Bun; si no, `npm`).
-4. Si el directorio de destino ya existe y no está vacío, pide confirmación para sobrescribirlo.
-5. Copia la plantilla del runtime elegido al directorio de destino y establece el `name` del proyecto en su `package.json`. También fija cada dependencia en su última versión publicada, para lo que necesita acceso al registro de npm.
+4. Si el directorio de destino ya existe y no está vacío, pide confirmación para sobrescribirlo (por defecto, no). Se reemplazan los archivos que se llaman igual que uno de la plantilla; el resto se conserva.
+5. Copia la plantilla del runtime elegido al directorio de destino y establece el `name` del proyecto en su `package.json`. También fija cada dependencia en su última versión publicada, para lo que necesita acceso al registro de npm. Con la plantilla de Node.js y pnpm, añade un `pnpm-workspace.yaml` que permite a `esbuild` ejecutar su script de build.
 6. Pregunta si quieres instalar las dependencias ahora (por defecto, sí) y, si aceptas, ejecuta el comando de instalación correspondiente.
 7. Muestra los siguientes pasos.
 
 Está disponible como el subcomando `arcton create` (desde la exportación `arcton/create` del paquete `arcton`) y también, por separado, como `create-arcton` — un paquete cuya única función es cumplir la convención `create-<name>` de la que dependen `npm create arcton` / `pnpm create arcton` / `bun create arcton`, reexportando la misma implementación.
+
+**Conviene saber**
+
+- El runtime y el gestor de paquetes no tienen opciones de línea de comandos: el comando siempre pregunta, así que necesita una terminal interactiva y no funciona en CI.
+- <kbd>Ctrl</kbd> + <kbd>C</kbd> en una pregunta anterior a "Project created" cancela sin escribir nada.
+- Si la instalación falla, el proyecto se conserva y se muestra el error. Ejecuta tú el comando de instalación desde el directorio del proyecto.
 
 **Ejemplo**
 
@@ -60,6 +94,31 @@ cd my-app
 bun install
 bun run dev
 ```
+
+## `arcton dev` y `arcton start`
+
+**Propósito** — ejecutan el script `dev` o `start` del proyecto del directorio actual.
+
+**Firma**
+
+```bash
+arcton dev [...args]
+arcton start [...args]
+```
+
+**Comportamiento** — ambos leen el `package.json` del directorio actual y ejecutan el script con el gestor de paquetes del proyecto, que reconocen por su lockfile. Los argumentos adicionales se pasan al script, y el comando termina con el código de salida del script. Si no hay `package.json` o no tiene ese script, fallan con un mensaje.
+
+Son un atajo: `bun run dev` hace lo mismo. No uses `arcton dev` como script `dev`, porque se ejecutaría a sí mismo; el comando lo detecta y se detiene.
+
+**Ejemplo**
+
+```bash
+bunx arcton dev
+```
+
+## Ayuda
+
+`arcton --help` muestra los comandos y `arcton create --help` explica `create`.
 
 ## Plantillas
 
@@ -122,4 +181,4 @@ app.get("/", () => {
 app.listen({ adapter: nodeAdapter });
 ```
 
-Ver [Instalación](../getting-started/installation.mdx) para los requisitos previos y [Desarrollo](../getting-started/development.mdx) para el uso diario de estos scripts.
+Ver [Instalación](./installation.mdx) para los requisitos previos y [Desarrollo](./development.mdx) para el uso diario de estos scripts.
